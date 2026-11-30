@@ -1,6 +1,83 @@
 {
  "eventos": [
   {
+   "fecha": "2026-11-30T22:34:43.345Z",
+   "tipo": "nuevo",
+   "id": "maipu-184816",
+   "auto": "Volkswagen Golf 2016",
+   "precio": null,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-11-30T22:34:43.345Z",
+   "tipo": "nuevo",
+   "id": "maipu-184792",
+   "auto": "Volkswagen Suran 2017",
+   "precio": 16500000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-11-30T22:34:43.345Z",
+   "tipo": "nuevo",
+   "id": "maipu-184768",
+   "auto": "Volkswagen Gol 2021",
+   "precio": null,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-11-30T22:34:43.345Z",
+   "tipo": "nuevo",
+   "id": "maipu-184743",
+   "auto": "Audi Q2 2020",
+   "precio": 33000000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-11-30T22:34:43.345Z",
+   "tipo": "baja",
+   "id": "maipu-183916",
+   "auto": "Chevrolet Cruze 2018",
+   "precio": 21000000,
+   "moneda": "ARS",
+   "dias": 13
+  },
+  {
+   "fecha": "2026-11-30T22:34:43.345Z",
+   "tipo": "baja",
+   "id": "maipu-183445",
+   "auto": "Volkswagen Virtus 2023",
+   "precio": 33000000,
+   "moneda": "ARS",
+   "dias": 19
+  },
+  {
+   "fecha": "2026-11-30T22:34:43.345Z",
+   "tipo": "baja",
+   "id": "maipu-182485",
+   "auto": "Renault Sandero 2017",
+   "precio": 17500000,
+   "moneda": "ARS",
+   "dias": 32
+  },
+  {
+   "fecha": "2026-11-30T22:34:43.345Z",
+   "tipo": "baja",
+   "id": "maipu-179488",
+   "auto": "Fiat Siena 2015",
+   "precio": 13000000,
+   "moneda": "ARS",
+   "dias": 62
+  },
+  {
+   "fecha": "2026-11-30T22:34:43.345Z",
+   "tipo": "baja",
+   "id": "maipu-175563",
+   "auto": "Renault Kwid 2025",
+   "precio": 19500000,
+   "moneda": "ARS",
+   "dias": 101
+  },
+  {
    "fecha": "2026-11-29T17:51:46.689Z",
    "tipo": "nuevo",
    "id": "autocity-033a91a4-02b0-433c-b366-38795285d3fd",
