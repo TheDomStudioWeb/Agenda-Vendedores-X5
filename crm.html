@@ -1566,13 +1566,22 @@ async function impCargar() {
   if (!p || !p.listos.length || b.disabled) return;
   if (!navigator.onLine) { msg.style.color = 'var(--bad)'; msg.textContent = 'Sin conexión: la carga masiva necesita señal.'; return; }
   b.disabled = true; msg.style.color = '';
-  const res = { creados: 0, duplicados: [], errores: [], por: {} }, TANDA = 200;
+  const res = { creados: 0, duplicados: [], errores: [], por: {} }, TANDA = 100;
   try {
     for (let i = 0; i < p.listos.length; i += TANDA) {
       msg.textContent = `Cargando ${Math.min(i + TANDA, p.listos.length)} de ${p.listos.length}…`;
-      const r = await apiPost({ action: 'leads_importar', token, leads: p.listos.slice(i, i + TANDA), fecha_asignacion: IMP.fecha, hora_limite: IMP.hora, avisar: IMP.avisar });
+      // Si el Hub está ocupado con una tarea automática (avisos de Telegram, vencidos, reasignaciones), el servidor
+      // no consigue el bloqueo: se espera y se reintenta solo, hasta 6 veces (unos 2 minutos). No se carga nada a medias.
+      let r;
+      for (let intento = 1; ; intento++) {
+        r = await apiPost({ action: 'leads_importar', token, leads: p.listos.slice(i, i + TANDA), fecha_asignacion: IMP.fecha, hora_limite: IMP.hora, avisar: IMP.avisar });
+        const ocupado = r && !respOk(r) && /bloqueo|lock/i.test(String(r.error || ''));
+        if (!ocupado || intento >= 6) break;
+        for (let s = 20; s > 0; s--) { msg.textContent = `El Hub está terminando una tarea automática. Reintento ${intento} de 5 en ${s} s… (no cierres esta ventana)`; await new Promise(ok => setTimeout(ok, 1000)); }
+        msg.textContent = `Cargando ${Math.min(i + TANDA, p.listos.length)} de ${p.listos.length}…`;
+      }
       if (r && r.error === 'sesion_vencida') return sesionVencida();
-      if (!respOk(r)) throw new Error(r && r.error === 'sin_permiso' ? 'Tu usuario no puede hacer cargas masivas.' : 'El servidor no aceptó la carga' + (r && r.error ? ' (' + r.error + ')' : '') + '. ¿Está publicado el Code.gs nuevo?');
+      if (!respOk(r)) throw new Error(r && r.error === 'sin_permiso' ? 'Tu usuario no puede hacer cargas masivas.' : (/bloqueo|lock/i.test(String(r && r.error || '')) ? 'El Hub siguió ocupado con tareas automáticas. Esperá unos minutos y tocá «Cargar» de nuevo: lo ya cargado sale como duplicado.' : 'El servidor no aceptó la carga' + (r && r.error ? ' (' + r.error + ')' : '') + '. ¿Está publicado el Code.gs nuevo?'));
       res.creados += r.creados; res.duplicados.push(...(r.duplicados || [])); res.errores.push(...(r.errores || []));
       (r.por_asesor || []).forEach(x => { res.por[x.asesor] = (res.por[x.asesor] || 0) + x.cantidad; });
     }
