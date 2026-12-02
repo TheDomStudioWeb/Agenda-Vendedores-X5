@@ -1,6 +1,626 @@
 {
  "eventos": [
   {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "nuevo",
+   "id": "maipu-184898",
+   "auto": "Ford Fiesta 2018",
+   "precio": 19000000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "nuevo",
+   "id": "maipu-184864",
+   "auto": "Kia Cerato 2024",
+   "precio": 39000000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "nuevo",
+   "id": "maipu-184840",
+   "auto": "Renault Kardian 2025",
+   "precio": null,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "baja",
+   "id": "maipu-184294",
+   "auto": "Chevrolet Equinox 2023",
+   "precio": 39000000,
+   "moneda": "ARS",
+   "dias": 12
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "baja",
+   "id": "maipu-183577",
+   "auto": "Volkswagen Amarok 2017",
+   "precio": 25000000,
+   "moneda": "ARS",
+   "dias": 19
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "nuevo",
+   "id": "autocity-ab103ac9-2edd-401f-924c-8475f900dc48",
+   "auto": "Ford Eco Sport 2015",
+   "precio": 17900000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "nuevo",
+   "id": "autocity-5066bf2b-cc78-4f0f-9fc6-25d36ff6c1b1",
+   "auto": "Volkswagen Gol 2017",
+   "precio": 18200000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "nuevo",
+   "id": "autocity-7a40d44e-dffe-4e98-90da-e951a8e222fe",
+   "auto": "Fiat Argo 2019",
+   "precio": 20900000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "nuevo",
+   "id": "autocity-32e64032-e2f0-4e5a-939a-5febe81fbe63",
+   "auto": "Citroen C3 2023",
+   "precio": 22499999,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "nuevo",
+   "id": "autocity-1178ba12-3852-49f8-ba76-ffc36ae998de",
+   "auto": "Fiat Cronos 2022",
+   "precio": 22900000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "nuevo",
+   "id": "autocity-3f340b92-8020-492c-891f-e2379c8f858c",
+   "auto": "Renault Sandero 2024",
+   "precio": 23050000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "nuevo",
+   "id": "autocity-523cb8ff-4918-4a92-8ff2-8a3d581f14d4",
+   "auto": "Renault Stepway 2022",
+   "precio": 23250000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "nuevo",
+   "id": "autocity-be4303b4-c936-4f4b-82cf-c85eb38ca312",
+   "auto": "Fiat Cronos 2022",
+   "precio": 23500000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "nuevo",
+   "id": "autocity-0d1df094-9e70-4e00-bab7-9ea6b2aa48dc",
+   "auto": "Citroen C3 2022",
+   "precio": 23900000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "nuevo",
+   "id": "autocity-94fbc954-3afb-45ff-87fa-a3bcea98ec6b",
+   "auto": "Renault Stepway 2022",
+   "precio": 23900000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "nuevo",
+   "id": "autocity-a9990904-96fc-4dd0-a60f-5caf477f1899",
+   "auto": "Nissan Kicks 2019",
+   "precio": 23900000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "nuevo",
+   "id": "autocity-271f4d95-0fa2-4408-a870-7d13c8a777f4",
+   "auto": "Renault Kangoo 2022",
+   "precio": 24500000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "nuevo",
+   "id": "autocity-1dd3ea9e-9f0f-4139-b4ee-4a1c312fc798",
+   "auto": "Jeep Renegade 2021",
+   "precio": 25499999,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "nuevo",
+   "id": "autocity-c48efdfe-6d1b-4582-9924-34204c4dada3",
+   "auto": "Ford Eco Sport 2022",
+   "precio": 26050000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "nuevo",
+   "id": "autocity-72d29cd5-37fc-440a-b2b9-3b5431d3f0c0",
+   "auto": "Fiat Cronos 2024",
+   "precio": 26350000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "nuevo",
+   "id": "autocity-bdc0ec20-f594-454b-929e-3559eec1a934",
+   "auto": "Chevrolet Cruze 2021",
+   "precio": 27195000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "nuevo",
+   "id": "autocity-30cedb02-f8c6-41b4-9bbf-99e864f903c5",
+   "auto": "Nissan Kicks 2021",
+   "precio": 30800000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "nuevo",
+   "id": "autocity-fd6c1a17-db19-487d-abe9-917c565014d9",
+   "auto": "Jeep Compass 2018",
+   "precio": 31900000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "nuevo",
+   "id": "autocity-c6236ddf-be7e-437c-8395-f87f0b5e78ab",
+   "auto": "Renault Kardian 2024",
+   "precio": 32500000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "nuevo",
+   "id": "autocity-ebec4a27-008d-4e30-a481-147dd66d3212",
+   "auto": "Ford Territory 2022",
+   "precio": 34900000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "nuevo",
+   "id": "autocity-645d3220-cfab-4bc5-a4b1-a1ed54a5ae43",
+   "auto": "Citroen C3 Aircross 2025",
+   "precio": 35500000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "nuevo",
+   "id": "autocity-7e45dcac-2054-474b-b1ff-33029ca67671",
+   "auto": "Fiat Strada 2025",
+   "precio": 35900000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "nuevo",
+   "id": "autocity-749e003a-956d-4666-8a5a-49594888da5e",
+   "auto": "Nissan Kicks 2025",
+   "precio": 39200000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "nuevo",
+   "id": "autocity-c635b86e-7d54-4064-8dde-ae3b081d2629",
+   "auto": "Volkswagen Nivus 2024",
+   "precio": 39500000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "nuevo",
+   "id": "autocity-388e6324-feba-43ce-8793-cdff9f38aa0f",
+   "auto": "Fiat Fastback 2026",
+   "precio": 39900000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "nuevo",
+   "id": "autocity-60cf7bd4-ce04-4756-a989-61ffc6e5a9b6",
+   "auto": "Nissan Frontier 2022",
+   "precio": 40900000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "nuevo",
+   "id": "autocity-8a056664-ce2a-41dd-8516-dbf32f5df145",
+   "auto": "Ford Maverick 2023",
+   "precio": 41900000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "nuevo",
+   "id": "autocity-e1c90971-98ff-4de7-8ada-90df17b664fe",
+   "auto": "Volkswagen Taos 2024",
+   "precio": 42200000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "nuevo",
+   "id": "autocity-640cb9cf-a678-469a-bfcc-4e8b36a3b8a5",
+   "auto": "Nissan Kait 2026",
+   "precio": 42600000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "nuevo",
+   "id": "autocity-c3a00f6b-c32a-48c8-8e4f-d2b20663a5bb",
+   "auto": "Volkswagen Taos 2024",
+   "precio": 42700000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "nuevo",
+   "id": "autocity-c533db71-a8ee-47e4-a0a5-2e33d6de53e7",
+   "auto": "Peugeot 2008 2026",
+   "precio": 42900000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "nuevo",
+   "id": "autocity-9a9ea1b4-a4b8-4b38-851f-13198fe7ae91",
+   "auto": "Fiat Toro 2025",
+   "precio": 43900000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "nuevo",
+   "id": "autocity-77230fdb-8d60-4e54-ae6d-7eebbffd7c37",
+   "auto": "Toyota Ch-r 2022",
+   "precio": 44900000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "nuevo",
+   "id": "autocity-0853e7bc-dab3-4951-8f89-f4334e8e9dc5",
+   "auto": "BYD Yuan Pro 2026",
+   "precio": 44900000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "nuevo",
+   "id": "autocity-8e7a142e-5951-45a5-831d-abd673051c45",
+   "auto": "Nissan Kicks 2026",
+   "precio": 45100000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "nuevo",
+   "id": "autocity-3954ff62-bc6f-4c8f-bb4d-9aeb78d1fe74",
+   "auto": "Nissan Frontier 2023",
+   "precio": 47900000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "nuevo",
+   "id": "autocity-bf573939-3bc9-4253-ae7b-3430167924b2",
+   "auto": "Nissan Frontier 2025",
+   "precio": 47900000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "nuevo",
+   "id": "autocity-f4cbf761-cda2-4972-9739-dc2daa731f1a",
+   "auto": "BYD Song Pro 2026",
+   "precio": 49060000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "nuevo",
+   "id": "autocity-25c9e16c-cbc1-437c-bc99-5884012b06dc",
+   "auto": "Jeep Compass 2025",
+   "precio": 49900000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "nuevo",
+   "id": "autocity-39c5747e-5b78-4961-b775-1f62a871f5ca",
+   "auto": "Jeep Commander 2022",
+   "precio": 50250000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "nuevo",
+   "id": "autocity-0654daa6-ebfe-420c-bc9f-4a22781291a5",
+   "auto": "Nissan Kicks 2026",
+   "precio": 50400000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "nuevo",
+   "id": "autocity-2aea2764-d7a4-4b06-be82-c3900d9bb3bc",
+   "auto": "Nissan Kicks 2026",
+   "precio": 50400000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "nuevo",
+   "id": "autocity-227a774e-4e7e-4baf-a256-dac467a21e85",
+   "auto": "Ford Ranger 2025",
+   "precio": 67900000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "baja",
+   "id": "autocity-033a91a4-02b0-433c-b366-38795285d3fd",
+   "auto": "Fiat Argo 2017",
+   "precio": 18900000,
+   "moneda": "ARS",
+   "dias": 3
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "baja",
+   "id": "autocity-c59e9a46-11bb-41c3-9a50-9f6ce1d340e1",
+   "auto": "Renault Kwid 2025",
+   "precio": 19950000,
+   "moneda": "ARS",
+   "dias": 4
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "baja",
+   "id": "autocity-6e2f04f6-a1b8-4b91-a4b1-74a05c776711",
+   "auto": "Fiat Cronos 2020",
+   "precio": 21300000,
+   "moneda": "ARS",
+   "dias": 27
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "baja",
+   "id": "autocity-734c53ad-4a4f-4042-ad21-c9b5e276b8fb",
+   "auto": "Citroen C4 Cactus 2021",
+   "precio": 21899999,
+   "moneda": "ARS",
+   "dias": 4
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "baja",
+   "id": "autocity-f0da7245-b3c9-4b70-b637-380278c94928",
+   "auto": "Peugeot 208 2023",
+   "precio": 23250000,
+   "moneda": "ARS",
+   "dias": 5
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "baja",
+   "id": "autocity-07f01d10-b39e-42b0-9817-8f8b87afe075",
+   "auto": "Volkswagen Gol 2022",
+   "precio": 23350000,
+   "moneda": "ARS",
+   "dias": 18
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "baja",
+   "id": "autocity-839a8910-f4e5-4010-b392-7618c0b8d7d3",
+   "auto": "Fiat Cronos 2022",
+   "precio": 24100000,
+   "moneda": "ARS",
+   "dias": 13
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "baja",
+   "id": "autocity-0d87882c-39c4-49a7-bdd6-f980a549618a",
+   "auto": "Peugeot 208 2024",
+   "precio": 24500000,
+   "moneda": "ARS",
+   "dias": 4
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "baja",
+   "id": "autocity-98c0c559-f749-4eb2-b91a-962b1cb62310",
+   "auto": "Fiat Cronos 2022",
+   "precio": 24900000,
+   "moneda": "ARS",
+   "dias": 14
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "baja",
+   "id": "autocity-22976fda-4623-4785-849a-5a607c96c137",
+   "auto": "Renault Captur 2021",
+   "precio": 24900000,
+   "moneda": "ARS",
+   "dias": 4
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "baja",
+   "id": "autocity-46f0f119-b90d-45b3-bef3-5cb606c0f6d4",
+   "auto": "Fiat Argo 2025",
+   "precio": 25095000,
+   "moneda": "ARS",
+   "dias": 6
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "baja",
+   "id": "autocity-858b16d0-07d7-4723-a5cb-50f8f306e312",
+   "auto": "Peugeot 208 2023",
+   "precio": 25250000,
+   "moneda": "ARS",
+   "dias": 3
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "baja",
+   "id": "autocity-c71abd27-cac8-4a95-9ccf-372885ad9fc7",
+   "auto": "Chevrolet Cruze 2021",
+   "precio": 26040000,
+   "moneda": "ARS",
+   "dias": 26
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "baja",
+   "id": "autocity-516d8a19-0329-4b1e-8dc4-227f1fcc9e96",
+   "auto": "Peugeot 208 2023",
+   "precio": 26150000,
+   "moneda": "ARS",
+   "dias": 4
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "baja",
+   "id": "autocity-d0ed17b8-39d5-42e5-8bd2-47ca870eb04e",
+   "auto": "Toyota Yaris 2019",
+   "precio": 26900000,
+   "moneda": "ARS",
+   "dias": 13
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "baja",
+   "id": "autocity-d0a09ccd-9b9d-44f5-aedb-522e5fb5f29f",
+   "auto": "Chevrolet Cruze 2023",
+   "precio": 28245000,
+   "moneda": "ARS",
+   "dias": 4
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "baja",
+   "id": "autocity-75dcf6c6-32ae-4673-b7aa-5cf8ea9d1261",
+   "auto": "Citroen C4 Cactus 2025",
+   "precio": 29900000,
+   "moneda": "ARS",
+   "dias": 26
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "baja",
+   "id": "autocity-ff92e8a1-aec0-4593-820c-138cdc7b3743",
+   "auto": "Ford Territory 2021",
+   "precio": 35899999,
+   "moneda": "ARS",
+   "dias": 5
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "baja",
+   "id": "autocity-2db1d4f5-92a6-4742-8027-1f71c792c4c7",
+   "auto": "Renault Kangoo 2025",
+   "precio": 35900000,
+   "moneda": "ARS",
+   "dias": 13
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "baja",
+   "id": "autocity-064adb66-d797-41c7-9c30-186e6543cde8",
+   "auto": "Renault Duster 2025",
+   "precio": 36200000,
+   "moneda": "ARS",
+   "dias": 48
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "baja",
+   "id": "autocity-4cdad8e5-f0f0-49b7-9f56-94edf0994d82",
+   "auto": "Toyota Rav 2018",
+   "precio": 36900000,
+   "moneda": "ARS",
+   "dias": 34
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "baja",
+   "id": "autocity-a9e9be87-6234-42b8-bc56-f6ec834cda47",
+   "auto": "Renault Kardian 2025",
+   "precio": 37900000,
+   "moneda": "ARS",
+   "dias": 4
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "baja",
+   "id": "autocity-92dc6dcb-5414-4ef0-982c-55c3802284e4",
+   "auto": "Jeep Compass 2024",
+   "precio": 43750000,
+   "moneda": "ARS",
+   "dias": 41
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "baja",
+   "id": "autocity-95a2c645-cb4f-44a6-ac3b-6a0a99afb259",
+   "auto": "Nissan Frontier 2022",
+   "precio": 46900000,
+   "moneda": "ARS",
+   "dias": 4
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "baja",
+   "id": "autocity-8a0adba5-c203-43df-b641-9ae5993dd04f",
+   "auto": "Volkswagen Amarok 2025",
+   "precio": 56300000,
+   "moneda": "ARS",
+   "dias": 5
+  },
+  {
+   "fecha": "2026-12-02T06:55:45.132Z",
+   "tipo": "baja",
+   "id": "autocity-69426885-6dc7-4106-bb71-869424ae4f1c",
+   "auto": "Toyota Hilux 2023",
+   "precio": 60850000,
+   "moneda": "ARS",
+   "dias": 48
+  },
+  {
    "fecha": "2026-11-30T22:34:43.345Z",
    "tipo": "nuevo",
    "id": "maipu-184816",
