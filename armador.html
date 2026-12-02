@@ -113,9 +113,9 @@
     <div class="field"><label for="cuota">¿Cuánto puede pagar por mes?</label><div class="money"><input id="cuota" inputmode="numeric" placeholder="200.000"></div>
       <span class="hint">Lo que destina al plan por mes.</span></div>
 
-    <div class="field"><label>Cuotas por mes</label>
-      <div class="opts" id="o-ritmo"><button data-v="1" class="on">1 por mes</button><button data-v="2">2 juntas</button></div>
-      <span class="hint">Normal: 1 por mes. «2 juntas» paga dos cuotas del mismo plan por mes y llega antes a negociar.</span></div>
+    <div class="field"><label>Anticipos por mes</label>
+      <div class="opts" id="o-ritmo"><button data-v="1" class="on">1 por mes</button><button data-v="2">2 juntos</button></div>
+      <span class="hint">Normal: 1 por mes. «2 juntos» paga dos anticipos del mismo plan por mes y llega antes a negociar.</span></div>
 
     <div class="field" style="margin-bottom:0"><label>¿Para cuándo lo necesita?</label>
       <div class="opts" id="o-urg"><button data-v="ya">Urgente (menos de 1 mes)</button><button data-v="medio" class="on">1 a 5 meses</button><button data-v="tiempo">Tiene tiempo</button></div></div>
@@ -143,20 +143,20 @@
     <details class="cfg">
       <summary>Parámetros de los planes</summary>
       <div class="row">
-        <div class="field"><label for="p10min">Cuota mínima</label><div class="money"><input id="p10min" inputmode="numeric"></div></div>
-        <div class="field"><label for="cuotaMax">Cuota máxima por contrato</label><div class="money"><input id="cuotaMax" inputmode="numeric"></div><span class="hint">Si paga más, se hacen 2 contratos o más.</span></div>
+        <div class="field"><label for="p10min">Anticipo mínimo</label><div class="money"><input id="p10min" inputmode="numeric"></div></div>
+        <div class="field"><label for="cuotaMax">Anticipo máximo por contrato</label><div class="money"><input id="cuotaMax" inputmode="numeric"></div><span class="hint">Si paga más, se hacen 2 contratos o más.</span></div>
       </div>
       <div class="row">
-        <div class="field"><label for="p5min">5 adelantos: cuota desde</label><div class="money"><input id="p5min" inputmode="numeric"></div><span class="hint">Y capital por encima del mínimo de abajo.</span></div>
+        <div class="field"><label for="p5min">5 anticipos: anticipo desde</label><div class="money"><input id="p5min" inputmode="numeric"></div><span class="hint">Y capital por encima del mínimo de abajo.</span></div>
         <div class="field"></div>
       </div>
       <div class="row">
-        <div class="field"><label for="cap5">5 adelantos: capital desde</label><div class="money"><input id="cap5" inputmode="numeric"></div><span class="hint">Por debajo va a 10 adelantos.</span></div>
+        <div class="field"><label for="cap5">5 anticipos: capital desde</label><div class="money"><input id="cap5" inputmode="numeric"></div><span class="hint">Por debajo va a 10 anticipos.</span></div>
         <div class="field"></div>
       </div>
       <div class="row">
         <div class="field"><label for="progCap">Programado: capital desde</label><div class="money"><input id="progCap" inputmode="numeric"></div></div>
-        <div class="field"><label for="progContrato">valor de contrato desde</label><div class="money"><input id="progContrato" inputmode="numeric"></div><span class="hint">Los 5 adelantos juntos. Plan especial: puede quedar fuera del vector.</span></div>
+        <div class="field"><label for="progContrato">valor de contrato desde</label><div class="money"><input id="progContrato" inputmode="numeric"></div><span class="hint">Los 5 anticipos juntos. Plan especial: puede quedar fuera del vector.</span></div>
       </div>
       <div class="row">
         <div class="field"><label for="admision">Gastos de admisión % del valor del bien</label><input id="admision" type="number" inputmode="decimal" step="0.5"><span class="hint">Según contrato (cláusula 2.ª c). Se descuentan por dentro: no se muestran.</span></div>
@@ -167,12 +167,12 @@
         <div class="field"><label for="int0km">Integración mínima 0 km %</label><input id="int0km" type="number" inputmode="decimal" step="1"><span class="hint">35% = hasta 2,85 veces lo integrado.</span></div>
       </div>
       <div class="row">
-        <div class="field"><label for="intMoto">Motos: integración para retirar %</label><input id="intMoto" type="number" inputmode="decimal" step="1"><span class="hint">60% del valor de la moto integrado; se financia hasta el 40%. Retiro siempre desde la cuota 10.</span></div>
-        <div class="field"><label for="motoMin">Motos: mínimo para negociar</label><div class="money"><input id="motoMin" inputmode="numeric"></div><span class="hint">Entre cuotas y capital, sin gastos de admisión.</span></div>
+        <div class="field"><label for="intMoto">Motos: integración para retirar %</label><input id="intMoto" type="number" inputmode="decimal" step="1"><span class="hint">60% del valor de la moto integrado; se financia hasta el 40%. Retiro siempre desde el anticipo 10.</span></div>
+        <div class="field"><label for="motoMin">Motos: mínimo para negociar</label><div class="money"><input id="motoMin" inputmode="numeric"></div><span class="hint">Entre anticipos y capital, sin gastos de admisión.</span></div>
       </div>
-      <div class="field"><label for="vector">Vector de cuotas (adelanto y sellado, uno por renglón)</label>
+      <div class="field"><label for="vector">Vector de anticipos (anticipo y sellado, uno por renglón)</label>
         <textarea id="vector" rows="7" style="font-family:ui-monospace,monospace;font-size:.8rem"></textarea>
-        <span class="hint">Solo se ofrecen estos valores de cuota. Los pagos 1 y 2 llevan el sellado sumado. Se puede pegar desde la lista de precios.</span></div>
+        <span class="hint">Solo se ofrecen estos valores de anticipo. Los pagos 1 y 2 llevan el sellado sumado. Se puede pegar desde la lista de precios.</span></div>
       <div class="aviso">Uso interno. El monto disponible ya descuenta los gastos de admisión; en pantalla y en los mensajes solo aparece el monto final.</div>
     </details>
   </section>
@@ -238,21 +238,21 @@
   // Un solo contrato del valor que puede pagar; 2 contratos o más solo si supera la cuota máxima del vector.
   // Lo que define 5 o 10 adelantos es el capital (anexo de cuota 5), no el valor de la cuota.
   function planCuotas(id, nombre, n, min, max, mes, K, p, urg) {
-    if (mes < min) return { id, nombre, n, ok: false, motivo: `Necesita cuota de al menos ${M(min)}` };
+    if (mes < min) return { id, nombre, n, ok: false, motivo: `Necesita un anticipo de al menos ${M(min)}` };
     const ritmo = sel.ritmo === '2' && mes / 2 >= min ? 2 : 1;
     let objetivo = mes / ritmo;
     const contratos = objetivo > max ? Math.ceil(objetivo / max) : 1;
     objetivo = objetivo / contratos;
     // Se toma el valor del vector más alto que entre en lo que puede pagar, dentro del rango
     const v = p.vector.filter(x => x.cuota >= min && x.cuota <= max && x.cuota <= objetivo).pop();
-    if (!v) return { id, nombre, n, ok: false, motivo: `No hay valor de cuota del vector entre ${M(min)} y ${M(Math.min(max, objetivo))}` };
+    if (!v) return { id, nombre, n, ok: false, motivo: `No hay valor de anticipo del vector entre ${M(min)} y ${M(Math.min(max, objetivo))}` };
     const cuota = v.cuota, sellado = v.sellado;
     const bruto = n * cuota * contratos;
     const meses = n / ritmo;
     return { id, nombre, n, ok: true, ritmo, contratos, cuota, sellado, bruto, capital: K, meses,
       poder: disponible(bruto, K, p), poder0: disponible0(bruto, K, p),
       plazo: meses <= 2.5 ? '45 a 60 días' : `${Math.ceil(meses)} meses`,
-      detalle: `${n} adelantos de ${M(cuota)}${contratos > 1 ? ` en ${contratos} contratos iguales` : ''} · ${ritmo === 2 ? '2 cuotas por mes' : '1 cuota por mes'}`
+      detalle: `${n} anticipos de ${M(cuota)}${contratos > 1 ? ` en ${contratos} contratos iguales` : ''} · ${ritmo === 2 ? '2 anticipos por mes' : '1 anticipo por mes'}`
         + (sellado ? ` · pagos 1 y 2: ${M(cuota + sellado)}${contratos > 1 ? ' c/u' : ''} (con sellado)` : '') };
   }
   // Entrega programada (plan especial): capital alto y contrato de 5 adelantos (1.º como seña + 4 juntos) desde el valor mínimo.
@@ -267,7 +267,7 @@
     const delCapital = Math.min(efectivo, bruto), resto = K - delCapital;
     return { ...base, ok: true, ritmo: 5, contratos: 1, cuota, bruto, capital: resto, delCapital, meses: .8,
       poder: disponible(bruto, resto, p), poder0: disponible0(bruto, resto, p), plazo: '20 a 25 días',
-      detalle: `Contrato de ${M(bruto)}: 1.º adelanto de ${M(cuota)} como seña + 4 juntos (${M(cuota * 4)})` };
+      detalle: `Contrato de ${M(bruto)}: 1.º anticipo de ${M(cuota)} como seña + 4 juntos (${M(cuota * 4)})` };
   }
 
   function recomendar(L) {
@@ -322,9 +322,9 @@
         x.k = k; x.meses = k / x.ritmo;
         x.poder = tope(k * porCuota, x.capital, p.iu, p);
         x.poder0 = sel.tipo === 'moto' ? null : tope(k * porCuota, x.capital, p.i0, p);
-        x.plazo = `la cuota ${k} (${Math.ceil(x.meses)} meses)`;
+        x.plazo = `el anticipo ${k} (${Math.ceil(x.meses)} meses)`;
         x.nombre = 'Plan de financiación X5';
-        x.detalle = `Cuota de ${M(x.cuota)}${x.contratos > 1 ? ` en ${x.contratos} contratos iguales` : ''} · ${x.ritmo === 2 ? '2 cuotas por mes' : '1 cuota por mes'}`
+        x.detalle = `Anticipo de ${M(x.cuota)}${x.contratos > 1 ? ` en ${x.contratos} contratos iguales` : ''} · ${x.ritmo === 2 ? '2 anticipos por mes' : '1 anticipo por mes'}`
           + (x.sellado ? ` · pagos 1 y 2: ${M(x.cuota + x.sellado)}${x.contratos > 1 ? ' c/u' : ''} (con sellado)` : '');
       }
       if (x.poder0 && (!m.cero || x.poder0 < m.cero)) x.poder0 = null; // 0 km: solo si llega al más económico
@@ -343,9 +343,9 @@
       if (k > MAX_CUOTA) { x.noLlega = true; return; }
       x.k = k; x.meses = k / x.ritmo; x.integrado = k * porCuota + x.capital;
       x.poder = tope(k * porCuota, x.capital, p.im, p);
-      x.plazo = `la cuota ${k} (${Math.ceil(x.meses)} meses)`;
+      x.plazo = `el anticipo ${k} (${Math.ceil(x.meses)} meses)`;
       x.nombre = 'Plan de financiación X5';
-      x.detalle = `Cuota de ${M(x.cuota)}${x.contratos > 1 ? ` en ${x.contratos} contratos iguales` : ''} · ${x.ritmo === 2 ? '2 cuotas por mes' : '1 cuota por mes'}`
+      x.detalle = `Anticipo de ${M(x.cuota)}${x.contratos > 1 ? ` en ${x.contratos} contratos iguales` : ''} · ${x.ritmo === 2 ? '2 anticipos por mes' : '1 anticipo por mes'}`
         + (x.sellado ? ` · pagos 1 y 2: ${M(x.cuota + x.sellado)}${x.contratos > 1 ? ' c/u' : ''} (con sellado)` : '');
     });
   }
@@ -360,10 +360,10 @@
     const p = P(), usado = num($('usado')), efectivo = num($('efectivo')), mes = num($('cuota')), K = usado + efectivo;
     if (!mes) { $('crm-box').hidden = true; $('salida').innerHTML = '<section class="card"><div class="empty muted" style="text-align:center;padding:12px;font-size:.85rem">Cargá cuánto puede pagar por mes para ver el sistema y el monto disponible.</div></section>'; ultimo = null; return; }
 
-    const L = [planCuotas('p10', '10 adelantos', 10, p.p10min, p.cuotaMax, mes, K, p, sel.urg)];
-    if (sel.tipo === 'moto') L.push({ id: 'p5', nombre: '5 adelantos', n: 5, ok: false, motivo: 'Para motos solo hay plan de 10 adelantos' }, { id: 'prog', nombre: 'Entrega programada', n: 5, ok: false, motivo: 'Solo autos y camionetas' });
-    else L.push(K > p.cap5 ? planCuotas('p5', '5 adelantos', 5, p.p5min, p.cuotaMax, mes, K, p, sel.urg)
-      : { id: 'p5', nombre: '5 adelantos', n: 5, ok: false, motivo: `Necesita capital de más de ${M(p.cap5)}` }, programado(usado, efectivo, mes, p));
+    const L = [planCuotas('p10', '10 anticipos', 10, p.p10min, p.cuotaMax, mes, K, p, sel.urg)];
+    if (sel.tipo === 'moto') L.push({ id: 'p5', nombre: '5 anticipos', n: 5, ok: false, motivo: 'Para motos solo hay plan de 10 anticipos' }, { id: 'prog', nombre: 'Entrega programada', n: 5, ok: false, motivo: 'Solo autos y camionetas' });
+    else L.push(K > p.cap5 ? planCuotas('p5', '5 anticipos', 5, p.p5min, p.cuotaMax, mes, K, p, sel.urg)
+      : { id: 'p5', nombre: '5 anticipos', n: 5, ok: false, motivo: `Necesita capital de más de ${M(p.cap5)}` }, programado(usado, efectivo, mes, p));
 
     if (sel.tipo === 'moto') ajustarMoto(L, p); else ajustarAlMinimo(L, p);
     const rec = recomendar(L);
@@ -374,13 +374,13 @@
     if (s) {
       h += `<section class="card poder"><div class="k">Monto total disponible</div><div class="v num">${M(s.poder)}</div>
         ${s.poder0 ? `<div class="s" style="margin-bottom:6px">en usados · <b style="color:var(--text)">hasta ${M(s.poder0)} en 0 km</b></div>` : ''}
-        <div class="s">${s.noLlega && s.moto ? `Con esta cuota no llega al mínimo de ${M(p.motoMin)} para negociar una moto en un plazo razonable. Conviene subir la cuota o sumar capital.`
-          : s.noLlega ? `Con esta cuota no llega al usado más económico (${M(s.minU)}) en un plazo razonable. Conviene subir la cuota o sumar capital.`
-          : s.k ? `Su plan permite retirar a partir de la <b>cuota ${s.k}</b> (unos ${Math.ceil(s.meses)} meses), con cuota de <b>${M(s.cuota)}</b>${s.contratos > 1 ? ` en ${s.contratos} contratos` : ''}.`
+        <div class="s">${s.noLlega && s.moto ? `Con este anticipo no llega al mínimo de ${M(p.motoMin)} para negociar una moto en un plazo razonable. Conviene subir el anticipo o sumar capital.`
+          : s.noLlega ? `Con este anticipo no llega al usado más económico (${M(s.minU)}) en un plazo razonable. Conviene subir el anticipo o sumar capital.`
+          : s.k ? `Su plan permite retirar a partir del <b>anticipo ${s.k}</b> (unos ${Math.ceil(s.meses)} meses), con anticipo de <b>${M(s.cuota)}</b>${s.contratos > 1 ? ` en ${s.contratos} contratos` : ''}.`
           : `Con <b>${esc(s.nombre)}</b> negocia desde <b>${s.plazo}</b>.`}<br>Papeles aparte. Sujeto a aprobación crediticia.</div>
-        ${s.k ? `<div class="aviso" style="text-align:left;font-size:.78rem;margin-top:12px">💡 <b>¿Lo quiere antes?</b> Puede subir el valor de la cuota o sumar capital cuando quiera (ahorros, un usado, un aguinaldo) y así adelantar la entrega a una cuota anterior.</div>` : ''}</section>`;
+        ${s.k ? `<div class="aviso" style="text-align:left;font-size:.78rem;margin-top:12px">💡 <b>¿Lo quiere antes?</b> Puede subir el valor del anticipo o sumar capital cuando quiera (ahorros, un usado, un aguinaldo) y así adelantar la entrega a un anticipo anterior.</div>` : ''}</section>`;
     } else {
-      h += `<section class="card"><div class="card-title"><span><span class="dot"></span>Sin sistema posible</span></div><div class="muted" style="font-size:.85rem">Con ${M(mes)} por mes no llega a la cuota mínima (${M(p.p10min)}). Revisar si puede sumar algo más por mes.</div></section>`;
+      h += `<section class="card"><div class="card-title"><span><span class="dot"></span>Sin sistema posible</span></div><div class="muted" style="font-size:.85rem">Con ${M(mes)} por mes no llega al anticipo mínimo (${M(p.p10min)}). Revisar si puede sumar algo más por mes.</div></section>`;
     }
 
     h += `<section class="card"><div class="card-title"><span><span class="dot"></span>Sistemas</span><span class="muted" style="font-size:.7rem;text-transform:none;letter-spacing:0">tocá para comparar</span></div><div class="sis">` +
@@ -391,8 +391,8 @@
 
     if (s) {
       h += `<section class="card"><div class="card-title"><span><span class="dot"></span>Cómo se arma</span></div><div class="desg">
-        <span>${s.k ? 'Cuotas pagas al retirar' : 'Adelantos del plan'}</span><b class="num">${s.contratos > 1 ? s.contratos + ' × ' : ''}${s.k || s.n} × ${M(s.cuota)}</b>
-        <span>Capital que aporta${s.id === 'prog' && s.delCapital ? ' (además de los adelantos)' : ''}</span><b class="num">${M(s.capital)}</b>
+        <span>${s.k ? 'Anticipos pagos al retirar' : 'Anticipos del plan'}</span><b class="num">${s.contratos > 1 ? s.contratos + ' × ' : ''}${s.k || s.n} × ${M(s.cuota)}</b>
+        <span>Capital que aporta${s.id === 'prog' && s.delCapital ? ' (además de los anticipos)' : ''}</span><b class="num">${M(s.capital)}</b>
         <span class="tot">Disponible en ${sel.tipo === 'moto' ? 'motos' : 'usados'}</span><b class="tot num">${M(s.poder)}</b>
         ${s.poder0 ? `<span class="tot" style="border:0;padding-top:0">Disponible en 0 km</span><b class="tot num" style="border:0;padding-top:0">${M(s.poder0)}</b>` : ''}</div></section>`;
       h += canasta(s.poder, s.poder0);
@@ -448,7 +448,7 @@
     const que = sel.tipo === 'moto' ? 'motos' : sel.uso.has('familia') ? 'vehículos para tu familia' : sel.uso.has('trabajo') ? 'vehículos para tu trabajo' : 'vehículos';
     const t = [s.noLlega
         ? `¡Gracias por tu consulta${n ? ', ' + n : ''}! 😊 Con lo que me contaste, armemos juntos la mejor forma de llegar a tu vehículo.`
-        : `¡Buenísimo${n ? ', ' + n : ''}! 🎉 Con lo que me contaste, *calificás para un plan X5*: hay opciones de ${que} que se ajustan a tu cuota.`, '',
+        : `¡Buenísimo${n ? ', ' + n : ''}! 🎉 Con lo que me contaste, *calificás para un plan X5*: hay opciones de ${que} que se ajustan a lo que podés pagar por mes.`, '',
       'Para mostrarte los modelos y armarte la propuesta a medida, ¿cuándo te queda cómodo que te contactemos?',
       '1️⃣ Llamada hoy por la tarde', '2️⃣ Llamada mañana por la mañana', '3️⃣ Visita en tu casa o trabajo', '4️⃣ Pasar por nuestra oficina (San Martín 2417, Ciudad)', '',
       'Respondé con el número y lo agendamos 🙌'].join('\n');
@@ -458,12 +458,12 @@
     const { s } = ultimo; const n = nombre();
     const t = [`Hola${n ? ' ' + n : ''}! Te paso lo que charlamos 👇`, '',
       ...(s.k
-        ? ['📋 *Plan de financiación X5*', `Con tu cuota de ${M(s.cuota)}${s.contratos > 1 ? ` (${s.contratos} contratos)` : ''} podés retirar tu ${sel.tipo === 'moto' ? 'moto' : 'vehículo'} a partir de la *cuota ${s.k}*.`, s.sellado ? `Los pagos 1 y 2 son de ${M(s.cuota + s.sellado)}${s.contratos > 1 ? ' c/u' : ''} (incluyen el sellado).` : '', '']
+        ? ['📋 *Plan de financiación X5*', `Con tu anticipo de ${M(s.cuota)}${s.contratos > 1 ? ` (${s.contratos} contratos)` : ''} podés retirar tu ${sel.tipo === 'moto' ? 'moto' : 'vehículo'} a partir del *anticipo ${s.k}*.`, s.sellado ? `Los pagos 1 y 2 son de ${M(s.cuota + s.sellado)}${s.contratos > 1 ? ' c/u' : ''} (incluyen el sellado).` : '', '']
         : [`📋 *Plan ${s.nombre}*`, s.detalle, `⏱ Podés negociar tu vehículo desde ${s.plazo}`, '']),
       s.poder0 ? `🚗 Con lo que tenés y lo que vas pagando, llegás a usados de hasta *${M(s.poder)}* y a 0 km de hasta *${M(s.poder0)}*.`
         : sel.tipo === 'moto' ? `🛵 Con lo que tenés y lo que vas pagando, llegás a motos de hasta *${M(s.poder)}*. Integrás el 60% y financiamos el resto.`
         : `🚗 Con lo que tenés y lo que vas pagando, llegás a usados de hasta *${M(s.poder)}*.`,
-      ...(s.k ? ['', '💡 *¿Lo querés antes?* Podés subir el valor de tu cuota o sumar capital cuando quieras (ahorros, un usado, un aguinaldo) y así adelantar la entrega.', ''] : []),
+      ...(s.k ? ['', '💡 *¿Lo querés antes?* Podés subir el valor de tu anticipo o sumar capital cuando quieras (ahorros, un usado, un aguinaldo) y así adelantar la entrega.', ''] : []),
       'La opción final la elegís con el asesor según lo que más te convenga.', '',
       '_Valores estimados. La financiación está sujeta a aprobación crediticia. Papeles aparte._', '', 'X5 Argentina · Región Cuyo'].join('\n');
     abrirWA(t);
@@ -506,7 +506,7 @@
     const item = {
       id: Date.now().toString(), cliente, telefono: tel, interes: busca, origen: $('crm-origen').value,
       asignado_a: x.user.nombre, fecha_asignacion: X5.hoyISO(), hora_limite: '', estado: sel.paso, resultado: '', hora_contacto: 0, recordatorios: 0,
-      notas: `Armador: ${s.nombre} · ${s.detalle}${s.k ? ' · retira desde la cuota ' + s.k : ''} · capital ${MS(K)} · ${URG_TXT[sel.urg]} · disponible usados ${MS(s.poder)}${s.poder0 ? ' · 0 km ' + MS(s.poder0) : ''}`,
+      notas: `Armador: ${s.nombre} · ${s.detalle}${s.k ? ' · retira desde el anticipo ' + s.k : ''} · capital ${MS(K)} · ${URG_TXT[sel.urg]} · disponible usados ${MS(s.poder)}${s.poder0 ? ' · 0 km ' + MS(s.poder0) : ''}`,
       calif_sistema: s.nombre, calif_cuota: s.cuota, calif_capital: K, calif_urgencia: URG_TXT[sel.urg], calif_usado: s.poder, calif_0km: s.poder0 || ''
     };
     const b = $('b-crm'); b.disabled = true; b.textContent = 'Guardando…';
@@ -539,7 +539,7 @@
     { k: 'efectivo', preg: '¿Cuenta con algo de efectivo?', decir: 'Además, ¿contás con algún ahorro o efectivo para sumar? No hace falta que sea mucho.', tipo: 'plata', campo: 'efectivo', no: 'No tiene' },
     { k: 'cuota', preg: '¿Cuánto puede pagar por mes?', decir: 'Pensando en tu presupuesto, ¿cuánto te quedaría cómodo pagar por mes sin ajustarte?', tipo: 'plata', campo: 'cuota', chips: [100000, 150000, 200000, 250000, 300000, 400000, 500000, 700000] },
     { k: 'urg', preg: '¿Para cuándo lo necesita?', decir: '¿Para cuándo lo necesitás? ¿Es urgente o tenés unos meses para verlo con tranquilidad?', tipo: 'opc', grupo: 'o-urg', ops: [['ya', 'Urgente (menos de 1 mes)'], ['medio', '1 a 5 meses'], ['tiempo', 'Tiene tiempo']] },
-    { k: 'ritmo', preg: '¿Podría pagar 2 cuotas juntas?', decir: 'Si te interesa llegar antes, ¿podrías pagar dos cuotas juntas algunos meses?', tipo: 'opc', grupo: 'o-ritmo', ops: [['1', 'No, 1 por mes'], ['2', 'Sí, 2 juntas']] },
+    { k: 'ritmo', preg: '¿Podría pagar 2 anticipos juntos?', decir: 'Si te interesa llegar antes, ¿podrías pagar dos anticipos juntos algunos meses?', tipo: 'opc', grupo: 'o-ritmo', ops: [['1', 'No, 1 por mes'], ['2', 'Sí, 2 juntos']] },
   ];
   let paso = 0;
   function valorPaso(p) {

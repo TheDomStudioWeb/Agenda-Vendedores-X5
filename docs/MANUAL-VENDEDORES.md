@@ -76,24 +76,24 @@ Arriba elegís cómo cargar los datos (podés cambiar cuando quieras, sin perder
 - **«Copiar pregunta para el chat»:** para atender consultas por Messenger, WhatsApp o Instagram con el mismo guion. Copiás, pegás en el chat y cargás la respuesta del cliente.
 
 ### Las preguntas
-Qué busca (auto, camioneta o moto), para qué lo va a usar, si tiene un usado para entregar, si tiene efectivo, cuánto puede pagar por mes, si puede pagar 2 cuotas juntas y para cuándo lo necesita.
+Qué busca (auto, camioneta o moto), para qué lo va a usar, si tiene un usado para entregar, si tiene efectivo, cuánto puede pagar por mes, si puede pagar 2 anticipos juntos y para cuándo lo necesita.
 
 ### Los sistemas
 | Sistema | Para quién | Negocia desde |
 | --- | --- | --- |
-| 10 adelantos | Cualquier cuota del listado. Único plan para motos. | 5 a 10 meses |
-| 5 adelantos | Capital de más de $6 millones y cuota de $350.000 o más. Autos y camionetas. | 45-60 días a 5 meses |
+| 10 anticipos | Cualquier anticipo del listado. Único plan para motos. | 5 a 10 meses |
+| 5 anticipos | Capital de más de $6 millones y anticipo de $350.000 o más. Autos y camionetas. | 45-60 días a 5 meses |
 | Entrega programada | Capital de $10 millones o más y contrato desde $3.500.000. Autos y camionetas. | 20 a 25 días |
 
-- **Lo que define 5 o 10 adelantos es el capital**, no la cuota. Sin capital va a 10 adelantos, aunque pague una cuota alta.
+- **Lo que define 5 o 10 anticipos es el capital**, no el anticipo. Sin capital va a 10 anticipos, aunque pague un anticipo alto.
 - Se hace **un solo contrato** del valor que el cliente puede pagar. Solo si paga más de $700.000 por mes se hacen 2 contratos o más.
-- El **sellado** va aparte de la cuota: se suma en los pagos 1 y 2, y el Armador lo muestra.
+- El **sellado** va aparte de el anticipo: se suma en los pagos 1 y 2, y el Armador lo muestra.
 
 ### Monto total disponible
 Es el valor del vehículo al que llega el cliente, en **usados** y en **0 km**. Siempre está **sujeto a aprobación crediticia** y los papeles van aparte.
 
 - El monto ya está calculado con todo lo que corresponde. **Al cliente le decís solo el monto final**, sin explicar cuentas.
-- **Si con los adelantos no llega al usado más económico**, el Armador lo presenta como **Plan de financiación X5** y te dice **desde qué cuota puede retirar**. Aparece un cartel ámbar: si sube la cuota o suma capital, adelanta la entrega.
+- **Si con los anticipos no llega al usado más económico**, el Armador lo presenta como **Plan de financiación X5** y te dice **desde qué anticipo puede retirar**. Aparece un cartel ámbar: si sube el anticipo o suma capital, adelanta la entrega.
 - **Si no llega al 0 km más económico**, no se menciona el 0 km.
 - Debajo vas a ver a qué categorías llega y opciones del Radar de Usados dentro de su rango.
 
@@ -110,7 +110,7 @@ Hub → **Entrenador de objeciones**. Para practicar qué responder cuando el cl
 - **Practicar:** conversás con un cliente y elegís la respuesta. Cada una suma de 0 a 3 puntos y te explica por qué.
 - **En vivo:** tu jefe te lanza una objeción y respondés en voz alta en 45 segundos.
 - **Guía:** las respuestas de cada objeción, para copiar o mandar por WhatsApp.
-- Arriba están las **reglas de X5**: al firmar se paga la cuota y el sellado; **no hay devoluciones** de señas ni reservas (nunca lo prometas); solo se bonifica lo de la entrega básica; la única fecha límite es el cierre de mes.
+- Arriba están las **reglas de X5**: al firmar se paga el anticipo y el sellado; **no hay devoluciones** de señas ni reservas (nunca lo prometas); solo se bonifica lo de la entrega básica; la única fecha límite es el cierre de mes.
 - En el CRM, cuando un lead o una entrevista queda en seguimiento, descartada o cancelada, elegí **«¿Qué objeción puso?»**. Con eso aparece «Cómo responder →».
 
 ## 5. Radar de Usados
@@ -127,6 +127,14 @@ Los datos se actualizan solos varias veces al día.
 ## 6. Auditoría de Inversión
 
 Se usa en la entrevista para mostrarle al cliente qué porcentaje del vehículo tiene cubierto, cuánto le falta para la entrega y en cuántos meses llega. Los botones **+500K, +1M y +2M** muestran cuántos meses se ahorra si suma capital. **«Compartir imagen»** genera el reporte para mandarlo por WhatsApp.
+
+Es la mirada de la **entrevista presencial**; el Armador de Plan es para los llamados previos. Los dos miran el mismo plan.
+
+**Motos:** en «Tipo de vehículo» elegí **Moto** y la cilindrada (110, 125, 150 o 200 cc o más). El valor de la moto se completa con la referencia del rango y lo podés corregir con el valor real. Para motos:
+- La meta es integrar el **60%** del valor (se financia hasta el 40%).
+- Se retira **siempre desde el anticipo 10**: aunque llegue antes a la meta, el tiempo estimado espera hasta ese anticipo.
+- Hacen falta al menos **$2.000.000 entre anticipos y capital**.
+- Debajo del tiempo estimado dice qué lo está frenando (por ejemplo, «Retira desde el anticipo 10»).
 
 ## 7. Control de contratos
 

@@ -130,18 +130,29 @@
                 <option value="utilitario">Utilitario (Kangoo, Partner)</option>
                 <option value="suv">SUV (Ecosport, Tracker, T-Cross)</option>
                 <option value="camioneta">Camioneta (Hilux, Amarok)</option>
+                <option value="moto">Moto (110 a 200 cc o más)</option>
               </select></div>
           </div>
-          <div class="field"><label for="rangoAno">Rango de año (define el objetivo)</label>
+          <div class="field" id="f-ano"><label for="rangoAno">Rango de año (define el objetivo)</label>
             <select id="rangoAno">
               <option value="2010_2015">Usado 2010 – 2015 · requiere 50%</option>
               <option value="2015_2020">Usado 2015 – 2020 · requiere 50%</option>
               <option value="2020_2025">Usado 2020 – 2025 · requiere 50%</option>
               <option value="0km">0 km 2025 en adelante · requiere 35%</option>
             </select></div>
+          <div class="row hidden" id="f-moto">
+            <div class="field"><label for="cilindrada">Cilindrada · requiere 60%</label>
+              <select id="cilindrada">
+                <option value="110">110 cc</option>
+                <option value="125">125 cc</option>
+                <option value="150">150 cc</option>
+                <option value="200">200 cc o más</option>
+              </select></div>
+            <div class="field"><label for="valorMoto">Valor de la moto</label><div class="money"><input id="valorMoto" type="text" inputmode="numeric" value="2.750.000"></div><span class="hint" id="ref-moto">Referencia 110 cc: $2 a $3,5 M. Corregilo con el valor real.</span></div>
+          </div>
           <div class="row">
             <div class="field"><label for="totalAbonado">Total abonado</label><div class="money"><input id="totalAbonado" type="text" inputmode="numeric" value="3.000.000"></div></div>
-            <div class="field"><label for="cuotaProyectada">Cuota mensual</label><div class="money"><input id="cuotaProyectada" type="text" inputmode="numeric" value="250.000"></div></div>
+            <div class="field"><label for="cuotaProyectada">Anticipo mensual</label><div class="money"><input id="cuotaProyectada" type="text" inputmode="numeric" value="250.000"></div></div>
           </div>
           <div class="row">
             <div class="field"><label for="ahorroBase">Ahorro / efectivo</label><div class="money"><input id="ahorroBase" type="text" inputmode="numeric" value="0"></div></div>
@@ -193,7 +204,7 @@
       <div class="proj-legend" id="projLegend"></div>
     </section>
 
-    <div class="foot">Valores de referencia sujetos a peritaje técnico y aprobación. Se computa el 80% de lo abonado y de cada cuota como capital integrado.<span id="fuente-precios"></span></div>
+    <div class="foot">Valores de referencia sujetos a peritaje técnico y aprobación. Se computa el 80% de lo abonado y de cada anticipo como capital integrado.<span id="nota-moto" class="hidden"> Motos: se integra el 60% del valor, se retira siempre desde el anticipo 10 y se necesitan al menos $2.000.000 entre anticipos y capital.</span><span id="fuente-precios"></span></div>
   </div>
 
   <div class="row" style="margin-top:14px">
@@ -217,9 +228,14 @@ const basePrecios = {
   camioneta:  { '2010_2015': 18000000, '2015_2020': 26000000, '2020_2025': 40000000, '0km': 52000000 }
 };
 const MARGEN_X5 = 1.32, PUREZA = 0.80, TOMA_USADO = 0.90; // usados: guía + 32% (incluye papeles); 0 km: valor de guía
+/* Motos (reglas de X5): se integra el 60% del valor (se financia hasta el 40%), se retira siempre desde el anticipo 10
+   y hacen falta al menos $2.000.000 entre anticipos y capital (sin gastos). Valores de referencia por cilindrada. */
+const MOTO = { meta: 60, retiroDesde: 10, minimo: 2000000,
+  ref: { '110': [2000000, 3500000], '125': [3000000, 4500000], '150': [3000000, 4000000], '200': [4500000, null] } };
+const valorRefMoto = (c) => { const [a, b] = MOTO.ref[c] || MOTO.ref['110']; return b ? Math.round((a + b) / 2 / 50000) * 50000 : a; };
 
 /* ── Entrada de montos con separador de miles ─────────────── */
-const montoIds = ['totalAbonado', 'cuotaProyectada', 'ahorroBase', 'valorUsadoInfoauto', 'capitalWhatIf'];
+const montoIds = ['totalAbonado', 'cuotaProyectada', 'ahorroBase', 'valorUsadoInfoauto', 'capitalWhatIf', 'valorMoto'];
 const leer = (id) => Number(String($(id).value).replace(/\D/g, '')) || 0;
 const fmtMiles = (n) => n ? n.toLocaleString('es-AR') : '0';
 montoIds.forEach(id => {
@@ -237,6 +253,9 @@ montoIds.forEach(id => {
   el.addEventListener('blur', () => { if (!el.value) el.value = '0'; });
 });
 ['tipoVehiculo', 'rangoAno'].forEach(id => $(id).addEventListener('change', calcular));
+const REF_TXT = { '110': '$2 a $3,5 M', '125': '$3 a $4,5 M', '150': '$3 a $4 M', '200': 'desde $4,5 M' };
+const refMoto = () => { const c = $('cilindrada').value; $('ref-moto').textContent = `Referencia ${$('cilindrada').selectedOptions[0].text}: ${REF_TXT[c]}. Corregilo con el valor real.`; };
+$('cilindrada').addEventListener('change', () => { $('valorMoto').value = fmtMiles(valorRefMoto($('cilindrada').value)); refMoto(); calcular(); });
 $('cliente').addEventListener('input', () => { $('who-cliente').textContent = $('cliente').value.trim() || 'Cliente'; guardar(); });
 $('rangoWhatIf').addEventListener('input', (e) => { $('capitalWhatIf').value = fmtMiles(+e.target.value); programar(); });
 $('quick').addEventListener('click', (e) => {
@@ -273,12 +292,13 @@ function contar(el, valor, fmt) {
 }
 
 function calcular() {
-  const tipo = $('tipoVehiculo').value, ano = $('rangoAno').value;
+  const tipo = $('tipoVehiculo').value, ano = $('rangoAno').value, esMoto = tipo === 'moto';
+  $('f-ano').classList.toggle('hidden', esMoto); $('f-moto').classList.toggle('hidden', !esMoto); $('nota-moto').classList.toggle('hidden', !esMoto);
   const totalAbonado = leer('totalAbonado'), ahorro = leer('ahorroBase'), usado = leer('valorUsadoInfoauto');
   const cuota = leer('cuotaProyectada'), extra = leer('capitalWhatIf');
 
-  const objetivo = ano === '0km' ? 35 : 50;
-  const valor = basePrecios[tipo][ano] * (ano === '0km' ? 1 : MARGEN_X5);
+  const objetivo = esMoto ? MOTO.meta : ano === '0km' ? 35 : 50;
+  const valor = esMoto ? (leer('valorMoto') || valorRefMoto($('cilindrada').value)) : basePrecios[tipo][ano] * (ano === '0km' ? 1 : MARGEN_X5);
   const partes = [
     { k: 'Capital integrado (80% abonado)', v: totalAbonado * PUREZA, c: C.x5 },
     { k: 'Toma del usado (−10%)', v: usado * TOMA_USADO, c: C.x5s },
@@ -291,27 +311,41 @@ function calcular() {
   const saldo = Math.max(0, valor - capital);
   const pct = Math.min(100, capital / valor * 100);
   const aporteMes = cuota * PUREZA;
-  const meses = falta === 0 ? 0 : (aporteMes > 0 ? Math.ceil(falta / aporteMes) : Infinity);
-  const mesesSinExtra = (() => { const f = Math.max(0, metaMonto - (capital - extra)); return f === 0 ? 0 : (aporteMes > 0 ? Math.ceil(f / aporteMes) : Infinity); })();
+  const mesesMeta = (f) => f === 0 ? 0 : (aporteMes > 0 ? Math.ceil(f / aporteMes) : Infinity);
+  // Motos: además de la meta, retira desde el anticipo 10 y necesita el mínimo entre anticipos y capital
+  let freno = '';
+  const mesesMoto = (mMeta, ext) => {
+    if (!esMoto) return mMeta;
+    const pagados = cuota > 0 ? Math.floor(totalAbonado / cuota) : 0;
+    const bruto = totalAbonado + usado * TOMA_USADO + ahorro + ext;
+    const mAnt = Math.max(0, MOTO.retiroDesde - pagados);
+    const mMin = bruto >= MOTO.minimo ? 0 : (cuota > 0 ? Math.ceil((MOTO.minimo - bruto) / cuota) : Infinity);
+    const m = Math.max(mMeta, mAnt, mMin);
+    if (ext === extra && m > mMeta) freno = m === mAnt ? `Retira desde el anticipo ${MOTO.retiroDesde}` : `Mínimo de ${X5.moneyShort(MOTO.minimo)} entre anticipos y capital`;
+    return m;
+  };
+  const meses = mesesMoto(mesesMeta(falta), extra);
+  const mesesSinExtra = mesesMoto(mesesMeta(Math.max(0, metaMonto - (capital - extra))), 0);
 
   ultimo = { valor, capital, objetivo, metaMonto, falta, saldo, pct, aporteMes, meses, mesesSinExtra, extra };
 
   contar($('kValor'), valor, X5.money);
   contar($('kCapital'), capital, X5.money);
-  if (falta) contar($('kFalta'), falta, X5.money); else { $('kFalta').dataset.v = 0; $('kFalta').textContent = '¡Cubierta!'; }
+  if (falta) contar($('kFalta'), falta, X5.money); else { cancelAnimationFrame($('kFalta')._raf); $('kFalta').dataset.v = 0; $('kFalta').textContent = '¡Cubierta!'; }
   $('kFalta').closest('.k').classList.toggle('listo', !falta);
   $('kFaltaSub').textContent = `Saldo hasta el 100%: ${X5.moneyShort(saldo)}`;
-  $('kMeses').textContent = meses === 0 ? 'Hoy' : meses === Infinity ? 'Sin cuota' : `${meses} ${meses === 1 ? 'mes' : 'meses'}`;
+  $('kMeses').textContent = meses === 0 ? 'Hoy' : meses === Infinity ? 'Sin anticipo' : `${meses} ${meses === 1 ? 'mes' : 'meses'}`;
   $('kMesesSub').textContent = extra > 0 && mesesSinExtra !== meses && mesesSinExtra !== Infinity
     ? `Ahorrás ${mesesSinExtra - meses} ${mesesSinExtra - meses === 1 ? 'mes' : 'meses'} con la inyección`
-    : (meses && meses !== Infinity ? `Aporte neto ${X5.moneyShort(aporteMes)}/mes` : '');
+    : freno ? freno : (meses && meses !== Infinity ? `Aporte neto ${X5.moneyShort(aporteMes)}/mes` : '');
   $('chip-meta').textContent = `Meta ${objetivo}%`;
   $('saldoTotal').textContent = `de ${X5.moneyShort(valor)}`;
-  $('resumen-params').textContent = `${$('tipoVehiculo').selectedOptions[0].text.split(' (')[0]} · ${ano === '0km' ? '0 km' : ano.replace('_', '–')}`;
+  $('resumen-params').textContent = esMoto ? `Moto · ${$('cilindrada').selectedOptions[0].text}` : `${$('tipoVehiculo').selectedOptions[0].text.split(' (')[0]} · ${ano === '0km' ? '0 km' : ano.replace('_', '–')}`;
 
   const st = $('status');
-  if (pct >= objetivo) { if (!st.classList.contains('ok')) { st.className = 'status ok'; st.innerHTML = '<svg class="okr" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11"/><path d="M8 13.5l3.5 3.5L18.5 10"/></svg>Calificado para programar entrega'; } }
-  else { st.className = 'status go'; st.textContent = meses === Infinity ? 'Construyendo capital · cargá la cuota para proyectar' : `Construyendo capital · meta en ${meses} ${meses === 1 ? 'mes' : 'meses'}`; }
+  if (pct >= objetivo && meses > 0 && meses !== Infinity) { st.className = 'status go'; st.textContent = `Meta cubierta · ${freno ? freno.toLowerCase() : 'falta completar'}: ${meses} ${meses === 1 ? 'mes' : 'meses'}`; }
+  else if (pct >= objetivo) { if (!st.classList.contains('ok')) { st.className = 'status ok'; st.innerHTML = '<svg class="okr" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11"/><path d="M8 13.5l3.5 3.5L18.5 10"/></svg>Calificado para programar entrega'; } }
+  else { st.className = 'status go'; st.textContent = meses === Infinity ? 'Construyendo capital · cargá el anticipo para proyectar' : `Construyendo capital · meta en ${meses} ${meses === 1 ? 'mes' : 'meses'}`; }
 
   dibujarGauge(pct, objetivo);
   dibujarComposicion(partes, valor, objetivo, falta);
@@ -459,7 +493,7 @@ $('proj').addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') 
 /* ── Persistencia del último cálculo ─────────────────────── */
 function guardar() {
   try {
-    const o = { cliente: $('cliente').value, tipo: $('tipoVehiculo').value, ano: $('rangoAno').value };
+    const o = { cliente: $('cliente').value, tipo: $('tipoVehiculo').value, ano: $('rangoAno').value, cc: $('cilindrada').value };
     montoIds.forEach(id => o[id] = leer(id));
     localStorage.setItem('x5_auditoria', JSON.stringify(o));
   } catch (e) {}
@@ -468,7 +502,7 @@ function restaurar() {
   try {
     const o = JSON.parse(localStorage.getItem('x5_auditoria') || 'null'); if (!o) return;
     $('cliente').value = o.cliente || ''; $('who-cliente').textContent = o.cliente || 'Cliente';
-    if (o.tipo) $('tipoVehiculo').value = o.tipo; if (o.ano) $('rangoAno').value = o.ano;
+    if (o.tipo) $('tipoVehiculo').value = o.tipo; if (o.ano) $('rangoAno').value = o.ano; if (o.cc) $('cilindrada').value = o.cc;
     montoIds.forEach(id => { if (o[id] != null) $(id).value = fmtMiles(o[id]); });
     $('rangoWhatIf').value = Math.min(o.capitalWhatIf || 0, +$('rangoWhatIf').max);
   } catch (e) {}
@@ -478,6 +512,7 @@ $('btnReset').addEventListener('click', () => {
   $('cliente').value = ''; $('who-cliente').textContent = 'Cliente';
   $('totalAbonado').value = '3.000.000'; $('cuotaProyectada').value = '250.000';
   ['ahorroBase', 'valorUsadoInfoauto', 'capitalWhatIf'].forEach(id => $(id).value = '0');
+  $('valorMoto').value = fmtMiles(valorRefMoto($('cilindrada').value));
   $('rangoWhatIf').value = 0; $('det-params').open = true; calcular();
 });
 
@@ -485,9 +520,9 @@ function armarResumenExport() {
   const extra = leer('capitalWhatIf');
   $('resumenExport').innerHTML = `<div class="card-title" style="margin-bottom:10px"><span><span class="dot"></span>Datos considerados</span></div>
     <div class="rx">
-      <div><span>Vehículo</span><b>${X5.esc($('tipoVehiculo').selectedOptions[0].text.split(' (')[0])} · ${X5.esc($('rangoAno').value === '0km' ? '0 km' : $('rangoAno').value.replace('_', '–'))}</b></div>
+      <div><span>Vehículo</span><b>${$('tipoVehiculo').value === 'moto' ? `Moto · ${X5.esc($('cilindrada').selectedOptions[0].text)} · ${X5.money(leer('valorMoto'))}` : `${X5.esc($('tipoVehiculo').selectedOptions[0].text.split(' (')[0])} · ${X5.esc($('rangoAno').value === '0km' ? '0 km' : $('rangoAno').value.replace('_', '–'))}`}</b></div>
       <div><span>Total abonado</span><b>${X5.money(leer('totalAbonado'))}</b></div>
-      <div><span>Cuota mensual</span><b>${X5.money(leer('cuotaProyectada'))}</b></div>
+      <div><span>Anticipo mensual</span><b>${X5.money(leer('cuotaProyectada'))}</b></div>
       <div><span>Ahorro / efectivo</span><b>${X5.money(leer('ahorroBase'))}</b></div>
       <div><span>Usado (Infoauto)</span><b>${X5.money(leer('valorUsadoInfoauto'))}</b></div>
       ${extra ? `<div><span>Inyección extra</span><b style="color:${C.dom}">${X5.money(extra)}</b></div>` : ''}
@@ -523,6 +558,7 @@ $('btnExport').addEventListener('click', async () => {
 $('who-fecha').textContent = new Date().toLocaleDateString('es-AR', { day: '2-digit', month: 'long', year: 'numeric' });
 leerColores();
 restaurar();
+refMoto();
 calcular();
 
 /* ── Precios base desde la guía CCA del mes (radar/data/simulador-base.json).

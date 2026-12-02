@@ -8,12 +8,12 @@ Manual interno (también para Claudio). Herramienta del Hub para que los asesore
 - Funciona sin señal. Para que el progreso se guarde hay que haber ingresado al Mini CRM en ese teléfono.
 
 ## Reglas de X5 (están arriba, en «Reglas de X5 para responder»)
-- Al firmar se paga **la cuota y el sellado de la solicitud** (con «2 juntas», las dos cuotas y el sellado).
+- Al firmar se paga **el anticipo y el sellado de la solicitud** (con «2 juntos», los dos anticipos y el sellado).
 - **No hay devoluciones** de señas ni de reservas: nunca prometer «si no te convence te la devolvemos».
 - El arrepentimiento no se usa como argumento ni se promete.
 - Se puede bonificar lo que trae la entrega básica: alistamiento, kit de seguridad, lavado, polarizado (0 km) y sellado sin cargo. Cualquier otra cosa, con gerencia.
 - Única fecha límite real: **el cierre de mes** (último día del mes). La app muestra la fecha sola.
-- No se dice «la cuota más baja de Mendoza», «tasa 0%», «el cupo se pierde mañana» ni fechas de entrega garantizadas.
+- No se dice «el anticipo más bajo de Mendoza», «tasa 0%», «el cupo se pierde mañana» ni fechas de entrega garantizadas.
 
 ## Las 9 objeciones
 No tengo la plata · Lo tengo que hablar con otra persona · Necesito pensarlo · Estoy evaluando otras posibilidades · Estoy averiguando · Es mucho tiempo · No quiero pagar por adelantado · Quiero comprar contado (no le alcanza) · Firmo hoy y pago otro día.
@@ -35,7 +35,7 @@ Pegar el `Code.gs` v2.22 y publicar una nueva versión de la implementación. La
 
 **Para responder por voz:**
 - «¿Cómo practico las objeciones?» → Hub, Entrenador de objeciones, Practicar. Elegí la objeción y respondé; al final ves tu puntaje.
-- «¿Qué le digo si me dice que no tiene la plata?» → Primero preguntale si es por lo que hay que poner hoy o por la cuota de todos los meses. Para arrancar es la primera cuota y el sellado. Si es la cuota, armale una a su medida; si es el arranque, dejá día y hora, y recordale que las condiciones son las del mes.
+- «¿Qué le digo si me dice que no tiene la plata?» → Primero preguntale si es por lo que hay que poner hoy o por el anticipo de todos los meses. Para arrancar es el primer anticipo y el sellado. Si es el anticipo, armale uno a su medida; si es el arranque, dejá día y hora, y recordale que las condiciones son las del mes.
 - «¿Puedo prometer que le devolvemos la seña?» → No. En X5 no hay devoluciones de señas ni de reservas.
 
 Desarrollado por The DOM Studio Web · WhatsApp 261-3431216 · thedomstudioweb@gmail.com

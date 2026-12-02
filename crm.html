@@ -1070,7 +1070,7 @@ function renderLeads() {
         ${venc ? '<span class="chip bad">Vencido</span>' : `<span class="chip">${esc(l.origen)}</span>`}
       </div>
       <div class="meta"><span>Interés: <b>${esc(l.interes)}</b></span><span>${esc(l.asignado_a)}</span><span>${esc(l.telefono)}</span></div>
-      ${l.calif_sistema ? `<div class="meta" style="margin-top:6px"><span class="chip x5">Calificado</span><span><b>${esc(l.calif_sistema)}</b>${l.calif_cuota ? ' · cuota ' + X5.moneyShort(l.calif_cuota) : ''}</span><span>Usados <b>${X5.moneyShort(l.calif_usado)}</b>${l.calif_0km ? ` · 0 km <b>${X5.moneyShort(l.calif_0km)}</b>` : ''}</span><span>${esc(l.calif_urgencia)}</span></div>` : ''}
+      ${l.calif_sistema ? `<div class="meta" style="margin-top:6px"><span class="chip x5">Calificado</span><span><b>${esc(l.calif_sistema)}</b>${l.calif_cuota ? ' · anticipo ' + X5.moneyShort(l.calif_cuota) : ''}</span><span>Usados <b>${X5.moneyShort(l.calif_usado)}</b>${l.calif_0km ? ` · 0 km <b>${X5.moneyShort(l.calif_0km)}</b>` : ''}</span><span>${esc(l.calif_urgencia)}</span></div>` : ''}
       ${l.estado === 'esperando_horario' ? recordatorioHTML(l) : ''}
       ${ent ? `<div class="lead-bloq">${ent.resultado === 'venta' ? '✅ <b>Venta cerrada</b> en la entrevista' : '📅 <b>Entrevista pactada</b>'} · ${X5.fechaCorta(ent.fecha)} ${esc(String(ent.hora || '').slice(0, 5))} hs · ${esc(ent.asesor)}<br><span class="muted">Este lead ya está en la agenda: se sigue desde la entrevista. Se vuelve a habilitar si la entrevista queda en seguimiento, descartada o cancelada.</span> <button type="button" class="btn btn-ghost btn-sm" data-ver-entrevista="${esc(ent.id)}" style="margin-top:6px">Ver la entrevista</button></div>` : ''}
       <select data-campo="estado" ${ent ? 'disabled' : ''}>${opciones(estadosLead, l.estado || 'pendiente')}</select>
@@ -1261,9 +1261,9 @@ async function cargarPrecios() {
   try { const r = await apiPost({ action: 'contratos_precios', token }); if (r && r.ok && Array.isArray(r.precios)) { const cambio = JSON.stringify(r.precios) !== JSON.stringify(precios); precios = r.precios; store.set('x5_precios', precios); if (cambio && user) render(); } } catch (e) {}
 }
 const planDe = (cod) => precios.find(p => String(p.codigo).toUpperCase() === String(cod || '').trim().toUpperCase());
-/* Facturación de una venta = cuota del plan (código del plan en la planilla de precios). Sin plan conocido, el monto cargado a mano. */
+/* Facturación de una venta = anticipo (cuota) del plan (código del plan en la planilla de precios). Sin plan conocido, el monto cargado a mano. */
 const factVenta = (v) => { const p = planDe(v.codigo_plan); return p && Number(p.cuota) ? Number(p.cuota) : (parseFloat(v.monto) || 0); };
-function infoPlan(cod) { const p = planDe(cod); return p ? `${esc(p.vehiculo)} · Cuota ${X5.money(p.cuota)} · <b>Sellado a rendir ${X5.money(p.sellado)}</b>` : ''; }
+function infoPlan(cod) { const p = planDe(cod); return p ? `${esc(p.vehiculo)} · Anticipo ${X5.money(p.cuota)} · <b>Sellado a rendir ${X5.money(p.sellado)}</b>` : ''; }
 function opcionesPlanes(sel) { return '<option value="">Elegí el plan…</option>' + precios.map(p => `<option value="${esc(p.codigo)}" ${String(p.codigo).toUpperCase() === String(sel || '').toUpperCase() ? 'selected' : ''}>${esc(p.codigo)} · ${esc(p.vehiculo)}</option>`).join(''); }
 function pedirContrato(item) {
   dialogo('Venta cerrada', `<p class="nota">Para cerrar la venta de <b>${esc(item.cliente)}</b> cargá el número de contrato y el código del plan. Los dos son obligatorios.</p>

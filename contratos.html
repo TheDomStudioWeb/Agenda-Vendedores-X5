@@ -156,12 +156,12 @@
   <details class="panel" id="p-pre" hidden>
     <summary>Lista de precios · planes y sellado</summary>
     <div style="overflow-x:auto"><table class="tabla" id="t-pre"></table></div>
-    <p class="nota" style="margin-top:10px"><b>Cómo cargar:</b> un plan por renglón, columnas separadas por <b>punto y coma ( ; )</b>, en este orden:<br><b>código ; vehículo ; apertura de carpeta ; cuota ; sellado ; pago 1 y 2</b><br>Ejemplo: <code>PX61;Honda Tornado XR 250;10;90000;40000;130000</code><br>Los $ y los puntos de miles son opcionales. El último valor se puede omitir: se calcula como cuota + sellado. También se puede pegar copiado de Excel (con tabulaciones).</p>
+    <p class="nota" style="margin-top:10px"><b>Cómo cargar:</b> un plan por renglón, columnas separadas por <b>punto y coma ( ; )</b>, en este orden:<br><b>código ; vehículo ; apertura de carpeta ; anticipo ; sellado ; pago 1 y 2</b><br>Ejemplo: <code>PX61;Honda Tornado XR 250;10;90000;40000;130000</code><br>Los $ y los puntos de miles son opcionales. El último valor se puede omitir: se calcula como cuota + sellado. También se puede pegar copiado de Excel (con tabulaciones).</p>
     <textarea id="t-pre-in" placeholder="Ej.&#10;PX61;Honda Tornado XR 250;10;90000;40000;130000"></textarea>
     <div class="opts"><label><input type="radio" name="pm" value="actualizar" checked> Agregar o actualizar solo estos códigos</label><label><input type="radio" name="pm" value="reemplazar"> Reemplazar todo el listado</label></div>
     <button class="btn" id="b-pre">Guardar lista de precios</button>
     <div id="r-pre"></div>
-    <p class="nota" style="margin-top:14px"><b>Sellado a rendir:</b> cada contrato guarda el sellado y la cuota de la lista al momento de la venta. Si corregiste un valor de la lista, revisá acá los contratos que todavía no se rindieron (los rendidos no se tocan).</p>
+    <p class="nota" style="margin-top:14px"><b>Sellado a rendir:</b> cada contrato guarda el sellado y el anticipo de la lista al momento de la venta. Si corregiste un valor de la lista, revisá acá los contratos que todavía no se rindieron (los rendidos no se tocan).</p>
     <button class="btn btn-ghost" id="b-rev">Revisar sellado a rendir contra la lista</button>
   </details>
 
@@ -297,7 +297,7 @@ function pintar() {
 }
 function tablaPrecios() {
   const P = D.precios || [];
-  $('t-pre').innerHTML = '<tr><th>Código</th><th>Vehículo</th><th>Apertura</th><th>Cuota</th><th>Sellado</th><th>Pago 1 y 2</th></tr>' + (P.length ? P.map(p => `<tr><td>${esc(p.codigo)}</td><td style="text-align:left">${esc(p.vehiculo)}</td><td>${esc(p.apertura)}</td><td>${X5.money(p.cuota)}</td><td>${X5.money(p.sellado)}</td><td>${X5.money(p.pago_1_y_2)}</td></tr>`).join('') : '<tr><td colspan="6" class="nota">Todavía no hay lista de precios.</td></tr>');
+  $('t-pre').innerHTML = '<tr><th>Código</th><th>Vehículo</th><th>Apertura</th><th>Anticipo</th><th>Sellado</th><th>Pago 1 y 2</th></tr>' + (P.length ? P.map(p => `<tr><td>${esc(p.codigo)}</td><td style="text-align:left">${esc(p.vehiculo)}</td><td>${esc(p.apertura)}</td><td>${X5.money(p.cuota)}</td><td>${X5.money(p.sellado)}</td><td>${X5.money(p.pago_1_y_2)}</td></tr>`).join('') : '<tr><td colspan="6" class="nota">Todavía no hay lista de precios.</td></tr>');
 }
 function filtrados() {
   const q = F.q.trim().toLowerCase();
@@ -423,7 +423,7 @@ function detalle(id) {
   if (gerente() && !['Anulado'].includes(c.estado)) acc += '<button class="btn btn-danger" data-d="anular">Anular</button>';
   if ((gerente() || sup) && ['Completo', 'Cargado', 'Recibido', 'Rendido'].includes(c.estado)) acc += '<div class="nota" style="margin-top:10px">Corrección: volver a un estado anterior</div>' + ['Vacío', 'Completo', 'Cargado', 'Recibido'].filter(e => ESTADOS.indexOf(e) < ESTADOS.indexOf(c.estado)).map(e => `<button class="btn btn-ghost" data-d="retro" data-e="${e}" style="margin-top:6px">Volver a ${e}</button>`).join('');
   dialogo('Contrato N.º ' + c.numero, `<div style="margin-bottom:10px"><span class="chip e-${esc(c.estado)}">${esc(c.estado)}</span></div>
-    ${fila('Responsable', c.responsable || 'En gerencia')}${fila('Cliente', c.cliente)}${fila('Plan', c.plan_codigo ? ((D.precios || []).find(p => p.codigo === c.plan_codigo) || {}).vehiculo ? c.plan_codigo + ' · ' + (D.precios.find(p => p.codigo === c.plan_codigo).vehiculo) : c.plan_codigo : '')}${fila('Cuota', c.plan_cuota ? X5.money(c.plan_cuota) : '')}${fila('Sellado a rendir', c.sellado_debido && c.estado !== 'Rendido' ? X5.money(c.sellado_debido) : '')}${fila('Asignado', c.fecha_asignacion ? fch(c.fecha_asignacion) + (c.asignado_por ? ' por ' + c.asignado_por : '') : '')}${fila('Estado desde', fch(c.fecha_estado))}
+    ${fila('Responsable', c.responsable || 'En gerencia')}${fila('Cliente', c.cliente)}${fila('Plan', c.plan_codigo ? ((D.precios || []).find(p => p.codigo === c.plan_codigo) || {}).vehiculo ? c.plan_codigo + ' · ' + (D.precios.find(p => p.codigo === c.plan_codigo).vehiculo) : c.plan_codigo : '')}${fila('Anticipo', c.plan_cuota ? X5.money(c.plan_cuota) : '')}${fila('Sellado a rendir', c.sellado_debido && c.estado !== 'Rendido' ? X5.money(c.sellado_debido) : '')}${fila('Asignado', c.fecha_asignacion ? fch(c.fecha_asignacion) + (c.asignado_por ? ' por ' + c.asignado_por : '') : '')}${fila('Estado desde', fch(c.fecha_estado))}
     ${['Rendido', ENVIADO].includes(c.estado) ? fila('Sellado', [c.sellado_forma, c.sellado_ref].filter(Boolean).join(' · ')) + fila('Monto del sellado', c.sellado_monto ? X5.money(c.sellado_monto) : '') : ''}${fila('Notas', c.notas)}
     <div class="opts" style="margin-top:12px">${control() ? '<div class="nota">Cuenta de solo lectura: se puede mirar, no modificar.</div>' : acc}</div><div id="d-r"></div>`);
   dlg.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { const a = b.dataset.d;
@@ -467,9 +467,9 @@ async function revisarSellado(silencioso) {
   const filas = D2.map(d => `<tr><td><label><input type="checkbox" class="rv" value="${esc(d.id)}" checked> ${esc(d.numero)}</label></td><td style="text-align:left">${esc(d.cliente)}<br><small>${esc(d.responsable)} · ${esc(d.estado)}</small></td><td>${esc(d.plan)}</td><td><s>${X5.money(d.sellado_antes)}</s><br><b>${X5.money(d.sellado_nuevo)}</b></td><td>${d.cuota_antes !== d.cuota_nueva ? `<s>${X5.money(d.cuota_antes)}</s><br><b>${X5.money(d.cuota_nueva)}</b>` : X5.money(d.cuota_nueva)}</td></tr>`).join('');
   dialogo('Sellado a rendir · revisión', (D2.length
       ? `<p class="nota">${D2.length} contrato${D2.length === 1 ? '' : 's'} en la calle no coinciden con la lista de precios vigente. Total a rendir: <s>${X5.money(r.total_antes)}</s> → <b>${X5.money(r.total_nuevo)}</b>. Destildá los que no quieras corregir.</p>
-         <div style="overflow-x:auto"><table class="tabla"><tr><th>N.º</th><th>Cliente</th><th>Plan</th><th>Sellado</th><th>Cuota</th></tr>${filas}</table></div>
+         <div style="overflow-x:auto"><table class="tabla"><tr><th>N.º</th><th>Cliente</th><th>Plan</th><th>Sellado</th><th>Anticipo</th></tr>${filas}</table></div>
          <button class="btn" id="rv-ok" style="margin-top:12px">Corregir con los valores de la lista</button><div id="rv-r"></div>`
-      : '<p class="okk">Todos los contratos en la calle tienen el sellado y la cuota de la lista vigente.</p>')
+      : '<p class="okk">Todos los contratos en la calle tienen el sellado y el anticipo de la lista vigente.</p>')
     + (S.length ? `<p class="err" style="margin-top:12px"><b>${S.length} contrato${S.length === 1 ? '' : 's'} con un plan que ya no está en la lista</b> (no se pueden revisar): ${S.map(x => esc(x.numero) + ' (' + esc(x.plan) + ')').join(', ')}.</p>` : ''));
   const ok = $('rv-ok'); if (!ok) return;
   ok.onclick = async () => {

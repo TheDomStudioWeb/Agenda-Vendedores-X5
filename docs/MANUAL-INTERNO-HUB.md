@@ -400,3 +400,14 @@ Además de Semanal, Quincenal y Mensual, el informe se puede sacar **de un día 
 - Herramienta nueva del grupo Ventas. Manual completo en `docs/MANUAL-ENTRENADOR.md`.
 - En el CRM: «¿Qué objeción puso?» en leads y entrevistas en seguimiento, descartadas o canceladas, y la tarjeta «Objeciones que frenan ventas» en Métricas.
 - **Para responder por voz:** «¿Dónde practico objeciones?» → Hub, Entrenador de objeciones.
+
+## «Anticipo» en lugar de cuota y adelanto (02/12/2026)
+- En todo lo que lee el vendedor (Armador de Plan, mensajes al cliente, Entrenador de objeciones, CRM, Control de contratos, Auditoría y manuales) los planes se nombran con **anticipo**: «10 anticipos», «5 anticipos (anexo de anticipo 5)», «retira desde el anticipo 18», «2 anticipos juntos», «anticipo mínimo y máximo».
+- Sin cambiar: Padrinos X5 («cuota 3», «cuotas al día») y «cuota pura», que es el nombre de la columna del sistema.
+- **Para responder por voz:** «¿Qué es un anticipo?» → Es cada pago mensual del plan. Con 10 anticipos (o 5, con capital) llega a negociar su vehículo.
+
+## Auditoría de Inversión: motos (02/12/2026)
+- Uso: en la entrevista presencial (el Armador es para los llamados previos). Son dos miradas del mismo plan.
+- Tipo de vehículo **Moto**: cilindrada (110, 125, 150, 200 cc o más) y valor de la moto, que arranca en el medio del rango de referencia (110 cc $2 a $3,5 M · 125 cc $3 a $4,5 M · 150 cc $3 a $4 M · 200 cc desde $4,5 M) y se puede corregir.
+- Reglas: meta del **60%**; retiro **siempre desde el anticipo 10** (anticipos pagados = total abonado ÷ anticipo mensual); mínimo **$2.000.000 entre anticipos y capital**. El tiempo estimado es el mayor de los tres; debajo dice cuál frena. Si la meta está cubierta pero falta llegar al anticipo 10, el estado dice «Meta cubierta · retira desde el anticipo 10: N meses».
+- **Para responder por voz:** «¿Cómo hago la auditoría de una moto?» → Auditoría de Inversión, tipo Moto, elegí la cilindrada, corregí el valor y cargá lo abonado y el anticipo mensual.
