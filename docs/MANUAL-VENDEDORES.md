@@ -49,7 +49,7 @@ Cuando llega el momento, aparece el botón **«Enviar recordatorio por WhatsApp�
 
 ### Agenda
 
-- Cargá cada entrevista con prospecto, vehículo, lugar (agencia o domicilio, con auto de flota o vehículo particular; en domicilio cargá la dirección y tocá «Ver en Google Maps» o «Usar mi ubicación actual»; después la entrevista tiene el botón «Abrir en Google Maps»), fecha y hora.
+- Cargá cada entrevista con prospecto, vehículo, lugar (agencia, domicilio o **virtual** por videollamada; con auto de flota o vehículo particular; en domicilio cargá la dirección y tocá «Ver en Google Maps» o «Usar mi ubicación actual»; después la entrevista tiene el botón «Abrir en Google Maps»), fecha y hora.
 - Después de la entrevista, marcá el **estado** (Realizada o Cancelada) y el **resultado** (Venta cerrada, En seguimiento o Descartado).
 - **Venta cerrada:** el **N.º de contrato** y el **código del plan** son obligatorios. Al guardarlos, el contrato pasa solo a **Completo** en Control de contratos y vas a ver el sellado a rendir.
 - **Legajo de la venta:** después de guardar la venta aparece «Falta guardar el legajo». Tocá **Guardar legajo (PDF)** si ya lo tenés armado, o **Armar con el escáner** para sacarle fotos a las hojas (al final, **Guardar legajo de la venta**). El PDF queda en la carpeta de legajos de X5 Cuyo en Google Drive y a tu jefe le llega el aviso. La venta pasa a mostrar «Legajo en Drive».

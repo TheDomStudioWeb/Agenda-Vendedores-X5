@@ -292,7 +292,7 @@
           <div class="field"><input id="ag-cliente" required placeholder="Nombre del prospecto"></div>
           <div class="row field">
             <input id="ag-vehiculo" required placeholder="Vehículo de interés">
-            <select id="ag-lugar"><option value="Agencia">En agencia</option><option value="Domicilio">En domicilio</option></select>
+            <select id="ag-lugar"><option value="Agencia">En agencia</option><option value="Domicilio">En domicilio</option><option value="Virtual">Virtual (videollamada)</option></select>
           </div>
           <div class="field hidden" id="wrap-auto"><select id="ag-auto"><option value="">Vehículo de flota…</option></select></div>
           <div class="field hidden" id="wrap-dir">
@@ -935,7 +935,7 @@ function renderAgenda() {
   $('lista-agenda').innerHTML = data.length ? data.map(it => {
     const atrasada = it.estado === 'pendiente' && soloFecha(it.fecha) < hoy;
     const esVenta = it.resultado === 'venta';
-    const lugar = it.lugar === 'Domicilio' ? `Domicilio${it.auto_usado ? ' · ' + esc(it.auto_usado) : ''}` : 'En agencia';
+    const lugar = it.lugar === 'Domicilio' ? `Domicilio${it.auto_usado ? ' · ' + esc(it.auto_usado) : ''}` : it.lugar === 'Virtual' ? '💻 Virtual' : 'En agencia';
     const dest = mapsUrl(it.domicilio, it.lat, it.lng);
     const nav = rutaUrl([it]);
     const dom = it.lugar === 'Domicilio' && (it.domicilio || dest) ? `<div class="meta"><span>📍 ${esc(it.domicilio || 'Ubicación marcada')}</span>${llegoA(it) ? `<span class="chip ok">Llegó ${esc(llegoA(it))}</span>` : ''}</div>${nav ? `<div class="actions" style="margin-top:6px"><a class="btn btn-sm" href="${esc(nav)}">🧭 Navegar</a> ${dest ? `<a class="btn btn-ghost btn-sm" href="${esc(dest)}" target="_blank" rel="noopener">Google Maps</a>` : ''}</div>` : ''}` : '';
@@ -1432,7 +1432,7 @@ function dEditar(tabla, id) {
     else if (tipo === 'origen') ctl = `<select id="ed-${k}">${opcionesTxt(ORIGENES.concat(v && !ORIGENES.includes(v) ? [v] : []), v)}</select>`;
     else if (tipo === 'persona') ctl = `<select id="ed-${k}">${opcionesTxt(nombresPersonal(v), v)}</select>`;
     else if (tipo === 'auto') ctl = `<select id="ed-${k}"><option value="">—</option>${opcionesTxt((db.flota || []).filter(x => x.estado === 'Activo').map(x => `${x.vehiculo} (${x.patente})`).concat([VEH_PARTICULAR]).concat(v && !String(v).includes('(') && v !== VEH_PARTICULAR ? [v] : []), v)}</select>`;
-    else if (tipo === 'lugar') ctl = `<select id="ed-${k}">${opcionesTxt(['Agencia', 'Domicilio'], v || 'Agencia')}</select>`;
+    else if (tipo === 'lugar') ctl = `<select id="ed-${k}">${opcionesTxt(['Agencia', 'Domicilio', 'Virtual'], v || 'Agencia')}</select>`;
     else ctl = `<input id="ed-${k}" type="${tipo === 'number' ? 'number' : tipo}" ${tipo === 'number' ? 'inputmode="numeric"' : ''} value="${esc(v)}">`;
     return `<div class="field"><label for="ed-${k}">${esc(et)}</label>${ctl}</div>`;
   }).join('');

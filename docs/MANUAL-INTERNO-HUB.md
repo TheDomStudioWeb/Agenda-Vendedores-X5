@@ -411,3 +411,7 @@ Además de Semanal, Quincenal y Mensual, el informe se puede sacar **de un día 
 - Tipo de vehículo **Moto**: cilindrada (110, 125, 150, 200 cc o más) y valor de la moto, que arranca en el medio del rango de referencia (110 cc $2 a $3,5 M · 125 cc $3 a $4,5 M · 150 cc $3 a $4 M · 200 cc desde $4,5 M) y se puede corregir.
 - Reglas: meta del **60%**; retiro **siempre desde el anticipo 10** (anticipos pagados = total abonado ÷ anticipo mensual); mínimo **$2.000.000 entre anticipos y capital**. El tiempo estimado es el mayor de los tres; debajo dice cuál frena. Si la meta está cubierta pero falta llegar al anticipo 10, el estado dice «Meta cubierta · retira desde el anticipo 10: N meses».
 - **Para responder por voz:** «¿Cómo hago la auditoría de una moto?» → Auditoría de Inversión, tipo Moto, elegí la cilindrada, corregí el valor y cargá lo abonado y el anticipo mensual.
+
+## Entrevista virtual (02/12/2026)
+- En el Mini CRM, «Lugar» de la entrevista tiene tres opciones: En agencia, En domicilio y **Virtual (videollamada)**. La virtual no pide domicilio ni vehículo y en la tarjeta se ve «💻 Virtual». También se puede elegir al editar una entrevista.
+- **Para responder por voz:** «¿Cómo cargo una entrevista por videollamada?» → En la agenda, en Lugar elegí Virtual.
