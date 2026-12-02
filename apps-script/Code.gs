@@ -42,6 +42,7 @@
  * v2.6: registro de ingreso y egreso del personal (hoja «Asistencia», rol «Personal»).
  * v2.18: contratos: estado «Enviado a casa central» (después de Rendido, solo gerencia).
  * v2.19: carga masiva de leads desde Excel (gerencia y jefes; sin duplicados por teléfono; un solo aviso por asesor).
+ * v2.20: legajo de la venta en Google Drive (carpeta «Legajos X5 Cuyo», un PDF por venta, aviso al jefe).
  * v2.17: informe de asistencia por días elegidos (desde/hasta), además de semanal, quincenal y mensual.
  * v2.16: asistencia georreferenciada (ubicación en cada marca, sede de la agencia), informes semanal/quincenal/mensual y rol «RRHH» (solo ve y exporta).
  *
@@ -85,7 +86,7 @@ const HOJAS = {
 
 // Columnas esperadas (se crean si faltan, en este orden al final de la hoja)
 const COLUMNAS = {
-  'Hoja 1': ['id', 'cliente', 'vehiculo', 'asesor', 'fecha', 'hora', 'estado', 'resultado', 'notas', 'lugar', 'auto_usado', 'nro_contrato', 'monto', 'actualizado', 'aviso_venta', 'codigo_plan', 'domicilio', 'lat', 'lng', 'lead_id'],
+  'Hoja 1': ['id', 'cliente', 'vehiculo', 'asesor', 'fecha', 'hora', 'estado', 'resultado', 'notas', 'lugar', 'auto_usado', 'nro_contrato', 'monto', 'actualizado', 'aviso_venta', 'codigo_plan', 'domicilio', 'lat', 'lng', 'lead_id', 'legajo_url', 'legajo_fecha', 'legajo_por'],
   'Leads': ['id', 'cliente', 'telefono', 'interes', 'origen', 'asignado_a', 'fecha_asignacion', 'hora_limite', 'estado', 'resultado', 'hora_contacto', 'notas', 'actualizado', 'aviso_vencido', 'aviso_seguimiento',
     // Calificación del Armador de Plan (se completan solo cuando el lead se guarda desde el Armador)
     'calif_sistema', 'calif_cuota', 'calif_capital', 'calif_urgencia', 'calif_usado', 'calif_0km',
@@ -96,7 +97,7 @@ const COLUMNAS = {
 // Campos que se guardan como texto (con apóstrofo) para que Sheets no los convierta
 const CAMPOS_TEXTO = ['telefono', 'fecha', 'hora', 'fecha_asignacion', 'hora_limite', 'hora_contacto', 'nro_contrato'];
 // Campos que el cliente nunca puede pisar
-const CAMPOS_PROTEGIDOS = ['id', 'actualizado', 'aviso_venta', 'aviso_vencido', 'aviso_seguimiento'];
+const CAMPOS_PROTEGIDOS = ['id', 'actualizado', 'aviso_venta', 'aviso_vencido', 'aviso_seguimiento', 'legajo_url', 'legajo_fecha', 'legajo_por'];
 // Campos con fecha y hora completas (el resto de las fechas se leen como día)
 const CAMPOS_MARCA_TIEMPO = ['actualizado', 'aviso_venta', 'aviso_vencido', 'aviso_seguimiento'];
 // Dirección pública del Hub (para los enlaces de los avisos y del widget)
@@ -186,6 +187,14 @@ function doPost(e) {
         if (body.action === 'restaurar') return json_(restaurarArchivo_(body.items || []));
         return json_(listarArchivo_());
       } finally { lk.releaseLock(); }
+    }
+
+    // Legajo de una venta: el PDF va a Google Drive y el enlace queda en la entrevista
+    if (body.action === 'legajo_subir') {
+      const avisos = [], lk = LockService.getScriptLock(); lk.waitLock(30000); let r;
+      try { r = legajoSubir_(body, usuario, avisos); } finally { lk.releaseLock(); }
+      avisos.forEach(fn => { try { fn(); } catch (e) { console.warn('Aviso no enviado: ' + e); } });
+      return json_(r);
     }
 
     // Carga masiva de leads desde un Excel (gerencia y jefes)
@@ -864,6 +873,51 @@ function avisarLeadAsignado_(lead, quienAsigna) {
     (lead.notas ? `\n📝 ${esc_(lead.notas)}` : '') +
     (quienAsigna ? `\n\n<i>Asignado por ${esc_(quienAsigna.nombre)}</i>` : '');
   enviarA_([lead.asignado_a], html, HUB_URL + 'crm.html?tab=leads', 'Abrir mis leads');
+}
+
+// ── Legajos en Google Drive ───────────────────────────────────────
+// Carpeta «Legajos X5 Cuyo» en el Drive de la cuenta dueña del script, con una subcarpeta por mes (2026-12).
+// Los archivos quedan privados: los ve esa cuenta y a quien se le comparta la carpeta.
+const LEGAJO_MAX_MB = 20;
+function carpetaLegajos_() {
+  const props = PropertiesService.getScriptProperties(), id = props.getProperty('LEGAJOS_CARPETA');
+  if (id) { try { const f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (e) {} }
+  const f = DriveApp.createFolder('Legajos X5 Cuyo');
+  props.setProperty('LEGAJOS_CARPETA', f.getId());
+  return f;
+}
+function subcarpeta_(padre, nombre) { const it = padre.getFoldersByName(nombre); return it.hasNext() ? it.next() : padre.createFolder(nombre); }
+// Correr una vez a mano desde el editor (▶ autorizarDrive) para dar el permiso de Drive y crear la carpeta.
+function autorizarDrive() { const f = carpetaLegajos_(); Logger.log('Carpeta de legajos: ' + f.getUrl()); return f.getUrl(); }
+function legajoSubir_(body, u, avisos) {
+  const id = String(body.venta_id || '').trim(), b64 = String(body.pdf || '');
+  if (!id || !b64) return { ok: false, error: 'faltan_datos' };
+  const sh = obtenerHoja_(HOJAS.agenda), headers = asegurarColumnas_(sh, COLUMNAS[HOJAS.agenda]);
+  const datos = sh.getDataRange().getValues(), iId = headers.indexOf('id');
+  let fila = -1; for (let i = 1; i < datos.length; i++) if (String(datos[i][iId]) === id) { fila = i; break; }
+  if (fila < 0) return { ok: false, error: 'no_encontrado' };
+  const v = {}; headers.forEach((h, i) => v[h] = datos[fila][i]);
+  const personal = personalLimpio_();
+  if (!visibilidad_(u, personal)(String(v.asesor))) return { ok: false, error: 'sin_permiso' };
+  if (String(v.resultado) !== 'venta') return { ok: false, error: 'no_es_venta' };
+  let bytes; try { bytes = Utilities.base64Decode(b64.replace(/^data:[^,]*,/, '')); } catch (e) { return { ok: false, error: 'archivo_invalido' }; }
+  if (bytes.length > LEGAJO_MAX_MB * 1048576) return { ok: false, error: 'muy_grande', max_mb: LEGAJO_MAX_MB };
+  if (String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3]) !== '%PDF') return { ok: false, error: 'no_es_pdf' };
+  const contrato = String(v.nro_contrato || '').replace(/^'/, '').trim(), hoy = hoyP_();
+  const nombre = ['Contrato ' + (contrato || 's-n'), String(v.cliente || '').trim(), hoy].filter(Boolean).join(' · ').replace(/[\\/:*?"<>|]/g, '-') + '.pdf';
+  const mes = hoy.slice(0, 7), carpeta = subcarpeta_(carpetaLegajos_(), mes);
+  const archivo = carpeta.createFile(Utilities.newBlob(bytes, 'application/pdf', nombre));
+  archivo.setDescription(`Venta de ${v.asesor} · ${v.cliente} · ${v.vehiculo} · cargado por ${u.nombre}`);
+  // Si ya había un legajo, el anterior va a la papelera de Drive (se recupera durante 30 días)
+  const previo = String(v.legajo_url || ''), mPrev = previo.match(/\/d\/([\w-]{20,})/);
+  if (mPrev) { try { DriveApp.getFileById(mPrev[1]).setTrashed(true); } catch (e) {} }
+  const url = archivo.getUrl(), cuando = new Date();
+  const fila1 = fila + 1, put = (h, val) => { const c = headers.indexOf(h); if (c > -1) sh.getRange(fila1, c + 1).setValue(val); };
+  put('legajo_url', url); put('legajo_fecha', cuando); put('legajo_por', u.nombre);
+  avisos.push(() => enviarA_(supervisoresDe_(String(v.asesor)).filter(n => n !== u.nombre),
+    `📁 <b>Legajo cargado</b>\n\n👤 ${esc_(v.asesor)}\n🤝 ${esc_(v.cliente)} · ${esc_(v.vehiculo)}` + (contrato ? `\n📄 Contrato ${esc_(contrato)}` : '') + (previo ? '\n<i>Reemplaza al legajo anterior</i>' : ''),
+    url, 'Ver legajo'));
+  return { ok: true, url, nombre, fecha: Utilities.formatDate(cuando, Session.getScriptTimeZone(), "yyyy-MM-dd'T'HH:mm:ss"), por: u.nombre, reemplazo: !!previo };
 }
 
 // ── Carga masiva de leads ─────────────────────────────────────────

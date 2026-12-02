@@ -184,6 +184,8 @@
   .legend i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
   .legend span { flex: 1; color: var(--muted); }
   #dlg-x { border: 1px solid var(--line); border-radius: 18px; background: var(--surface); color: var(--text); padding: 0; width: min(520px, calc(100vw - 24px)); max-height: 88vh; }
+  body.ro .legajo label { display: none !important; }
+  .legajo { margin-top: 10px; } .legajo .actions { margin-top: 8px; } .legajo label.btn { cursor: pointer; }
   .imp-wrap { margin-top: 10px; } .imp-wrap .btn { width: 100%; }
   #dlg-x.ancho { width: min(760px, calc(100vw - 24px)); }
   .imp-map { display: grid; grid-template-columns: 1fr 1.4fr; gap: 6px 10px; align-items: center; margin: 6px 0 12px; }
@@ -937,10 +939,7 @@ function renderAgenda() {
           <div class="row" style="display:grid;grid-template-columns:1fr 1.4fr"><input data-campo="nro_contrato" placeholder="N° contrato" value="${esc(it.nro_contrato)}"><div class="money"><input data-campo="monto" type="number" inputmode="numeric" placeholder="Monto" value="${esc(it.monto)}"></div></div>
           <select data-campo="codigo_plan" style="margin-top:8px" aria-label="Código del plan">${opcionesPlanes(it.codigo_plan)}</select>
           <div class="nota" style="margin-top:6px">${it.codigo_plan ? (infoPlan(it.codigo_plan) || esc(it.codigo_plan)) : '<span class="chip bad">Falta el código del plan</span>'}</div>
-          <div class="actions">
-            <a class="btn btn-ghost btn-sm" href="unificador.html?cliente=${encodeURIComponent(it.cliente)}">Armar legajo PDF</a>
-            <a class="btn btn-wsp btn-sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`Venta cerrada: ${it.cliente} · ${it.vehiculo}. Contrato ${it.nro_contrato || 's/n'} · ${X5.money(it.monto)}. Te adjunto el legajo.`)}">Avisar al jefe</a>
-          </div>
+          ${legajoHTML(it)}
         </div>
       </div>
       <textarea data-campo="notas" rows="2" placeholder="Observaciones de la entrevista…" style="margin-top:8px">${esc(it.notas)}</textarea>
@@ -1181,6 +1180,44 @@ document.addEventListener('change', (e) => {
     if (campo === 'resultado' && el.value === 'venta') { X5.toast('¡Felicitaciones por la venta!', 'ok'); vincularContrato(r.item, ''); }
     render();
   }
+});
+
+/* ── Legajo de la venta en Google Drive ───────────────────────
+   «Guardar legajo» sube el PDF a la carpeta Legajos X5 Cuyo del Drive y avisa al jefe. Sin legajo, la venta lo muestra pendiente. */
+const LEGAJO_MAX_MB = 20;
+function legajoHTML(it) {
+  const esc2 = encodeURIComponent, armar = `unificador.html?cliente=${esc2(it.cliente || '')}&venta=${esc2(it.id)}&contrato=${esc2(it.nro_contrato || '')}`;
+  const subir = `<label class="btn ${it.legajo_url ? 'btn-ghost' : ''} btn-sm">${it.legajo_url ? 'Reemplazar PDF' : 'Guardar legajo (PDF)'}<input type="file" accept="application/pdf,.pdf" data-legajo="${esc(it.id)}" hidden></label>`;
+  if (it.legajo_url) return `<div class="legajo ok"><span class="chip ok">📁 Legajo en Drive</span> <span class="muted">${it.legajo_fecha ? X5.fechaCorta(String(it.legajo_fecha).slice(0, 10)) : ''}${it.legajo_por ? ' · ' + esc(it.legajo_por) : ''}</span>
+      <div class="actions"><a class="btn btn-sm" href="${esc(it.legajo_url)}" target="_blank" rel="noopener">Ver legajo</a>${subir}</div></div>`;
+  return `<div class="legajo"><span class="chip bad">Falta guardar el legajo</span>
+      <div class="actions">${subir}<a class="btn btn-ghost btn-sm" href="${esc(armar)}">Armar con el escáner</a></div></div>`;
+}
+const aBase64 = (blob) => new Promise((ok, mal) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1] || ''); fr.onerror = () => mal(fr.error); fr.readAsDataURL(blob); });
+async function subirLegajo(item, file) {
+  if (!file) return;
+  if (!/pdf$/i.test(file.type) && !/\.pdf$/i.test(file.name)) return X5.toast('Elegí el legajo en PDF. Si son fotos, usá «Armar con el escáner».', 'bad', 5000);
+  if (file.size > LEGAJO_MAX_MB * 1048576) return X5.toast(`El PDF pesa ${(file.size / 1048576).toFixed(1).replace('.', ',')} MB: el máximo es ${LEGAJO_MAX_MB} MB.`, 'bad', 6000);
+  if (!navigator.onLine) return X5.toast('Sin señal: el legajo se guarda cuando haya conexión.', 'bad', 4000);
+  if (item.legajo_url && !confirm('Esta venta ya tiene legajo. ¿Reemplazarlo por este PDF?')) return;
+  const espera = X5.toast('Guardando el legajo en Drive…', '', 60000);
+  try {
+    const r = await apiPost({ action: 'legajo_subir', token, venta_id: item.id, pdf: await aBase64(file) });
+    if (r && r.error === 'sesion_vencida') return sesionVencida();
+    if (!respOk(r)) {
+      const MSG = { no_es_venta: 'Primero guardá la venta (resultado Venta cerrada).', no_es_pdf: 'El archivo no es un PDF válido.', muy_grande: `El PDF supera los ${LEGAJO_MAX_MB} MB.`, sin_permiso: 'No podés cargar el legajo de esta venta.', no_encontrado: 'La venta todavía se está guardando. Probá en unos segundos.', accion_invalida: 'Falta publicar el Code.gs nuevo para guardar legajos.' };
+      return X5.toast((r && MSG[r.error]) || 'No se pudo guardar el legajo' + (r && r.error ? ' (' + r.error + ')' : '') + '.', 'bad', 6000);
+    }
+    Object.assign(item, { legajo_url: r.url, legajo_fecha: r.fecha, legajo_por: r.por });
+    store.set('x5_db', db); render();
+    X5.toast(r.reemplazo ? 'Legajo reemplazado en Drive ✓' : 'Legajo guardado en Drive ✓ · tu jefe recibe el aviso', 'ok', 4000);
+  } catch (e) { X5.toast('Se cortó la conexión: el legajo no se guardó. Probá de nuevo.', 'bad', 5000); }
+  finally { if (espera) espera.remove(); }
+}
+document.addEventListener('change', (e) => {
+  const el = e.target; if (!el.dataset || !el.dataset.legajo) return;
+  const it = (db.agenda || []).find(x => String(x.id) === el.dataset.legajo), f = el.files && el.files[0]; el.value = '';
+  if (it) subirLegajo(it, f);
 });
 
 /* ── Contratos: la venta exige el N.º y lo marca Completo en el gestor ── */

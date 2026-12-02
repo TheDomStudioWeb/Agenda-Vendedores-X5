@@ -373,3 +373,13 @@ Además de Semanal, Quincenal y Mensual, el informe se puede sacar **de un día 
 - Causa: con señal lenta, la cola de envío del CRM reemplazaba el cambio que estaba viajando y, al confirmarse, borraba el cambio nuevo (el resultado «Venta cerrada»). Se corrigió: el cambio en viaje ya no se toca y cada confirmación saca de la cola solo lo que envió.
 - Ventas cargadas antes del arreglo: buscar entrevistas Realizadas con N.º de contrato y sin resultado, y volver a elegir «Venta cerrada» (el número aparece cargado; hay que elegir el código del plan y Guardar venta).
 - **Para responder por voz:** «El contrato quedó completo pero la venta no figura» → Abrí la entrevista, elegí de nuevo Venta cerrada, revisá número y código y tocá Guardar venta.
+
+## Legajo de la venta en Google Drive (v2.20, 02/12/2026)
+- En cada venta del CRM, debajo del contrato y el plan: **«Guardar legajo (PDF)»** (elige un PDF ya armado) o **«Armar con el escáner»** (abre el Gestor Documental con la venta; al generar el PDF aparece **«Guardar legajo de la venta»**). Reemplaza al botón «Avisar al jefe».
+- El PDF va al Google Drive de la cuenta dueña del Apps Script, carpeta **«Legajos X5 Cuyo»**, con una subcarpeta por mes (2026-12). Nombre: «Contrato 70001 · Emiliana Mora · 2026-12-02.pdf». Máximo 20 MB.
+- Mientras no se guarda, la venta muestra **«Falta guardar el legajo»** (en rojo). Después, **«Legajo en Drive»** con la fecha, quién lo subió y el botón «Ver legajo». Se puede reemplazar: el anterior va a la papelera de Drive (se recupera durante 30 días).
+- Al guardarlo, el jefe del asesor y gerencia reciben un aviso por Telegram con el botón «Ver legajo».
+- Los archivos quedan **privados**: los ve la cuenta dueña del Drive. Para que un jefe los abra, compartile la carpeta «Legajos X5 Cuyo» con su mail (permiso Lector).
+- Solo se puede subir el legajo de una venta guardada (resultado Venta cerrada), propia o del equipo.
+- Puesta en marcha (una vez): pegar el Code.gs v2.20, en el editor elegir la función **autorizarDrive** → ▶ Ejecutar → aceptar el permiso de Google Drive. Después, nueva versión de la implementación.
+- **Para responder por voz:** «¿Dónde guardo el legajo?» → En la venta del CRM, tocá Guardar legajo y elegí el PDF, o Armar con el escáner. Queda en el Drive de X5 Cuyo y le avisa a tu jefe.

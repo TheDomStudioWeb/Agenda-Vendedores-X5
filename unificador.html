@@ -61,7 +61,9 @@
   <section class="card result" id="result">
     <div class="card-title"><span><span class="dot" style="background:var(--ok)"></span>Legajo listo</span><span class="chip ok" id="size"></span></div>
     <p class="muted" style="margin:0 0 12px;font-size:.86rem" id="res-name"></p>
-    <div class="row"><button class="btn btn-ghost" id="btn-save">Guardar</button><button class="btn" id="btn-share">Compartir</button></div>
+    <button class="btn" id="btn-drive" hidden style="width:100%;margin-bottom:10px">Guardar legajo de la venta</button>
+    <p class="muted" id="drive-msg" hidden style="margin:-2px 0 12px;font-size:.84rem"></p>
+    <div class="row"><button class="btn btn-ghost" id="btn-save">Guardar en el teléfono</button><button class="btn btn-ghost" id="btn-share">Compartir</button></div>
   </section>
 </main>
 
@@ -169,10 +171,33 @@ $('btn-make').addEventListener('click', async () => {
     $('res-name').textContent = nombre;
     $('size').textContent = (pdfFinal.size / 1048576).toFixed(1).replace('.', ',') + ' MB';
     $('result').classList.add('show');
+    if (ventaId) { $('btn-drive').disabled = false; $('btn-drive').textContent = 'Guardar legajo de la venta'; }
     $('result').scrollIntoView({ behavior: 'smooth' });
   } catch (e) {
     console.error(e); X5.toast('Error al armar el PDF', 'bad');
   } finally { btn.disabled = false; btn.textContent = 'Generar PDF'; }
+});
+// Desde una venta del CRM (?venta=): el legajo se guarda en el Drive de X5 Cuyo y queda enlazado a la entrevista
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwd9HUXBTCrmuZKglXS7cvPa56RHW3LcQQuXz-OgaMzYVQvcTnUZDA-QOukvf0bWqTu/exec';
+const ventaId = p.get('venta'), contrato = p.get('contrato') || '';
+if (ventaId) { $('btn-drive').hidden = false; $('drive-msg').hidden = false; $('drive-msg').textContent = 'Se guarda en la carpeta de legajos de X5 Cuyo' + (contrato ? ` (contrato ${contrato})` : '') + ' y le avisa a tu jefe.'; }
+const sesion = () => { try { return JSON.parse(localStorage.getItem('x5_session') || 'null'); } catch (e) { return null; } };
+const aBase64 = (blob) => new Promise((ok, mal) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1] || ''); fr.onerror = () => mal(fr.error); fr.readAsDataURL(blob); });
+$('btn-drive').addEventListener('click', async () => {
+  if (!pdfFinal) return;
+  const s = sesion(); if (!s || !s.token) return X5.toast('Ingresá primero al Mini CRM en este teléfono.', 'bad', 5000);
+  if (pdfFinal.size > 20 * 1048576) return X5.toast('El PDF supera los 20 MB. Sacá alguna página o volvé a escanear.', 'bad', 6000);
+  if (!navigator.onLine) return X5.toast('Sin señal: probá cuando haya conexión.', 'bad', 4000);
+  const b = $('btn-drive'); b.disabled = true; b.textContent = 'Guardando en Drive…';
+  try {
+    const r = await (await fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'legajo_subir', token: s.token, venta_id: ventaId, pdf: await aBase64(pdfFinal) }) })).json();
+    if (!r || !r.ok) {
+      const MSG = { sesion_vencida: 'Tu sesión venció: volvé a ingresar al Mini CRM.', no_es_venta: 'Primero guardá la venta en el CRM.', sin_permiso: 'No podés cargar el legajo de esta venta.', no_encontrado: 'No encontré la venta. Abrila desde el CRM.', accion_invalida: 'Falta publicar el Code.gs nuevo para guardar legajos.' };
+      throw new Error((r && MSG[r.error]) || 'No se pudo guardar' + (r && r.error ? ' (' + r.error + ')' : '') + '.');
+    }
+    b.textContent = 'Legajo guardado ✓'; $('drive-msg').innerHTML = `Listo: <a href="${r.url}" target="_blank" rel="noopener">ver en Drive</a> · <a href="crm.html">volver al CRM</a>`;
+    X5.toast('Legajo guardado en Drive ✓', 'ok', 4000);
+  } catch (e) { b.disabled = false; b.textContent = 'Guardar legajo de la venta'; X5.toast((e && e.message) || 'Se cortó la conexión. Probá de nuevo.', 'bad', 6000); }
 });
 $('btn-save').addEventListener('click', () => pdfFinal && X5.guardarArchivo(pdfFinal, pdfFinal.nombre).then(() => X5.toast('PDF guardado', 'ok')));
 $('btn-share').addEventListener('click', () => pdfFinal && X5.compartirArchivo(pdfFinal, pdfFinal.nombre, `Legajo ${$('nombre').value}`));

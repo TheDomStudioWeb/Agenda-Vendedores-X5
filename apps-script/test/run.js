@@ -307,4 +307,28 @@ T('carga masiva de leads: gerencia y jefes, sin duplicados por teléfono, respet
   const r2 = m.post({ action: 'leads_importar', token: tg, leads, avisar: false }); assert.strictEqual(r2.creados, 1, JSON.stringify(r2)); // solo Eva (el gerente sí puede asignarle)
 });
 
+T('legajo de la venta: va a Drive, solo ventas propias o del equipo, reemplaza el anterior y avisa al jefe', () => {
+  const m = nuevo(); m.libro.Personal.filas[2][5] = '222'; // Jefe Ana tiene Telegram
+  const tok = (n) => m.post({ action: 'login', nombre: n, clave: 'x' }).token;
+  const tv = tok('Vendedor Carlos'), te = tok('Vendedor Eli'), tg = tok('Gerente Uno');
+  assert(m.post({ action: 'add', token: tv, tabla: 'Hoja 1', data: { id: 'V1', cliente: 'Emiliana Mora', vehiculo: 'Kwid', asesor: 'Vendedor Carlos', estado: 'realizado', resultado: 'venta', nro_contrato: '70001' } }).ok);
+  assert(m.post({ action: 'add', token: tv, tabla: 'Hoja 1', data: { id: 'V2', cliente: 'Sin venta', asesor: 'Vendedor Carlos', estado: 'realizado', resultado: 'seguimiento' } }).ok);
+  const pdf = Buffer.from('%PDF-1.4 legajo').toString('base64');
+  assert.strictEqual(m.post({ action: 'legajo_subir', token: tv, venta_id: 'V1', pdf: Buffer.from('hola').toString('base64') }).error, 'no_es_pdf');
+  assert.strictEqual(m.post({ action: 'legajo_subir', token: tv, venta_id: 'V2', pdf }).error, 'no_es_venta');
+  assert.strictEqual(m.post({ action: 'legajo_subir', token: te, venta_id: 'V1', pdf }).error, 'sin_permiso');
+  m.enviados.length = 0;
+  const r = m.post({ action: 'legajo_subir', token: tv, venta_id: 'V1', pdf });
+  assert(r.ok && /drive\.google\.com\/file\/d\//.test(r.url) && /^Contrato 70001 · Emiliana Mora · \d{4}-\d{2}-\d{2}\.pdf$/.test(r.nombre), JSON.stringify(r));
+  const v = m.post({ action: 'datos', token: tg }).agenda.find(x => x.id === 'V1');
+  assert(v.legajo_url === r.url && v.legajo_por === 'Vendedor Carlos', JSON.stringify(v));
+  assert.strictEqual(m.enviados.length, 1); assert(/Legajo cargado/.test(m.enviados[0].text) && m.enviados[0].chat_id === '222');
+  // Un update viejo del teléfono no borra el enlace
+  assert(m.post({ action: 'update', token: tv, tabla: 'Hoja 1', data: { id: 'V1', cliente: 'Emiliana Mora', asesor: 'Vendedor Carlos', resultado: 'venta', legajo_url: '' } }).ok);
+  assert.strictEqual(m.post({ action: 'datos', token: tg }).agenda.find(x => x.id === 'V1').legajo_url, r.url);
+  // El gerente lo reemplaza: el anterior va a la papelera
+  const r2 = m.post({ action: 'legajo_subir', token: tg, venta_id: 'V1', pdf });
+  assert(r2.ok && r2.reemplazo && r2.url !== r.url);
+});
+
 console.log(`\n${ok} bien, ${fail} con error`); process.exit(fail ? 1 : 0);

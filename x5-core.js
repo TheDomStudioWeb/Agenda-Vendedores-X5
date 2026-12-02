@@ -46,6 +46,7 @@
     t.textContent = msg;
     host.appendChild(t);
     setTimeout(() => { t.style.transition = 'opacity .3s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 320); }, ms);
+    return t; // para poder sacarlo antes (por ejemplo, un «Guardando…»)
   };
 
   /* ── Guardar / compartir archivos ──────────────────────────────────
