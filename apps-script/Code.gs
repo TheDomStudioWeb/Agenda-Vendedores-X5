@@ -44,6 +44,7 @@
  * v2.19: carga masiva de leads desde Excel (gerencia y jefes; sin duplicados por teléfono; un solo aviso por asesor).
  * v2.20: legajo de la venta en Google Drive (carpeta «Legajos X5 Cuyo», un PDF por venta, aviso al jefe).
  * v2.21: la facturación de la venta es la cuota del plan; el aviso de venta sale al cargar el código del plan (sin exigir monto).
+ * v2.22: Entrenador de objeciones (hoja «Entrenamiento») y motivo de la objeción en leads y entrevistas.
  * v2.17: informe de asistencia por días elegidos (desde/hasta), además de semanal, quincenal y mensual.
  * v2.16: asistencia georreferenciada (ubicación en cada marca, sede de la agencia), informes semanal/quincenal/mensual y rol «RRHH» (solo ve y exporta).
  *
@@ -87,12 +88,14 @@ const HOJAS = {
 
 // Columnas esperadas (se crean si faltan, en este orden al final de la hoja)
 const COLUMNAS = {
-  'Hoja 1': ['id', 'cliente', 'vehiculo', 'asesor', 'fecha', 'hora', 'estado', 'resultado', 'notas', 'lugar', 'auto_usado', 'nro_contrato', 'monto', 'actualizado', 'aviso_venta', 'codigo_plan', 'domicilio', 'lat', 'lng', 'lead_id', 'legajo_url', 'legajo_fecha', 'legajo_por'],
+  'Hoja 1': ['id', 'cliente', 'vehiculo', 'asesor', 'fecha', 'hora', 'estado', 'resultado', 'notas', 'lugar', 'auto_usado', 'nro_contrato', 'monto', 'actualizado', 'aviso_venta', 'codigo_plan', 'domicilio', 'lat', 'lng', 'lead_id', 'legajo_url', 'legajo_fecha', 'legajo_por', 'objecion'],
   'Leads': ['id', 'cliente', 'telefono', 'interes', 'origen', 'asignado_a', 'fecha_asignacion', 'hora_limite', 'estado', 'resultado', 'hora_contacto', 'notas', 'actualizado', 'aviso_vencido', 'aviso_seguimiento',
     // Calificación del Armador de Plan (se completan solo cuando el lead se guarda desde el Armador)
     'calif_sistema', 'calif_cuota', 'calif_capital', 'calif_urgencia', 'calif_usado', 'calif_0km',
     // Recordatorios enviados a un lead «Esperando horario» (0, 1 o 2)
-    'recordatorios']
+    'recordatorios',
+    // Motivo de la objeción (Entrenador de objeciones)
+    'objecion']
 };
 
 // Campos que se guardan como texto (con apóstrofo) para que Sheets no los convierta
@@ -159,7 +162,7 @@ function doPost(e) {
     // Rol «Control»: únicamente mira el gestor de contratos (ver todo, sin modificar nada ni entrar al CRM)
     if (esControl_(usuario) && ['contratos_datos', 'contratos_precios'].indexOf(String(body.action)) < 0) return json_({ ok: false, error: 'sin_permiso' });
     // Rol «Supervisor»: mira todo (CRM completo y contratos) y nada más. Solo se aceptan pedidos de lectura; cualquier otra acción se rechaza acá, antes de tocar la planilla
-    if (esSupervisor_(usuario) && !(esDirector_(usuario) && String(body.action).indexOf('radar_') === 0) && ['datos', 'contratos_datos', 'contratos_precios', 'asistencia_datos', 'padrinos_datos', 'radar_datos'].indexOf(String(body.action)) < 0) return json_({ ok: false, error: 'sin_permiso' });
+    if (esSupervisor_(usuario) && !(esDirector_(usuario) && String(body.action).indexOf('radar_') === 0) && ['datos', 'contratos_datos', 'contratos_precios', 'asistencia_datos', 'padrinos_datos', 'radar_datos', 'entreno_datos'].indexOf(String(body.action)) < 0) return json_({ ok: false, error: 'sin_permiso' });
 
     // Lectura de datos y enlace de Telegram (la sesión viaja en el cuerpo, no en la dirección)
     if (body.action === 'datos') { if (!usuario) return json_({ ok: false, error: 'sesion_vencida' }); return json_(armarDatos_(usuario)); }
@@ -167,6 +170,9 @@ function doPost(e) {
 
     // Ingreso y egreso del personal (la hora la pone el servidor)
     if (String(body.action).indexOf('asistencia_') === 0) return json_(despacharAsistencia_(body, usuario));
+
+    // Entrenador de objeciones: prácticas y evaluaciones en vivo
+    if (String(body.action).indexOf('entreno_') === 0) return json_(despacharEntreno_(body, usuario));
 
     // Padrinos X5: club de referidos
     if (/^(padrinos|referidos)_/.test(String(body.action))) return json_(despacharPadrinos_(body, usuario));
@@ -1149,6 +1155,48 @@ const ESTADO_ENVIADO = 'Enviado a casa central'; // último paso: gerencia ya ma
 const ESTADOS_CONTRATO = ['Disponible', 'Vacío', 'Completo', 'Cargado', 'Recibido', 'Rendido', ESTADO_ENVIADO, 'Anulado'];
 const FORMAS_SELLADO = ['Transferencia', 'Contado'];
 const MAX_CONTRATOS_LOTE = 2000;
+
+// ── Entrenador de objeciones ──────────────────────────────────────
+const HOJA_ENTRENO = 'Entrenamiento';
+const COL_ENTRENO = ['id', 'fecha', 'asesor', 'evaluador', 'modo', 'objecion', 'puntaje', 'maximo', 'detalle'];
+const ENTRENO_DIAS = 90;
+function despacharEntreno_(body, u) {
+  if (esControl_(u) || esPersonal_(u) || esRRHH_(u)) return { ok: false, error: 'sin_permiso' };
+  const personal = personalLimpio_().filter(p => !fueraDeVentas_(p.rol) && String(p.estado) === 'Activo');
+  const ve = visibilidad_(u, personal);
+  if (body.action === 'entreno_datos') {
+    if (!esSupervision_(u) && !esSupervisor_(u)) return { ok: false, error: 'sin_permiso' };
+    const desde = Utilities.formatDate(new Date(Date.now() - ENTRENO_DIAS * 864e5), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+    const regs = leerP_(hojaContratos_(HOJA_ENTRENO, COL_ENTRENO), COL_ENTRENO) // leerP_ ya devuelve la fecha como «yyyy-MM-dd»
+      .filter(r => ve(String(r.asesor)) && String(r.fecha) >= desde)
+      .map(r => ({ fecha: String(r.fecha), asesor: r.asesor, evaluador: r.evaluador, modo: r.modo, objecion: r.objecion, puntaje: Number(r.puntaje) || 0, maximo: Number(r.maximo) || 1, detalle: r.detalle }));
+    const gente = personal.filter(p => ve(p.nombre) && ['Supervisor', 'Director Comercial General'].indexOf(p.rol) < 0).map(p => ({ nombre: p.nombre, rol: p.rol }));
+    return { ok: true, registros: regs, personal: gente };
+  }
+  if (body.action === 'entreno_guardar') {
+    const lista = (Array.isArray(body.registros) ? body.registros : [body]).slice(0, 50), filas = [], ahora = new Date();
+    let n = 0;
+    lista.forEach(r => {
+      const modo = r && r.modo === 'vivo' ? 'vivo' : 'duelo';
+      // Practicar: siempre a nombre de quien practica. En vivo: lo evalúa un jefe sobre alguien de su equipo.
+      const asesor = modo === 'vivo' && esSupervision_(u) && r.asesor ? String(r.asesor) : u.nombre;
+      if (!ve(asesor)) return;
+      const max = Math.max(1, Math.min(30, Number(r.maximo) || 1)), pts = Math.max(0, Math.min(max, Number(r.puntaje) || 0));
+      const cuando = r.cuando ? new Date(r.cuando) : ahora;
+      const fecha = isNaN(cuando) || cuando > ahora ? ahora : cuando;
+      filas.push([Utilities.getUuid(), fecha, asesor, modo === 'vivo' ? u.nombre : '', modo, String(r.objecion || '').slice(0, 40), pts, max, String(r.detalle || '').slice(0, 60)]);
+      n++;
+    });
+    if (filas.length) {
+      const lk = LockService.getScriptLock(); lk.waitLock(20000);
+      try { const sh = hojaContratos_(HOJA_ENTRENO, COL_ENTRENO), h = asegurarColumnas_(sh, COL_ENTRENO);
+        const orden = filas.map(f => h.map(c => { const k = COL_ENTRENO.indexOf(c); return k > -1 ? f[k] : ''; }));
+        sh.getRange(sh.getLastRow() + 1, 1, orden.length, h.length).setValues(orden); } finally { lk.releaseLock(); }
+    }
+    return { ok: true, guardados: n };
+  }
+  return { ok: false, error: 'accion_invalida' };
+}
 
 function hojaContratos_(nombre, cols) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();

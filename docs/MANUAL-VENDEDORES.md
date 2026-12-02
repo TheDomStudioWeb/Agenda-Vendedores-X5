@@ -105,6 +105,14 @@ Es el valor del vehículo al que llega el cliente, en **usados** y en **0 km**. 
 ### Guardar en el CRM
 Al final, cargá teléfono, origen y próximo paso, y tocá **«Guardar como lead calificado»**. Queda en tu lista de leads con todos los datos. Para guardar tenés que haber ingresado al Mini CRM en ese teléfono.
 
+## Entrenador de objeciones
+Hub → **Entrenador de objeciones**. Para practicar qué responder cuando el cliente dice «no tengo la plata», «lo tengo que hablar con mi señora», «lo quiero pensar», «es mucho tiempo», etc.
+- **Practicar:** conversás con un cliente y elegís la respuesta. Cada una suma de 0 a 3 puntos y te explica por qué.
+- **En vivo:** tu jefe te lanza una objeción y respondés en voz alta en 45 segundos.
+- **Guía:** las respuestas de cada objeción, para copiar o mandar por WhatsApp.
+- Arriba están las **reglas de X5**: al firmar se paga la cuota y el sellado; **no hay devoluciones** de señas ni reservas (nunca lo prometas); solo se bonifica lo de la entrega básica; la única fecha límite es el cierre de mes.
+- En el CRM, cuando un lead o una entrevista queda en seguimiento, descartada o cancelada, elegí **«¿Qué objeción puso?»**. Con eso aparece «Cómo responder →».
+
 ## 5. Radar de Usados
 
 Muestra el stock de usados de las agencias con el **precio X5** ya calculado.

@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#161618">
+<title>Entrenador de objeciones · X5 Cuyo</title>
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="x5-theme.css">
+<style>
+  .modo { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; padding: 4px; margin-bottom: 14px; gap: 2px; }
+  .modo.cuatro { grid-template-columns: repeat(4, 1fr); }
+  .modo button { border: 0; background: transparent; color: var(--muted); font: 700 .8rem var(--font); padding: 10px 4px; border-radius: 10px; cursor: pointer; }
+  .modo button.on { background: var(--x5); color: #fff; }
+  .aviso-ses { font-size: .78rem; color: var(--muted); background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; margin-bottom: 12px; line-height: 1.45; }
+  .aviso-ses a { color: var(--x5-text); font-weight: 700; }
+
+  details.reglas { margin-bottom: 14px; }
+  details.reglas summary { cursor: pointer; list-style: none; font-weight: 700; font-size: .88rem; display: flex; justify-content: space-between; align-items: center; }
+  details.reglas summary::-webkit-details-marker { display: none; }
+  details.reglas summary::after { content: '⌄'; color: var(--muted); }
+  .regla { padding: 9px 0; border-top: 1px solid var(--line); font-size: .82rem; line-height: 1.5; }
+  .regla:first-of-type { margin-top: 10px; }
+  .regla b { display: block; font-size: .78rem; }
+  .regla span { color: var(--muted); }
+
+  /* Duelo */
+  .duelos { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 12px; scrollbar-width: thin; }
+  .duelos button { flex: 0 0 auto; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); border-radius: 999px; padding: 8px 12px; font: 600 .78rem var(--font); cursor: pointer; white-space: nowrap; }
+  .duelos button.on { border-color: var(--x5); background: var(--x5-soft); color: var(--x5-text); }
+  .duelos button .pt { margin-left: 6px; font-size: .68rem; color: var(--ok); font-weight: 800; }
+  .ctx { font-size: .8rem; color: var(--muted); line-height: 1.5; margin-bottom: 12px; }
+  .ctx b { color: var(--text); }
+  .chat { display: flex; flex-direction: column; gap: 10px; }
+  .msg { max-width: 88%; padding: 11px 13px; border-radius: 14px; font-size: .9rem; line-height: 1.45; }
+  .msg small { display: block; font-size: .64rem; letter-spacing: 1px; text-transform: uppercase; font-weight: 800; opacity: .75; margin-bottom: 3px; }
+  .msg.cli { align-self: flex-start; background: var(--surface-2); border: 1px solid var(--line-strong); border-bottom-left-radius: 4px; }
+  .msg.yo { align-self: flex-end; background: var(--x5); color: #fff; border-bottom-right-radius: 4px; }
+  .fb { align-self: stretch; border-radius: 12px; padding: 10px 12px; font-size: .82rem; line-height: 1.45; border: 1px solid var(--line); }
+  .fb.p3 { background: var(--ok-soft); border-color: rgba(47,209,138,.4); }
+  .fb.p2 { background: var(--warn-soft); border-color: rgba(242,179,61,.4); }
+  .fb.p1, .fb.p0 { background: var(--bad-soft); border-color: rgba(255,122,133,.4); }
+  .fb .pts { font-weight: 800; margin-right: 6px; }
+  .fb .mejor { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line-strong); color: var(--muted); }
+  .fb .mejor b { color: var(--text); }
+  .ops { display: grid; gap: 8px; margin-top: 14px; }
+  .op { display: flex; gap: 10px; align-items: flex-start; text-align: left; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); border-radius: 12px; padding: 12px; font: 500 .86rem/1.45 var(--font); cursor: pointer; }
+  .op:active { transform: scale(.99); }
+  .op i { font-style: normal; flex: 0 0 24px; height: 24px; border-radius: 7px; display: grid; place-items: center; background: var(--surface-3); font-weight: 800; font-size: .75rem; }
+  .final { text-align: center; padding: 6px 0 2px; }
+  .final .n { font-size: 2.2rem; font-weight: 800; letter-spacing: -1px; }
+  .final .s { font-size: .8rem; color: var(--muted); margin: 2px 0 12px; }
+  .barra { height: 8px; border-radius: 99px; background: var(--surface-3); overflow: hidden; margin: 2px 0 10px; }
+  .barra i { display: block; height: 100%; border-radius: 99px; background: var(--x5); transition: width .4s ease; }
+
+  /* En vivo */
+  .frase { font-size: 1.25rem; font-weight: 800; line-height: 1.35; padding: 14px; border-radius: 14px; background: var(--x5-soft); border: 1px solid rgba(227,24,45,.35); margin: 10px 0 12px; }
+  .frase small { display: block; font-size: .62rem; letter-spacing: 1.4px; color: var(--x5-text); margin-bottom: 4px; }
+  .reloj { display: flex; align-items: center; gap: 14px; margin: 4px 0 12px; }
+  .reloj .d { font-size: 2.4rem; font-weight: 800; font-variant-numeric: tabular-nums; min-width: 74px; }
+  .reloj.corre .d { color: var(--ok); }
+  .reloj.fin .d { color: var(--x5-text); }
+  .reloj .btns { display: flex; gap: 6px; flex: 1; flex-wrap: wrap; }
+  .reloj .btns .btn { width: auto; flex: 1; }
+  .marcador { display: flex; gap: 8px; margin-bottom: 12px; }
+  .marcador span { flex: 1; text-align: center; border: 1px solid var(--line); border-radius: 12px; padding: 8px; font-size: .74rem; color: var(--muted); }
+  .marcador b { display: block; font-size: 1.3rem; color: var(--text); }
+
+  /* Guía */
+  .o-card { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); margin-bottom: 10px; overflow: hidden; }
+  .o-card summary { list-style: none; cursor: pointer; padding: 13px 14px; display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+  .o-card summary::-webkit-details-marker { display: none; }
+  .o-card summary b { font-size: .95rem; }
+  .o-card summary .chip { font-size: .62rem; flex: 0 0 auto; }
+  .o-card .cuerpo { padding: 0 14px 14px; }
+  .o-sec { font-size: .66rem; letter-spacing: 1.3px; text-transform: uppercase; font-weight: 800; color: var(--muted); margin: 12px 0 5px; }
+  .o-txt { font-size: .84rem; line-height: 1.5; }
+  .o-no { background: var(--bad-soft); border-radius: 10px; padding: 9px 11px; font-size: .8rem; line-height: 1.5; }
+  .o-no div + div { margin-top: 4px; }
+  .arma { border: 1px solid var(--line); background: var(--surface-2); border-radius: 12px; padding: 11px; margin-bottom: 8px; }
+  .arma .t { font-size: .74rem; font-weight: 800; color: var(--ok); margin-bottom: 4px; }
+  .arma .s { font-size: .86rem; line-height: 1.5; }
+  .arma .a { display: flex; gap: 6px; margin-top: 8px; }
+  .arma .a .btn { width: auto; flex: 1; }
+
+  /* Equipo */
+  .eq { width: 100%; border-collapse: collapse; font-size: .78rem; }
+  .eq th { text-align: left; color: var(--muted); font-weight: 600; font-size: .68rem; padding: 6px 4px; }
+  .eq td { padding: 9px 4px; border-top: 1px solid var(--line); vertical-align: top; }
+  .eq td b { font-size: .86rem; }
+  .flojo { color: var(--warn); }
+  .foot { margin-top: 26px; text-align: center; font-size: .7rem; color: var(--faint); line-height: 1.7; }
+</style>
+</head>
+<body>
+
+<header class="x5-top">
+  <a class="x5-back" href="index.html" aria-label="Volver al Hub"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></a>
+  <img class="logo logo-mini" src="brand/x5-logo-blanco.png" alt="X5 Argentina">
+  <div><h1>Entrenador de objeciones</h1><div class="sub" id="quien">Practicá las respuestas de X5</div></div>
+</header>
+
+<main class="x5-wrap">
+  <div class="modo" id="modo" role="tablist" aria-label="Modo">
+    <button data-m="duelo" class="on">Practicar</button><button data-m="vivo">En vivo</button><button data-m="guia">Guía</button><button data-m="equipo" hidden>Equipo</button>
+  </div>
+  <div class="aviso-ses" id="sin-sesion" hidden>Podés practicar igual. Para que tu progreso quede guardado, ingresá primero al <a href="crm.html">Mini CRM</a> en este teléfono.</div>
+
+  <details class="card reglas" id="reglas"><summary><span>📌 Reglas de X5 para responder</span></summary><div id="reglas-c"></div></details>
+
+  <!-- Practicar: duelo -->
+  <section id="v-duelo">
+    <div class="duelos" id="duelos"></div>
+    <div class="card" id="arena"></div>
+  </section>
+
+  <!-- En vivo: el jefe lanza una objeción y el asesor responde en voz alta -->
+  <section id="v-vivo" hidden>
+    <div class="card">
+      <div class="card-title"><span><span class="dot"></span>Práctica en vivo</span></div>
+      <p class="muted" style="font-size:.8rem;line-height:1.5;margin:-4px 0 12px">El jefe lanza una objeción y el asesor responde en voz alta antes de que termine el reloj. Después miran la guía juntos.</p>
+      <div class="row">
+        <div class="field" id="f-asesor"><label for="v-asesor">Asesor</label><select id="v-asesor"></select></div>
+        <div class="field"><label for="v-obj">Objeción</label><select id="v-obj"></select></div>
+      </div>
+      <div class="marcador"><span><b id="m-bien">0</b>Bien respondidas</span><span><b id="m-cedio">0</b>Cedió</span></div>
+      <button class="btn" id="b-lanzar" style="background:var(--x5);color:#fff">Lanzar objeción</button>
+      <div id="vivo-c" hidden>
+        <div class="frase" id="v-frase"></div>
+        <div class="reloj" id="reloj"><div class="d" id="r-d">45</div><div class="btns"><button class="btn btn-ghost btn-sm" id="r-ini">Iniciar</button><button class="btn btn-ghost btn-sm" id="r-pau">Pausar</button><button class="btn btn-ghost btn-sm" id="r-rei">45 s</button></div></div>
+        <div class="row" id="v-eval"><button class="btn btn-sm" id="v-bien" style="background:var(--ok);color:#06281E">Respondió bien</button><button class="btn btn-ghost btn-sm" id="v-cedio" style="color:var(--bad)">Cedió</button></div>
+        <button class="btn btn-ghost btn-sm" id="v-ver" style="margin-top:8px">Ver la guía de esta objeción</button>
+        <div id="v-guia" hidden style="margin-top:10px"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Guía rápida -->
+  <section id="v-guia-sec" hidden>
+    <div class="field"><input id="g-buscar" type="search" placeholder="Buscar: plata, señora, pensarlo, contado…" autocomplete="off"></div>
+    <div id="guia"></div>
+  </section>
+
+  <!-- Equipo (gerencia, jefes y referentes) -->
+  <section id="v-equipo" hidden>
+    <div class="card">
+      <div class="card-title"><span><span class="dot"></span>Entrenamiento del equipo</span><span class="muted" style="font-size:.7rem;text-transform:none;letter-spacing:0">Últimos 90 días</span></div>
+      <div id="equipo"><div class="empty">Cargando…</div></div>
+    </div>
+    <p class="muted" style="font-size:.76rem;line-height:1.5">Las objeciones que más frenan ventas en la calle están en el Mini CRM → Métricas, según lo que cargan los asesores en cada lead y entrevista.</p>
+  </section>
+
+  <footer class="foot">Herramienta interna · X5 Argentina · Región Cuyo<br>Desarrollado por <span class="dom-sign">The DOM Studio Web</span> · thedomstudioweb.github.io</footer>
+</main>
+
+<script src="x5-core.js"></script>
+<script src="objeciones-x5.js"></script>
+<script>
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwd9HUXBTCrmuZKglXS7cvPa56RHW3LcQQuXz-OgaMzYVQvcTnUZDA-QOukvf0bWqTu/exec';
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const store = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+const O = window.X5Obj, T = (t) => O.texto(t);
+const SUP = ['Gerente Comercial', 'Jefe de Ventas', 'Referente'];
+const ses = store.get('x5_session', null), user = ses && ses.user, token = ses && ses.token;
+const esSup = !!(user && SUP.includes(user.rol));
+const veEquipo = !!(user && SUP.concat(['Supervisor', 'Director Comercial General']).includes(user.rol));
+let equipoDatos = null;
+
+async function post(body) {
+  const r = await fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ token }, body)) });
+  return r.json();
+}
+/* Guarda un resultado. Sin señal queda en el teléfono y se manda la próxima vez. */
+let pendientes = store.get('x5_entreno_pend', []);
+async function guardar(reg) {
+  if (!token) return;
+  pendientes.push(Object.assign({ cuando: new Date().toISOString() }, reg)); store.set('x5_entreno_pend', pendientes);
+  enviarPendientes();
+}
+let enviando = false;
+async function enviarPendientes() {
+  if (enviando || !token || !pendientes.length || !navigator.onLine) return;
+  enviando = true;
+  try {
+    while (pendientes.length) {
+      const r = await post({ action: 'entreno_guardar', registros: pendientes.slice(0, 20) });
+      if (r && r.error === 'sesion_vencida') break;
+      if (!r || !r.ok) break;
+      pendientes.splice(0, Math.min(20, pendientes.length)); store.set('x5_entreno_pend', pendientes);
+    }
+  } catch (e) {} finally { enviando = false; }
+}
+window.addEventListener('online', enviarPendientes);
+
+/* ── Cabecera, sesión y modos ── */
+if (user) $('quien').textContent = user.nombre + ' · ' + user.rol; else $('sin-sesion').hidden = false;
+if (veEquipo) { const b = document.querySelector('[data-m="equipo"]'); b.hidden = false; $('modo').classList.add('cuatro'); }
+$('reglas-c').innerHTML = O.reglas.map(r => `<div class="regla"><b>${esc(r.t)}</b><span>${esc(T(r.d))}</span></div>`).join('');
+const VISTAS = { duelo: 'v-duelo', vivo: 'v-vivo', guia: 'v-guia-sec', equipo: 'v-equipo' };
+function ir(m) {
+  if (!VISTAS[m] || (m === 'equipo' && !veEquipo)) m = 'duelo';
+  document.querySelectorAll('#modo button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  Object.entries(VISTAS).forEach(([k, id]) => { $(id).hidden = k !== m; });
+  $('reglas').hidden = m === 'equipo';
+  store.set('x5_entreno_modo', m);
+  if (m === 'equipo') cargarEquipo();
+}
+$('modo').addEventListener('click', (e) => { const b = e.target.closest('button[data-m]'); if (b) ir(b.dataset.m); });
+
+/* ══ Practicar: duelo ══ */
+const mejores = store.get('x5_entreno_mejores', {});
+let dIdx = 0, dTurno = 0, dPts = 0, dResp = [];
+const mezclar = (a) => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+function pintarDuelos() {
+  $('duelos').innerHTML = O.duelos.map((d, i) => `<button data-d="${i}" class="${i === dIdx ? 'on' : ''}">${esc(O.nombre(d.obj))}${mejores[d.id] != null ? `<span class="pt">${mejores[d.id]}%</span>` : ''}</button>`).join('');
+}
+function empezarDuelo(i) {
+  dIdx = i; dTurno = 0; dPts = 0; dResp = [];
+  pintarDuelos(); pintarArena();
+  const b = $('duelos').children[i]; if (b) b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+}
+function pintarArena() {
+  const d = O.duelos[dIdx], max = d.turnos.length * 3;
+  let h = `<div class="ctx">Estás con <b>${esc(d.cliente)}</b>. ${esc(d.ctx)}</div>
+    <div class="barra"><i style="width:${Math.round(dPts / max * 100)}%"></i></div><div class="chat">`;
+  dResp.forEach((r, k) => {
+    const t = d.turnos[k], mejor = t.o.find(x => x.p === 3);
+    h += `<div class="msg cli"><small>${esc(d.cliente.split(',')[0])}</small>${esc(T(t.c))}</div>
+      <div class="msg yo"><small>Vos</small>${esc(T(r.t))}</div>
+      <div class="fb p${r.p}"><span class="pts">${r.p}/3</span>${esc(r.f)}${r.p < 3 ? `<div class="mejor">Mejor respuesta: <b>«${esc(T(mejor.t))}»</b></div>` : ''}</div>`;
+  });
+  if (dTurno < d.turnos.length) {
+    const t = d.turnos[dTurno];
+    h += `<div class="msg cli"><small>${esc(d.cliente.split(',')[0])}</small>${esc(T(t.c))}</div></div>
+      <div class="ops">${mezclar(t.o.map((o, k) => ({ o, k }))).map((x, n) => `<button class="op" data-op="${x.k}"><i>${'ABCD'[n]}</i><span>${esc(T(x.o.t))}</span></button>`).join('')}</div>`;
+  } else {
+    const pct = Math.round(dPts / max * 100);
+    const msj = pct === 100 ? '¡Respuesta de manual en cada paso!' : pct >= 67 ? 'Bien: revisá dónde perdiste puntos.' : 'Volvé a la guía de esta objeción y repetilo.';
+    h += `</div><div class="final"><div class="n">${dPts}/${max}</div><div class="s">${pct}% · ${msj}</div>
+      <div class="row"><button class="btn btn-ghost" data-acc="repetir">Repetir</button><button class="btn" data-acc="sig" style="background:var(--x5);color:#fff">Siguiente</button></div>
+      <button class="btn btn-ghost btn-sm" data-acc="guia" style="margin-top:8px">Ver la guía: ${esc(O.nombre(d.obj))}</button></div>`;
+  }
+  $('arena').innerHTML = h;
+}
+$('duelos').addEventListener('click', (e) => { const b = e.target.closest('[data-d]'); if (b) empezarDuelo(+b.dataset.d); });
+$('arena').addEventListener('click', (e) => {
+  const op = e.target.closest('[data-op]'), acc = e.target.closest('[data-acc]'), d = O.duelos[dIdx];
+  if (op) {
+    const o = d.turnos[dTurno].o[+op.dataset.op]; dResp.push(o); dPts += o.p; dTurno++;
+    if (dTurno >= d.turnos.length) {
+      const pct = Math.round(dPts / (d.turnos.length * 3) * 100);
+      if (mejores[d.id] == null || pct > mejores[d.id]) { mejores[d.id] = pct; store.set('x5_entreno_mejores', mejores); }
+      guardar({ modo: 'duelo', objecion: d.obj, puntaje: dPts, maximo: d.turnos.length * 3, detalle: d.id });
+      pintarDuelos();
+    }
+    pintarArena();
+    const ultimo = $('arena').querySelectorAll('.fb'); if (ultimo.length) ultimo[ultimo.length - 1].scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+  if (acc) {
+    if (acc.dataset.acc === 'repetir') empezarDuelo(dIdx);
+    if (acc.dataset.acc === 'sig') empezarDuelo((dIdx + 1) % O.duelos.length);
+    if (acc.dataset.acc === 'guia') { ir('guia'); abrirGuia(d.obj); }
+  }
+});
+
+/* ══ En vivo ══ */
+let vObj = null, rSeg = 45, rInt = null;
+const marc = { bien: 0, cedio: 0 };
+function llenarVivo() {
+  const sel = $('v-asesor');
+  if (esSup && equipoDatos && equipoDatos.personal) {
+    sel.innerHTML = '<option value="">Elegí el asesor…</option>' + equipoDatos.personal.map(p => `<option>${esc(p.nombre)}</option>`).join('');
+  } else { sel.innerHTML = `<option>${esc(user ? user.nombre : 'Yo')}</option>`; $('f-asesor').hidden = !esSup; }
+  $('v-obj').innerHTML = '<option value="">Cualquiera (al azar)</option>' + O.lista.map(o => `<option value="${o.id}">${esc(o.corta)}</option>`).join('');
+}
+function reloj() { $('r-d').textContent = rSeg; $('reloj').classList.toggle('corre', !!rInt); $('reloj').classList.toggle('fin', rSeg === 0); }
+function pararReloj() { clearInterval(rInt); rInt = null; reloj(); }
+$('r-ini').onclick = () => { if (rInt || rSeg === 0) return; rInt = setInterval(() => { rSeg = Math.max(0, rSeg - 1); if (!rSeg) { pararReloj(); if (navigator.vibrate) navigator.vibrate([200, 80, 200]); } reloj(); }, 1000); reloj(); };
+$('r-pau').onclick = pararReloj;
+$('r-rei').onclick = () => { pararReloj(); rSeg = 45; reloj(); };
+$('b-lanzar').onclick = () => {
+  const f = $('v-obj').value, lista = f ? O.lista.filter(o => o.id === f) : O.lista;
+  let o = lista[Math.floor(Math.random() * lista.length)];
+  if (!f && vObj && lista.length > 1) while (o.id === vObj.o.id) o = lista[Math.floor(Math.random() * lista.length)];
+  vObj = { o, frase: o.frases[Math.floor(Math.random() * o.frases.length)] };
+  $('vivo-c').hidden = false; $('v-guia').hidden = true; $('v-ver').textContent = 'Ver la guía de esta objeción';
+  $('v-frase').innerHTML = `<small>EL CLIENTE DICE</small>«${esc(vObj.frase)}»`;
+  $('v-eval').querySelectorAll('button').forEach(b => { b.disabled = false; });
+  pararReloj(); rSeg = 45; reloj(); $('r-ini').click();
+};
+$('v-ver').onclick = () => {
+  const g = $('v-guia'); g.hidden = !g.hidden;
+  $('v-ver').textContent = g.hidden ? 'Ver la guía de esta objeción' : 'Ocultar la guía';
+  if (!g.hidden) g.innerHTML = cuerpoGuia(vObj.o);
+};
+function evaluar(bien) {
+  if (!vObj) return;
+  const asesor = esSup ? $('v-asesor').value : (user ? user.nombre : '');
+  if (esSup && !asesor) return X5.toast('Elegí el asesor que está respondiendo.', 'bad');
+  marc[bien ? 'bien' : 'cedio']++; $('m-bien').textContent = marc.bien; $('m-cedio').textContent = marc.cedio;
+  pararReloj();
+  $('v-eval').querySelectorAll('button').forEach(b => { b.disabled = true; });
+  guardar({ modo: 'vivo', objecion: vObj.o.id, puntaje: bien ? 1 : 0, maximo: 1, asesor });
+  X5.toast(bien ? 'Bien respondida ✓' : 'Anotado: repasen la guía juntos', bien ? 'ok' : '');
+  if (!bien && $('v-guia').hidden) $('v-ver').click();
+}
+$('v-bien').onclick = () => evaluar(true);
+$('v-cedio').onclick = () => evaluar(false);
+
+/* ══ Guía ══ */
+function cuerpoGuia(o) {
+  return `<div class="o-sec">Qué suele haber detrás</div><div class="o-txt">${esc(o.detras)}</div>
+    <div class="o-sec">Primero, preguntá</div><div class="o-txt">${esc(T(o.aislar))}</div>
+    <div class="o-sec">Qué no decir</div><div class="o-no">${o.no.map(n => `<div>✕ ${esc(n)}</div>`).join('')}</div>
+    <div class="o-sec">Cómo responder</div>
+    ${o.armas.map((a, i) => `<div class="arma"><div class="t">${i + 1}. ${esc(a.t)}</div><div class="s">${esc(T(a.s))}</div>
+      <div class="a"><button class="btn btn-ghost btn-sm" data-copiar="${o.id}:${i}">Copiar</button><button class="btn btn-wsp btn-sm" data-wsp="${o.id}:${i}">WhatsApp</button></div></div>`).join('')}`;
+}
+function pintarGuia() {
+  const nrm = (s) => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const q = nrm($('g-buscar').value.trim());
+  const lista = O.lista.filter(o => !q || nrm([o.corta, o.frases.join(' '), o.detras, o.armas.map(a => a.s).join(' ')].join(' ')).includes(q));
+  $('guia').innerHTML = lista.length ? lista.map(o => `<details class="o-card" id="o-${o.id}"><summary><span><b>${esc(o.corta)}</b><br><span class="muted" style="font-size:.78rem">«${esc(o.frases[0])}»</span></span><span class="chip">${esc(o.etapa)}</span></summary><div class="cuerpo">${cuerpoGuia(o)}</div></details>`).join('')
+    : '<div class="empty">No hay objeciones con esa palabra.</div>';
+}
+function abrirGuia(id) {
+  $('g-buscar').value = ''; pintarGuia();
+  const el = $('o-' + id); if (el) { el.open = true; setTimeout(() => el.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60); }
+}
+$('g-buscar').addEventListener('input', pintarGuia);
+document.addEventListener('click', (e) => {
+  const c = e.target.closest('[data-copiar]'), w = e.target.closest('[data-wsp]');
+  const arma = (v) => { const [id, i] = v.split(':'); return T(O.porId[id].armas[+i].s); };
+  if (c) { const t = arma(c.dataset.copiar); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => X5.toast('Copiado ✓', 'ok')).catch(() => X5.toast('No se pudo copiar', 'bad')); }
+  if (w) window.open('https://wa.me/?text=' + encodeURIComponent(arma(w.dataset.wsp)), '_blank', 'noopener');
+});
+
+/* ══ Equipo ══ */
+async function cargarEquipo(silencio) {
+  if (!veEquipo || !token) { if (!silencio) $('equipo').innerHTML = '<div class="empty">Ingresá al Mini CRM para ver el equipo.</div>'; return; }
+  try {
+    await enviarPendientes();
+    const r = await post({ action: 'entreno_datos' });
+    if (!r || !r.ok) throw new Error(r && r.error);
+    equipoDatos = r; llenarVivo(); if (!silencio) pintarEquipo();
+  } catch (e) { if (!silencio) $('equipo').innerHTML = `<div class="empty">No se pudo cargar${e && e.message === 'accion_invalida' ? ': falta publicar el Code.gs nuevo' : ''}. Revisá la conexión.</div>`; }
+}
+function pintarEquipo() {
+  const regs = equipoDatos.registros || [], gente = (equipoDatos.personal || []).map(p => p.nombre);
+  const filas = gente.map(n => {
+    const mios = regs.filter(r => r.asesor === n), du = mios.filter(r => r.modo === 'duelo'), vi = mios.filter(r => r.modo === 'vivo');
+    const pct = du.length ? Math.round(du.reduce((a, r) => a + r.puntaje / r.maximo, 0) / du.length * 100) : null;
+    const porObj = {};
+    mios.forEach(r => { const k = r.objecion; porObj[k] = porObj[k] || { s: 0, m: 0 }; porObj[k].s += +r.puntaje; porObj[k].m += +r.maximo; });
+    const floja = Object.entries(porObj).filter(([, v]) => v.m >= 2).sort((a, b) => a[1].s / a[1].m - b[1].s / b[1].m)[0];
+    return { n, du: du.length, pct, bien: vi.filter(r => +r.puntaje > 0).length, ced: vi.filter(r => +r.puntaje === 0).length, floja: floja && floja[1].s / floja[1].m < .67 ? O.nombre(floja[0]) : '' };
+  }).sort((a, b) => (b.du + b.bien + b.ced) - (a.du + a.bien + a.ced));
+  $('equipo').innerHTML = filas.length ? `<div style="overflow-x:auto"><table class="eq"><tr><th>Asesor</th><th>Practicar</th><th>En vivo</th><th>A reforzar</th></tr>
+    ${filas.map(f => `<tr><td><b>${esc(f.n)}</b></td><td>${f.du ? `${f.du} · <b>${f.pct}%</b>` : '<span class="muted">—</span>'}</td><td>${f.bien + f.ced ? `${f.bien} ✓ · ${f.ced} ✕` : '<span class="muted">—</span>'}</td><td class="flojo">${esc(f.floja) || '<span class="muted">—</span>'}</td></tr>`).join('')}</table></div>`
+    : '<div class="empty">Todavía no hay prácticas guardadas.</div>';
+}
+
+/* ── Arranque ── */
+pintarDuelos(); empezarDuelo(0); llenarVivo(); pintarGuia(); reloj();
+if (veEquipo) cargarEquipo(true);
+enviarPendientes();
+const inicio = (location.hash || '').replace('#', '');
+if (inicio.startsWith('o-') && O.porId[inicio.slice(2)]) { ir('guia'); abrirGuia(inicio.slice(2)); }
+else ir(store.get('x5_entreno_modo', 'duelo'));
+window.addEventListener('hashchange', () => { const h = location.hash.replace('#', ''); if (h.startsWith('o-') && O.porId[h.slice(2)]) { ir('guia'); abrirGuia(h.slice(2)); } });
+</script>
+</body>
+</html>

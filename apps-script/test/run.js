@@ -331,4 +331,20 @@ T('legajo de la venta: va a Drive, solo ventas propias o del equipo, reemplaza e
   assert(r2.ok && r2.reemplazo && r2.url !== r.url);
 });
 
+T('entrenador: practicar a nombre propio, en vivo lo carga el jefe sobre su equipo, datos solo para supervisión', () => {
+  const m = nuevo(); const tok = (n) => m.post({ action: 'login', nombre: n, clave: 'x' }).token;
+  const tv = tok('Vendedor Carlos'), tj = tok('Jefe Ana'), tg = tok('Gerente Uno');
+  let r = m.post({ action: 'entreno_guardar', token: tv, registros: [{ modo: 'duelo', objecion: 'dinero', puntaje: 5, maximo: 6, detalle: 'd-dinero' }, { modo: 'vivo', objecion: 'pensar', puntaje: 1, maximo: 1, asesor: 'Vendedor Eli' }] });
+  assert(r.ok && r.guardados === 2, JSON.stringify(r)); // el asesor no puede cargar a otro: el «vivo» queda a su nombre
+  r = m.post({ action: 'entreno_guardar', token: tj, registros: [{ modo: 'vivo', objecion: 'terceros', puntaje: 0, maximo: 1, asesor: 'Vendedora Dana' }, { modo: 'vivo', objecion: 'terceros', puntaje: 1, maximo: 1, asesor: 'Vendedor Eli' }, { modo: 'duelo', objecion: 'x', puntaje: 99, maximo: 3 }] });
+  assert.strictEqual(r.guardados, 2, JSON.stringify(r)); // Eli no es de su equipo
+  assert.strictEqual(m.post({ action: 'entreno_datos', token: tv }).error, 'sin_permiso');
+  const dj = m.post({ action: 'entreno_datos', token: tj });
+  assert(dj.ok && dj.registros.every(x => ['Vendedor Carlos', 'Vendedora Dana', 'Jefe Ana'].includes(x.asesor)), JSON.stringify(dj.registros));
+  const ana = dj.registros.find(x => x.asesor === 'Jefe Ana'); assert(ana && ana.puntaje === 3 && ana.maximo === 3, 'el puntaje se topea al máximo');
+  const dana = dj.registros.find(x => x.asesor === 'Vendedora Dana'); assert(dana.evaluador === 'Jefe Ana' && dana.modo === 'vivo');
+  assert(m.post({ action: 'entreno_datos', token: tg }).registros.length === 4);
+  assert(dj.personal.some(p => p.nombre === 'Vendedora Dana') && !dj.personal.some(p => p.nombre === 'Vendedor Eli'));
+});
+
 console.log(`\n${ok} bien, ${fail} con error`); process.exit(fail ? 1 : 0);

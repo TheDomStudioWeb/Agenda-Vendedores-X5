@@ -395,3 +395,8 @@ Además de Semanal, Quincenal y Mensual, el informe se puede sacar **de un día 
 - Síntoma: al tocar «+ Padrino», el desplegable «Asesor» salía vacío. Pasa si el formulario se abre antes de que terminen de llegar los datos del club, o si la carga falla.
 - Arreglo: la lista se completa sola cuando llegan los datos (aunque el formulario ya esté abierto) y, mientras tanto, usa los asesores que el CRM guardó en el teléfono. Si la carga falla, avisa con el motivo y pide tocar ↻.
 - **Para responder por voz:** «No me aparecen los asesores en Padrinos» → Tocá ↻ arriba a la derecha y volvé a abrir + Padrino.
+
+## Entrenador de objeciones (v2.22, 02/12/2026)
+- Herramienta nueva del grupo Ventas. Manual completo en `docs/MANUAL-ENTRENADOR.md`.
+- En el CRM: «¿Qué objeción puso?» en leads y entrevistas en seguimiento, descartadas o canceladas, y la tarjeta «Objeciones que frenan ventas» en Métricas.
+- **Para responder por voz:** «¿Dónde practico objeciones?» → Hub, Entrenador de objeciones.
