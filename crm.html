@@ -487,11 +487,14 @@ const respOk = (r) => r && r.ok === true;
 let outbox = store.get('x5_outbox', []);
 let enviando = false;
 
+let opEnVuelo = null; // el cambio que está viajando al servidor
+const sacarDeCola = (op) => { const k = outbox.indexOf(op); if (k > -1) outbox.splice(k, 1); store.set('x5_outbox', outbox); };
 function encolar(accion, tabla, data) {
   if (SOLO_LECTURA()) { X5.toast('Cuenta de solo lectura: no se puede modificar nada.', 'bad', 3500); return; }
   // Si ya hay un update pendiente del mismo registro, se reemplaza por el más nuevo
+  // (nunca el que se está enviando en este momento: si se reemplaza, al confirmarse se borraría el cambio nuevo)
   if (accion === 'update') {
-    const i = outbox.findIndex(o => o.action === 'update' && o.tabla === tabla && String(o.data.id) === String(data.id));
+    const i = outbox.findIndex(o => o !== opEnVuelo && o.action === 'update' && o.tabla === tabla && String(o.data.id) === String(data.id));
     if (i > -1) outbox.splice(i, 1);
   }
   outbox.push({ action: accion, tabla, data: { ...data }, t: Date.now() });
@@ -506,7 +509,7 @@ async function procesarCola() {
   enviando = true; pintarSync();
   try {
     while (outbox.length) {
-      const op = outbox[0];
+      const op = opEnVuelo = outbox[0];
       const r = await apiPost(op.action === 'contratos_vincular' ? Object.assign({ action: op.action, token }, op.data) : { action: op.action, tabla: op.tabla, data: op.data, token });
       if (op.action === 'contratos_vincular' && respOk(r)) avisoContrato(r);
       if (r && r.error === 'sesion_vencida') { sesionVencida(); break; }
@@ -516,16 +519,16 @@ async function procesarCola() {
           ? (op.action === 'delete' ? 'No tenés permiso para eliminar ese registro.' : 'No tenés permiso para modificar ese registro. El cambio no se guardó.')
           : 'Falta actualizar el script para guardar ese cambio.';
         X5.toast(msg, 'bad', 5000);
-        outbox.shift(); store.set('x5_outbox', outbox); sincronizar(); continue;
+        sacarDeCola(op); sincronizar(); continue;
       }
       if (!respOk(r) && !(r && r.error === 'no_encontrado')) throw new Error((r && r.error) || 'error');
-      outbox.shift(); store.set('x5_outbox', outbox);
+      sacarDeCola(op);
     }
   } catch (e) {
     pintarSync('off');
     setTimeout(procesarCola, 20000);
   } finally {
-    enviando = false; pintarSync();
+    enviando = false; opEnVuelo = null; pintarSync();
   }
 }
 

@@ -367,3 +367,9 @@ Además de Semanal, Quincenal y Mensual, el informe se puede sacar **de un día 
 - **Al cargar:** el servidor vuelve a revisar duplicados y permisos, crea los leads como «Pendiente» y le manda **un solo aviso por Telegram a cada asesor** con cuántos le tocaron. Si se corta la señal en el medio, se vuelve a subir el mismo archivo: lo ya cargado sale como duplicado.
 - Requiere cargar el Code.gs v2.19.
 - **Para responder por voz:** «¿Cómo subo una lista de leads?» → Mini CRM, pestaña Leads, «Carga masiva desde Excel». Elegí el archivo, revisá qué columna es cada dato, elegí a quién se asignan y tocá Cargar. Los teléfonos que ya están en el Hub no se repiten.
+
+## Arreglo: ventas que no quedaban guardadas (02/12/2026)
+- Síntoma: se cargaba una venta (N.º de contrato + código), el contrato pasaba a Completo, pero la entrevista quedaba sin resultado y el resumen mostraba 0 ventas.
+- Causa: con señal lenta, la cola de envío del CRM reemplazaba el cambio que estaba viajando y, al confirmarse, borraba el cambio nuevo (el resultado «Venta cerrada»). Se corrigió: el cambio en viaje ya no se toca y cada confirmación saca de la cola solo lo que envió.
+- Ventas cargadas antes del arreglo: buscar entrevistas Realizadas con N.º de contrato y sin resultado, y volver a elegir «Venta cerrada» (el número aparece cargado; hay que elegir el código del plan y Guardar venta).
+- **Para responder por voz:** «El contrato quedó completo pero la venta no figura» → Abrí la entrevista, elegí de nuevo Venta cerrada, revisá número y código y tocá Guardar venta.
