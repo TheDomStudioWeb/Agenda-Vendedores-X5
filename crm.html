@@ -45,6 +45,7 @@
   .rep .kpis { margin: 0; grid-template-columns: repeat(4, 1fr); }
   .rep .kpi { padding: 10px; }
   .rep .kpi b { font-size: 1.25rem; }
+  .kpi-sub { display: block; color: var(--muted); font-size: .72rem; margin-top: 2px; }
   .rep .kpi small { display: block; color: var(--muted); font-size: .68rem; margin-top: 2px; }
   .rep .kpi.bad b { color: var(--bad); }
   .rep .kpi.ok b { color: var(--ok); }
@@ -399,7 +400,7 @@
     <div class="kpis">
       <div class="kpi hero"><span>Facturación del período</span><b class="num" id="k-fact">$0</b></div>
       <div class="kpi"><span>Cierres</span><b class="num" id="k-ventas">0</b></div>
-      <div class="kpi kpi-conv"><span>Conversión leads</span><svg class="gauge" viewBox="0 0 100 56" aria-hidden="true"><path class="g-tr" d="M10 50 A40 40 0 0 1 90 50" fill="none" stroke-width="9" stroke-linecap="round"/><path class="g-v" id="g-conv" d="M10 50 A40 40 0 0 1 90 50" fill="none" stroke-width="9" stroke-linecap="round" stroke-dasharray="125.7" stroke-dashoffset="125.7"/></svg><b class="num" id="k-conv">0%</b></div>
+      <div class="kpi kpi-conv"><span>Conversión leads</span><svg class="gauge" viewBox="0 0 100 56" aria-hidden="true"><path class="g-tr" d="M10 50 A40 40 0 0 1 90 50" fill="none" stroke-width="9" stroke-linecap="round"/><path class="g-v" id="g-conv" d="M10 50 A40 40 0 0 1 90 50" fill="none" stroke-width="9" stroke-linecap="round" stroke-dasharray="125.7" stroke-dashoffset="125.7"/></svg><b class="num" id="k-conv">0%</b><small class="kpi-sub" id="k-conv-sub"></small></div>
       <div class="kpi"><span>Leads recibidos</span><b class="num" id="k-leads">0</b></div>
       <div class="kpi"><span>Respuesta prom.</span><b class="num" id="k-resp">–</b></div>
     </div>
@@ -1241,9 +1242,11 @@ function avisoContrato(r) {
 /* Listado de precios (planes): se baja del servidor y queda guardado para usarlo sin señal */
 let precios = store.get('x5_precios', []);
 async function cargarPrecios() {
-  try { const r = await apiPost({ action: 'contratos_precios', token }); if (r && r.ok && Array.isArray(r.precios)) { precios = r.precios; store.set('x5_precios', precios); } } catch (e) {}
+  try { const r = await apiPost({ action: 'contratos_precios', token }); if (r && r.ok && Array.isArray(r.precios)) { const cambio = JSON.stringify(r.precios) !== JSON.stringify(precios); precios = r.precios; store.set('x5_precios', precios); if (cambio && user) render(); } } catch (e) {}
 }
 const planDe = (cod) => precios.find(p => String(p.codigo).toUpperCase() === String(cod || '').trim().toUpperCase());
+/* Facturación de una venta = cuota del plan (código del plan en la planilla de precios). Sin plan conocido, el monto cargado a mano. */
+const factVenta = (v) => { const p = planDe(v.codigo_plan); return p && Number(p.cuota) ? Number(p.cuota) : (parseFloat(v.monto) || 0); };
 function infoPlan(cod) { const p = planDe(cod); return p ? `${esc(p.vehiculo)} · Cuota ${X5.money(p.cuota)} · <b>Sellado a rendir ${X5.money(p.sellado)}</b>` : ''; }
 function opcionesPlanes(sel) { return '<option value="">Elegí el plan…</option>' + precios.map(p => `<option value="${esc(p.codigo)}" ${String(p.codigo).toUpperCase() === String(sel || '').toUpperCase() ? 'selected' : ''}>${esc(p.codigo)} · ${esc(p.vehiculo)}</option>`).join(''); }
 function pedirContrato(item) {
@@ -1927,7 +1930,7 @@ function renderDashboard() {
 
   let fact = 0; const porAsesor = {}, flota = {};
   ventas.forEach(v => {
-    const m = parseFloat(v.monto) || 0; fact += m;
+    const m = factVenta(v); fact += m;
     porAsesor[v.asesor] = (porAsesor[v.asesor] || 0) + m;
     if (v.lugar === 'Domicilio' && v.auto_usado) flota[v.auto_usado] = (flota[v.auto_usado] || 0) + 1;
   });
@@ -1944,7 +1947,11 @@ function renderDashboard() {
   contar($('k-fact'), fact, X5.money);
   contar($('k-ventas'), ventas.length, v => Math.round(v));
   contar($('k-leads'), leads.length, v => Math.round(v));
-  const conv = leads.length ? ventas.filter(v => leads.some(l => String(l.cliente).trim().toLowerCase() === String(v.cliente).trim().toLowerCase())).length / leads.length * 100 : 0;
+  // Leads del período que terminaron en venta (por lead vinculado a la entrevista o por nombre), igual que «Origen de los leads»
+  const convN = calcOrigenes(leads).reduce((a, o) => a + o.ventas, 0);
+  const conv = leads.length ? convN / leads.length * 100 : 0;
+  const sinLead = ventas.filter(v => !v.lead_id && !(db.leads || []).some(l => String(l.cliente).trim().toLowerCase() === String(v.cliente).trim().toLowerCase())).length;
+  $('k-conv-sub').textContent = leads.length ? `${convN} de ${leads.length} leads` + (sinLead ? ` · ${sinLead} venta${sinLead === 1 ? '' : 's'} sin lead` : '') : '';
   contar($('k-conv'), Math.round(conv * 10) / 10, v => v.toFixed(1).replace('.', ',') + '%');
   $('g-conv').style.strokeDashoffset = (125.7 * (1 - Math.min(100, conv) / 100)).toFixed(1);
   $('k-resp').textContent = promGlobal == null ? '–' : (promGlobal < 60 ? promGlobal + ' min' : (promGlobal / 60).toFixed(1).replace('.', ',') + ' h');
@@ -2059,7 +2066,7 @@ function datosPeriodo(r) {
   const res = { venta: 0, seguimiento: 0, descartado: 0, sin: 0 };
   real.forEach(a => { res[a.resultado && res[a.resultado] != null ? a.resultado : 'sin']++; });
   const ventas = A.filter(a => a.resultado === 'venta' && a.estado !== 'cancelado');
-  const fact = ventas.reduce((s, a) => s + (parseFloat(a.monto) || 0), 0);
+  const fact = ventas.reduce((s, a) => s + factVenta(a), 0);
   // por asesor
   const nombres = new Set([...L.map(l => l.asignado_a), ...A.map(a => a.asesor)].filter(Boolean));
   const filas = [...nombres].map(n => {

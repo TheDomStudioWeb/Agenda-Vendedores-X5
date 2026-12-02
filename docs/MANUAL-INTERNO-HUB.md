@@ -384,3 +384,9 @@ Además de Semanal, Quincenal y Mensual, el informe se puede sacar **de un día 
 - Solo se puede subir el legajo de una venta guardada (resultado Venta cerrada), propia o del equipo.
 - Puesta en marcha (una vez): pegar el Code.gs v2.20, en el editor elegir la función **autorizarDrive** → ▶ Ejecutar → aceptar el permiso de Google Drive. Después, nueva versión de la implementación.
 - **Para responder por voz:** «¿Dónde guardo el legajo?» → En la venta del CRM, tocá Guardar legajo y elegí el PDF, o Armar con el escáner. Queda en el Drive de X5 Cuyo y le avisa a tu jefe.
+
+## Métricas: facturación y conversión (v2.21, 02/12/2026)
+- **Facturación** de cada venta = **cuota del plan** según el código del plan cargado en la venta (planilla de precios). No hace falta cargar el monto. Si la venta no tiene código de plan, se usa el monto escrito a mano. Vale para «Facturación del período», «Facturación por asesor» y el Resumen.
+- **Conversión de leads** = leads recibidos en el período que terminaron en venta ÷ leads recibidos. Cuenta la venta si la entrevista se creó desde el lead (aunque el nombre del cliente sea distinto) o si el nombre coincide. Debajo dice, por ejemplo, «1 de 395 leads». Si hay ventas que no salieron de ningún lead del Hub (cliente propio, referido de palabra), aparece «· 1 venta sin lead»: esas no suman a la conversión.
+- El aviso de «¡Venta cerrada!» por Telegram ahora sale apenas se carga el código del plan, con la cuota.
+- **Para responder por voz:** «¿Por qué la facturación da cero?» → La facturación es la cuota del plan: revisá que la venta tenga el código del plan. «¿Por qué la conversión da cero?» → Solo cuenta ventas que salieron de un lead del Hub; si la venta fue de un cliente propio, figura como venta sin lead.

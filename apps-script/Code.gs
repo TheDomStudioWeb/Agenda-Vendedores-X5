@@ -43,6 +43,7 @@
  * v2.18: contratos: estado «Enviado a casa central» (después de Rendido, solo gerencia).
  * v2.19: carga masiva de leads desde Excel (gerencia y jefes; sin duplicados por teléfono; un solo aviso por asesor).
  * v2.20: legajo de la venta en Google Drive (carpeta «Legajos X5 Cuyo», un PDF por venta, aviso al jefe).
+ * v2.21: la facturación de la venta es la cuota del plan; el aviso de venta sale al cargar el código del plan (sin exigir monto).
  * v2.17: informe de asistencia por días elegidos (desde/hasta), además de semanal, quincenal y mensual.
  * v2.16: asistencia georreferenciada (ubicación en cada marca, sede de la agencia), informes semanal/quincenal/mensual y rol «RRHH» (solo ve y exporta).
  *
@@ -252,7 +253,7 @@ function doPost(e) {
         if (nombreHoja === HOJAS.agenda) {
           const col = (h) => headers.indexOf(h);
           const esVenta = String(actual[col('resultado')]) === 'venta';
-          const montoCargado = String(actual[col('monto')]) !== '';
+          const montoCargado = String(actual[col('monto')]) !== '' || String(actual[col('codigo_plan')] || '') !== '';
           if (esVenta && montoCargado && !actual[col('aviso_venta')]) {
             actual[col('aviso_venta')] = new Date();
             const venta = {};
@@ -967,7 +968,8 @@ function avisarLeadsImportados_(asesor, lista, quien, fecha, hora) {
 }
 
 function avisarVenta_(v) {
-  const monto = v.monto !== '' && v.monto != null ? '\n💰 <b>' + esc_(moneda_(v.monto)) + '</b>' : '';
+  const plan = v.codigo_plan ? leerPrecios_().filter(p => String(p.codigo).toUpperCase() === String(v.codigo_plan).trim().toUpperCase())[0] : null;
+  const monto = plan && plan.cuota ? '\n💰 Cuota <b>' + esc_(moneda_(plan.cuota)) + '</b> · plan ' + esc_(plan.codigo) : (v.monto !== '' && v.monto != null ? '\n💰 <b>' + esc_(moneda_(v.monto)) + '</b>' : '');
   const html = `🎉 <b>¡Venta cerrada!</b>\n\n👤 ${esc_(v.asesor)}\n🤝 ${esc_(v.cliente)} · ${esc_(v.vehiculo)}` + monto +
     (v.nro_contrato ? `\n📄 Contrato ${esc_(String(v.nro_contrato).replace(/^'/, ''))}` : '');
   enviarA_(supervisoresDe_(v.asesor), html, HUB_URL + 'crm.html?tab=dashboard', 'Ver métricas');
