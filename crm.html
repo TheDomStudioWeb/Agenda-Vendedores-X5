@@ -2260,6 +2260,9 @@ $('btn-logout').addEventListener('click', cerrarSesion);
 $('btn-avisos').addEventListener('click', activarAvisos);
 $('sync-pill').addEventListener('click', async () => { await procesarCola(); await sincronizar(true); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && user) { procesarCola(); sincronizar(); } });
+// Al volver con «atrás» (página guardada) o si otra pantalla del Hub cambió los datos (por ejemplo, el legajo desde el escáner)
+window.addEventListener('pageshow', (e) => { if (e.persisted && user) { db = store.get('x5_db', db); render(); sincronizar(); } });
+window.addEventListener('storage', (e) => { if (e.key === 'x5_db' && user) { db = store.get('x5_db', db); render(); } });
 
 const ses = store.get('x5_session', null);
 const cache = store.get('x5_db', null);

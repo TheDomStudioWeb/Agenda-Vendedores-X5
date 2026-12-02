@@ -378,6 +378,7 @@ Además de Semanal, Quincenal y Mensual, el informe se puede sacar **de un día 
 - En cada venta del CRM, debajo del contrato y el plan: **«Guardar legajo (PDF)»** (elige un PDF ya armado) o **«Armar con el escáner»** (abre el Gestor Documental con la venta; al generar el PDF aparece **«Guardar legajo de la venta»**). Reemplaza al botón «Avisar al jefe».
 - El PDF va al Google Drive de la cuenta dueña del Apps Script, carpeta **«Legajos X5 Cuyo»**, con una subcarpeta por mes (2026-12). Nombre: «Contrato 70001 · Emiliana Mora · 2026-12-02.pdf». Máximo 20 MB.
 - Mientras no se guarda, la venta muestra **«Falta guardar el legajo»** (en rojo). Después, **«Legajo en Drive»** con la fecha, quién lo subió y el botón «Ver legajo». Se puede reemplazar: el anterior va a la papelera de Drive (se recupera durante 30 días).
+- Si se guarda desde el escáner, al volver al CRM la venta ya figura «Legajo en Drive» en ese teléfono; en los demás teléfonos aparece en la próxima sincronización (al abrir el CRM o tocando el indicador «Al día»).
 - Al guardarlo, el jefe del asesor y gerencia reciben un aviso por Telegram con el botón «Ver legajo».
 - Los archivos quedan **privados**: los ve la cuenta dueña del Drive. Para que un jefe los abra, compartile la carpeta «Legajos X5 Cuyo» con su mail (permiso Lector).
 - Solo se puede subir el legajo de una venta guardada (resultado Venta cerrada), propia o del equipo.
