@@ -307,7 +307,9 @@ async function cargar(manual) {
     if (r.error === 'sesion_vencida') { store.del('x5_session'); X5.toast('La sesión venció. Ingresá de nuevo.', 'bad', 4000); return setTimeout(() => location.reload(), 1500); }
     if (!r.ok) throw new Error(r.error);
     D = r; pintar(); if (manual) X5.toast('Actualizado', 'ok');
-  } catch (e) { X5.toast(ERR[e.message] || 'No se pudo cargar. Revisá la conexión.', 'bad', 3500); }
+    // Si el formulario se abrió antes de que llegaran los datos, se completa la lista de asesores
+    ['f-ase', 'r-ase'].forEach(id => { const el = $(id); if (el && el.tagName === 'SELECT') { const v = el.value || user.nombre; el.innerHTML = opcAsesores(v); } });
+  } catch (e) { console.warn('padrinos_datos:', e); X5.toast(ERR[e.message] || ('No se pudieron cargar los padrinos' + (e && e.message && e.message !== 'Failed to fetch' ? ' (' + e.message + ')' : '') + '. Tocá ↻ para reintentar.'), 'bad', 8000); }
 }
 async function accion(body, btn) {
   if (btn) { btn.disabled = true; }
@@ -402,7 +404,14 @@ function pintarPremios() {
 
 /* ── Formularios ── */
 function dialogo(titulo, html) { dlg.innerHTML = `<div class="dx-h"><h2>${esc(titulo)}</h2><button type="button" class="btn btn-ghost btn-sm" id="dx-x" aria-label="Cerrar">✕</button></div><div class="dx-b">${html}</div>`; $('dx-x').onclick = () => dlg.close(); if (!dlg.open) dlg.showModal(); }
-const opcAsesores = (v) => D.personal.filter(x => !['Supervisor', 'Director Comercial General', 'Control'].includes(x.rol)).map(x => `<option ${x.nombre === v ? 'selected' : ''}>${esc(x.nombre)}</option>`).join('');
+/* Asesores para elegir: los que manda el servidor; si no llegaron, los que el CRM guardó en este teléfono */
+const NO_ASESOR = ['Supervisor', 'Director Comercial General', 'Control', 'Personal', 'RRHH'];
+function listaAsesores() {
+  let l = (D.personal || []).filter(x => !NO_ASESOR.includes(x.rol));
+  if (!l.length) { const c = store.get('x5_db', null); l = ((c && c.personal) || []).filter(x => /^activ[oa]$/i.test(String(x.estado || '').trim()) && !NO_ASESOR.includes(x.rol)); }
+  return l;
+}
+const opcAsesores = (v) => { const l = listaAsesores(); return l.length ? l.map(x => `<option ${x.nombre === v ? 'selected' : ''}>${esc(x.nombre)}</option>`).join('') : '<option value="">No llegó la lista: tocá ↻ arriba</option>'; };
 
 $('b-nuevo').onclick = () => formPadrino(null);
 $('p-edit').onclick = () => formPadrino(D.padrinos.find(x => String(x.id) === String(sel)));

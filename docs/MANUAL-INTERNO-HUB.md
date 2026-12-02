@@ -390,3 +390,8 @@ Además de Semanal, Quincenal y Mensual, el informe se puede sacar **de un día 
 - **Conversión de leads** = leads recibidos en el período que terminaron en venta ÷ leads recibidos. Cuenta la venta si la entrevista se creó desde el lead (aunque el nombre del cliente sea distinto) o si el nombre coincide. Debajo dice, por ejemplo, «1 de 395 leads». Si hay ventas que no salieron de ningún lead del Hub (cliente propio, referido de palabra), aparece «· 1 venta sin lead»: esas no suman a la conversión.
 - El aviso de «¡Venta cerrada!» por Telegram ahora sale apenas se carga el código del plan, con la cuota.
 - **Para responder por voz:** «¿Por qué la facturación da cero?» → La facturación es la cuota del plan: revisá que la venta tenga el código del plan. «¿Por qué la conversión da cero?» → Solo cuenta ventas que salieron de un lead del Hub; si la venta fue de un cliente propio, figura como venta sin lead.
+
+## Padrinos: lista de asesores vacía (02/12/2026)
+- Síntoma: al tocar «+ Padrino», el desplegable «Asesor» salía vacío. Pasa si el formulario se abre antes de que terminen de llegar los datos del club, o si la carga falla.
+- Arreglo: la lista se completa sola cuando llegan los datos (aunque el formulario ya esté abierto) y, mientras tanto, usa los asesores que el CRM guardó en el teléfono. Si la carga falla, avisa con el motivo y pide tocar ↻.
+- **Para responder por voz:** «No me aparecen los asesores en Padrinos» → Tocá ↻ arriba a la derecha y volvé a abrir + Padrino.
