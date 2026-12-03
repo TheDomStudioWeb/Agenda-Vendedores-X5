@@ -425,3 +425,13 @@ Además de Semanal, Quincenal y Mensual, el informe se puede sacar **de un día 
 - Los números salen de los mismos datos del CRM (se actualizan al abrir el inicio).
 - **Dirección de arte usada:** concepto «la entrega en camino»; estructura «Tablero comercial» + «Ruta»; gesto: la barra diagonal roja del saludo.
 - **Para responder por voz:** «¿Qué es la ruta del día?» → En el inicio del Hub, los 5 pasos de cada venta con lo que tenés pendiente hoy. Empezá por el que está en rojo.
+
+## Hub 3.0 · etapa 2: la misma base en todas las herramientas (02/12/2026)
+- **Barra de abajo en todas las herramientas** (la misma del inicio, según el rol). Asesor y referente: Inicio, Agenda, Leads, Armador, Más. Gerencia, jefes, supervisor y director: Inicio, CRM, Contratos, Métricas, Más. Se enciende el ítem de la herramienta donde estás.
+- **Más:** abre todas las herramientas en una grilla, tu nombre y **Cerrar sesión** (avisa si quedan cambios del CRM sin enviar). El botón «Salir» de cada herramienta ya no hace falta y se ocultó.
+- **En la PC:** el mismo menú lateral del inicio en todas las herramientas.
+- **Mini CRM:** sus secciones (Agenda, Leads, Métricas, Resumen) pasaron a pestañas arriba, porque abajo va la barra común. Desde la barra, Agenda, Leads y Métricas cambian de pestaña sin recargar.
+- **Pestañas iguales en todas partes:** la elegida se ve en blanco (en tema claro, oscura) y el resto en gris. Aplica a Armador, Entrenador, Contratos, Ingreso y egreso, Padrinos, Validador DNI y los filtros del CRM.
+- **Acción principal fija abajo,** encima de la barra: Generar PDF (Legajos), Guardar PDF y Compartir (Validador DNI), Generar DOCX (X5 Check), Reiniciar y Compartir imagen (Auditoría) y la barra de selección de Contratos.
+- Personal, RRHH y Control no tienen barra: usan una sola herramienta y conservan su botón «Salir».
+- **Para responder por voz:** «¿Dónde cierro sesión?» → En cualquier herramienta, tocá «Más» en la barra de abajo y después «Cerrar sesión». En la PC, tocá tu nombre en el menú de la izquierda.

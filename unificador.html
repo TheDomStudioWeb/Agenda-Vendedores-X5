@@ -52,7 +52,7 @@
   <section class="card" id="sec-pages" hidden>
     <div class="card-title"><span><span class="dot"></span>Páginas del legajo</span><span class="chip x5" id="count">0</span></div>
     <div class="pages" id="pages"></div>
-    <div class="row" style="margin-top:14px">
+    <div class="row x5-cta">
       <button class="btn btn-ghost" id="btn-clear">Vaciar</button>
       <button class="btn btn-dom" id="btn-make">Generar PDF</button>
     </div>
@@ -205,5 +205,6 @@ $('btn-save').addEventListener('click', () => pdfFinal && X5.guardarArchivo(pdfF
 $('btn-share').addEventListener('click', () => pdfFinal && X5.compartirArchivo(pdfFinal, pdfFinal.nombre, `Legajo ${$('nombre').value}`));
 })();
 </script>
+<script src="x5-nav.js"></script>
 </body>
 </html>

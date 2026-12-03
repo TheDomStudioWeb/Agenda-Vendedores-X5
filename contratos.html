@@ -70,9 +70,8 @@
   .opts input { width: 20px; height: 20px; accent-color: var(--x5); appearance: auto; }
   .sel-box { background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: .8rem; margin-top: 8px; }
   .vbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 0 0 8px; }
-  .seg { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 10px; overflow: hidden; }
-  .seg button { background: transparent; color: var(--muted); border: 0; font: inherit; font-weight: 600; font-size: .82rem; padding: 9px 14px; min-height: 40px; cursor: pointer; }
-  .seg button[aria-pressed="true"] { background: var(--x5); color: #fff; }
+  .vbar .seg { display: inline-flex; }
+  .vbar .seg button { padding: 9px 14px; min-height: 40px; }
   .vbar .btn-sm { min-height: 40px; }
   .rej { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 6px; }
   .tl { border: 2px solid transparent; border-radius: 10px; padding: 8px 4px 6px; text-align: center; font: inherit; cursor: pointer; min-height: 58px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 2px; }
@@ -131,7 +130,7 @@
   <div><h1>Control de contratos</h1><div class="sub" id="quien"></div></div>
   <div class="spacer"></div>
   <button class="btn btn-ghost btn-sm" id="btn-act" title="Actualizar">↻</button>
-  <button class="btn btn-ghost btn-sm" id="btn-salir" title="Cerrar sesión">Salir</button>
+  <button class="btn btn-ghost btn-sm x5-salir-propio" id="btn-salir" title="Cerrar sesión">Salir</button>
 </header>
 
 <main id="app" hidden style="padding:14px">
@@ -184,7 +183,7 @@
   <div class="foot">Desarrollado por The DOM Studio Web · WhatsApp 261-3431216 · thedomstudioweb@gmail.com</div>
 </main>
 
-<div class="barra" id="barra" hidden></div>
+<div class="barra x5-cta" id="barra" hidden></div>
 <dialog id="dlg"></dialog>
 
 <script src="x5-core.js"></script>
@@ -484,5 +483,6 @@ $('b-rev').onclick = () => revisarSellado(false);
 prepararLogin();
 })();
 </script>
+<script src="x5-nav.js"></script>
 </body>
 </html>

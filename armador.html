@@ -61,8 +61,6 @@
   .aviso { font-size: .72rem; color: var(--warn); background: var(--warn-soft); border-radius: 10px; padding: 8px 10px; margin-top: 10px; line-height: 1.45; }
   .acciones { display: grid; gap: 8px; }
   .modo { display: flex; background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; padding: 4px; margin-bottom: 14px; }
-  .modo button { flex: 1; border: 0; background: transparent; color: var(--muted); font: 700 .85rem var(--font); padding: 10px; border-radius: 10px; cursor: pointer; }
-  .modo button.on { background: var(--x5); color: #fff; }
   .g-prog { display: flex; gap: 5px; margin-bottom: 14px; }
   .g-prog i { flex: 1; height: 4px; border-radius: 3px; background: var(--surface-3); }
   .g-prog i.ok { background: var(--x5); } .g-prog i.act { background: var(--x5-text); }
@@ -89,7 +87,7 @@
 
 <main class="x5-wrap">
 
-  <div class="modo" role="tablist" aria-label="Modo de carga">
+  <div class="modo seg" role="tablist" aria-label="Modo de carga">
     <button data-m="form" class="on">Formulario</button><button data-m="guia">Guiado</button>
   </div>
 
@@ -624,5 +622,6 @@
   calcular();
 })();
 </script>
+<script src="x5-nav.js"></script>
 </body>
 </html>

@@ -65,8 +65,6 @@
   .turno button { background: none; border: 0; color: var(--x5-text); font: inherit; font-size: .76rem; font-weight: 700; cursor: pointer; padding: 4px 0 4px 8px; }
   .acciones { display: grid; gap: 8px; margin-top: 14px; }
   .per { display: flex; gap: 4px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 3px; margin-bottom: 10px; }
-  .per button { flex: 1; border: 0; background: none; color: var(--muted); font: 700 .8rem var(--font); padding: 8px 4px; border-radius: 9px; cursor: pointer; }
-  .per button.on { background: var(--x5); color: #fff; }
   .rango { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; align-items: end; margin-bottom: 10px; }
   .rango label { display: grid; gap: 3px; font-size: .68rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
   .rango input { min-width: 0; padding: 9px 8px; font-size: .85rem; }
@@ -119,7 +117,7 @@
   <div><h1>Ingreso y egreso</h1><div class="sub" id="quien"></div></div>
   <div class="spacer"></div>
   <button class="btn btn-ghost btn-sm" id="btn-act" title="Actualizar">↻</button>
-  <button class="btn btn-ghost btn-sm" id="btn-salir" title="Cerrar sesión">Salir</button>
+  <button class="btn btn-ghost btn-sm x5-salir-propio" id="btn-salir" title="Cerrar sesión">Salir</button>
 </header>
 
 <main id="app" hidden>
@@ -141,7 +139,7 @@
   </section>
 
   <section class="sem">
-    <div class="per" role="tablist" aria-label="Período del informe">
+    <div class="per seg" role="tablist" aria-label="Período del informe">
       <button data-per="semana" class="on">Semanal</button><button data-per="quincena">Quincenal</button><button data-per="mes">Mensual</button>
     </div>
     <div class="rango-t"><span>¿Necesitás otros días?</span><button id="r-abrir">Elegir días ▾</button></div>
@@ -583,5 +581,6 @@ async function exportar(firmas) {
 prepararLogin();
 })();
 </script>
+<script src="x5-nav.js"></script>
 </body>
 </html>

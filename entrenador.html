@@ -12,8 +12,6 @@
 <style>
   .modo { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; padding: 4px; margin-bottom: 14px; gap: 2px; }
   .modo.cuatro { grid-template-columns: repeat(4, 1fr); }
-  .modo button { border: 0; background: transparent; color: var(--muted); font: 700 .8rem var(--font); padding: 10px 4px; border-radius: 10px; cursor: pointer; }
-  .modo button.on { background: var(--x5); color: #fff; }
   .aviso-ses { font-size: .78rem; color: var(--muted); background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; margin-bottom: 12px; line-height: 1.45; }
   .aviso-ses a { color: var(--x5-text); font-weight: 700; }
 
@@ -103,7 +101,7 @@
 </header>
 
 <main class="x5-wrap">
-  <div class="modo" id="modo" role="tablist" aria-label="Modo">
+  <div class="modo seg" id="modo" role="tablist" aria-label="Modo">
     <button data-m="duelo" class="on">Practicar</button><button data-m="vivo">En vivo</button><button data-m="guia">Guía</button><button data-m="equipo" hidden>Equipo</button>
   </div>
   <div class="aviso-ses" id="sin-sesion" hidden>Podés practicar igual. Para que tu progreso quede guardado, ingresá primero al <a href="crm.html">Mini CRM</a> en este teléfono.</div>
@@ -372,5 +370,6 @@ if (inicio.startsWith('o-') && O.porId[inicio.slice(2)]) { ir('guia'); abrirGuia
 else ir(store.get('x5_entreno_modo', 'duelo'));
 window.addEventListener('hashchange', () => { const h = location.hash.replace('#', ''); if (h.startsWith('o-') && O.porId[h.slice(2)]) { ir('guia'); abrirGuia(h.slice(2)); } });
 </script>
+<script src="x5-nav.js"></script>
 </body>
 </html>

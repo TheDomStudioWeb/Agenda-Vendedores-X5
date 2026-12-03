@@ -26,8 +26,9 @@ La app se actualiza sola: no hace falta reinstalarla cuando hay novedades.
 - **Tu día:** arriba ves tus entrevistas de hoy, los leads a contactar y los vencidos (en rojo), y tu próxima entrevista con el botón **Navegar** si es a domicilio. Tocá cualquier número para ir directo a esa lista.
 - **La ruta de tu día:** los 5 pasos de cada venta, con lo que tenés pendiente en cada uno y las herramientas que se usan ahí: 1. Contactar · 2. Calificar · 3. Entrevistar · 4. Cerrar · 5. Entregar. El paso marcado en rojo es por donde conviene empezar.
 - **Acciones rápidas:** Nueva entrevista, Calificar cliente, Cargar lead y Escanear legajo, a un toque.
-- **Barra de abajo:** Inicio, Agenda, Leads, Armador y Más (todas las herramientas). En la PC el menú está a la izquierda.
-- Tu perfil (el círculo con tus iniciales): ahí está **Cerrar sesión**.
+- **Barra de abajo:** Inicio, Agenda, Leads, Armador y Más (todas las herramientas). Está igual en todas las herramientas, así pasás de una a otra sin volver al inicio. En la PC el menú está a la izquierda.
+- En el Mini CRM, Agenda y Leads están como pestañas arriba. La acción principal de cada herramienta (Generar PDF, Compartir) queda fija abajo, siempre a mano.
+- **Cerrar sesión:** en el inicio, el círculo con tus iniciales; en cualquier herramienta, «Más» en la barra de abajo.
 
 ## 3. Mini CRM
 
