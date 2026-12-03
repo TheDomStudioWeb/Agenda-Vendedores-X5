@@ -203,7 +203,7 @@
     const v = lsGet('armador.' + k) ?? DEF[k];
     $(k).value = MONEY_P.includes(k) ? (+v).toLocaleString('es-AR') : v;
   });
-  // Reglas del equipo: las define gerencia y llegan desde Apps Script (no quedan escritas en la página pública).
+  // Reglas del equipo: las define gerencia y llegan desde Apps Script (un cambio llega a todos). DEF son los valores de base.
   // Cada teléfono puede cambiarlas para sí (se guarda acá); «Volver a las reglas del equipo» borra esos cambios.
   let EQUIPO = null;
   const valorDe = (k) => lsGet('armador.' + k) ?? (EQUIPO && EQUIPO[k] != null ? EQUIPO[k] : DEF[k]);
