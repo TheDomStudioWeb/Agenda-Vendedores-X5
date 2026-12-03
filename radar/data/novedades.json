@@ -1,6 +1,631 @@
 {
  "eventos": [
   {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "nuevo",
+   "id": "maipu-185099",
+   "auto": "Fiat Cronos 2023",
+   "precio": 25500000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "nuevo",
+   "id": "maipu-185057",
+   "auto": "Ford Territory 2025",
+   "precio": null,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "nuevo",
+   "id": "maipu-185031",
+   "auto": "Ford Everest 2026",
+   "precio": null,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "nuevo",
+   "id": "maipu-184961",
+   "auto": "Jeep Compass 2019",
+   "precio": 34850000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "nuevo",
+   "id": "maipu-184938",
+   "auto": "Volkswagen Amarok 2022",
+   "precio": 35900000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-184898",
+   "auto": "Ford Fiesta 2018",
+   "antes": 19000000,
+   "precio": 19200000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-184864",
+   "auto": "Kia Cerato 2024",
+   "antes": 39000000,
+   "precio": 39400000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-184743",
+   "auto": "Audi Q2 2020",
+   "antes": 33000000,
+   "precio": 21800,
+   "moneda": "USD"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-184714",
+   "auto": "Volkswagen Nivus 2021",
+   "antes": 26000000,
+   "precio": 26300000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-184690",
+   "auto": "Ford Territory 2021",
+   "antes": 29500000,
+   "precio": 29800000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-184666",
+   "auto": "Fiat Palio 2016",
+   "antes": 14000000,
+   "precio": 14150000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-184642",
+   "auto": "Fiat Fastback 2024",
+   "antes": 29500000,
+   "precio": 29800000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-184618",
+   "auto": "Chevrolet Sonic 2026",
+   "antes": 37900000,
+   "precio": 38300000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-184542",
+   "auto": "Volkswagen Taos 2024",
+   "antes": 37000000,
+   "precio": 37400000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-184518",
+   "auto": "Chevrolet Tracker 2025",
+   "antes": 38000000,
+   "precio": 38400000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-184491",
+   "auto": "Renault Kangoo 2021",
+   "antes": 24000000,
+   "precio": 24250000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-184411",
+   "auto": "Nissan Frontier 2021",
+   "antes": 34000000,
+   "precio": 34350000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-184389",
+   "auto": "Renault Kangoo 2023",
+   "antes": 23000000,
+   "precio": 23300000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-184342",
+   "auto": "Chevrolet S10 2025",
+   "antes": 39900000,
+   "precio": 40300000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-184318",
+   "auto": "Ford Fiesta 2016",
+   "antes": 17000000,
+   "precio": 17200000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-184243",
+   "auto": "Ford Ecosport 2019",
+   "antes": 18000000,
+   "precio": 18200000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-184219",
+   "auto": "Toyota Hilux 2022",
+   "antes": 55000000,
+   "precio": 55550000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-184194",
+   "auto": "Audi Q5 2024",
+   "antes": 94240000,
+   "precio": 57900,
+   "moneda": "USD"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-184170",
+   "auto": "Citroen C4 2016",
+   "antes": 14700000,
+   "precio": 14850000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-184145",
+   "auto": "Honda Fit 2009",
+   "antes": 11500000,
+   "precio": 11600000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-184120",
+   "auto": "Fiat Mobi 2018",
+   "antes": 13500000,
+   "precio": 13650000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-184044",
+   "auto": "Ford Ranger 2024",
+   "antes": 37000000,
+   "precio": 37400000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-183988",
+   "auto": "Fiat Pulse 2022",
+   "antes": 19000000,
+   "precio": 19200000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-183964",
+   "auto": "Renault Captur 2017",
+   "antes": 21000000,
+   "precio": 21200000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-183888",
+   "auto": "Renault Duster 2016",
+   "antes": 16000000,
+   "precio": 16150000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-183864",
+   "auto": "Chevrolet Onix 2024",
+   "antes": 25500000,
+   "precio": 25800000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-183840",
+   "auto": "Chevrolet Cruze 2024",
+   "antes": 28500000,
+   "precio": 28800000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-183529",
+   "auto": "Ford Focus 2018",
+   "antes": 18000000,
+   "precio": 18200000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-183499",
+   "auto": "Peugeot 301 2018",
+   "antes": 16000000,
+   "precio": 16200000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-183475",
+   "auto": "Ford Fiesta 2017",
+   "antes": 18690000,
+   "precio": 18900000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-183420",
+   "auto": "Fiat Pulse 2026",
+   "antes": 41000000,
+   "precio": 41410000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-183374",
+   "auto": "Volkswagen Saveiro 2024",
+   "antes": 27000000,
+   "precio": 27300000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-183349",
+   "auto": "Volkswagen Amarok 2026",
+   "antes": 55550000,
+   "precio": 56150000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-183297",
+   "auto": "Peugeot 208 2017",
+   "antes": 18500000,
+   "precio": 18700000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-183274",
+   "auto": "Renault Captur 2018",
+   "antes": 18500000,
+   "precio": 18700000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-183135",
+   "auto": "Nissan Sentra 2022",
+   "antes": 30810000,
+   "precio": 31150000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-183060",
+   "auto": "Ford Ka 2020",
+   "antes": 17980000,
+   "precio": 18200000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-182975",
+   "auto": "Volkswagen Tiguan 2023",
+   "antes": 56560000,
+   "precio": 57150000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-182951",
+   "auto": "Ford Kuga 2017",
+   "antes": 27780000,
+   "precio": 28100000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-182661",
+   "auto": "Toyota Hilux 2024",
+   "antes": 73000000,
+   "precio": 73750000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-182589",
+   "auto": "Renault Fluence 2016",
+   "antes": 16160000,
+   "precio": 16350000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-182509",
+   "auto": "Renault Sandero 2022",
+   "antes": 23000000,
+   "precio": 23250000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-182343",
+   "auto": "Chevrolet Spark 2026",
+   "antes": 36000000,
+   "precio": 36400000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-182237",
+   "auto": "Chevrolet Cruze 2023",
+   "antes": 26770000,
+   "precio": 27050000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-182134",
+   "auto": "Nissan March 2017",
+   "antes": 14600000,
+   "precio": 14800000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-182021",
+   "auto": "Renault Captur 2017",
+   "antes": 19250000,
+   "precio": 19500000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-181948",
+   "auto": "Nissan March 2019",
+   "antes": 17500000,
+   "precio": 17700000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-181115",
+   "auto": "Volkswagen Tiguan 2018",
+   "antes": 33000000,
+   "precio": 33300000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-181091",
+   "auto": "Ford Ranger 2025",
+   "antes": 65650000,
+   "precio": 66350000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-181018",
+   "auto": "Renault Sandero 2021",
+   "antes": 19500000,
+   "precio": 19700000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-180830",
+   "auto": "Chevrolet Onix 2026",
+   "antes": 35000000,
+   "precio": 35400000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-180435",
+   "auto": "Chevrolet Spin 2026",
+   "antes": 30810000,
+   "precio": 31150000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-179367",
+   "auto": "Nissan Sentra 2022",
+   "antes": 29500000,
+   "precio": 29800000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-179272",
+   "auto": "Fiat Argo 2026",
+   "antes": 31000000,
+   "precio": 31350000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-179089",
+   "auto": "Ford Ka 2020",
+   "antes": 13500000,
+   "precio": 13700000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-177678",
+   "auto": "Volkswagen Vento 2024",
+   "antes": 45000000,
+   "precio": 45500000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-177198",
+   "auto": "Audi A4 2024",
+   "antes": 45300,
+   "precio": 41900,
+   "moneda": "USD"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-176523",
+   "auto": "Mercedes Benz Vito 2025",
+   "antes": 73500000,
+   "precio": 74250000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-175491",
+   "auto": "Audi Q2 2026",
+   "antes": 54300,
+   "precio": 49800,
+   "moneda": "USD"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-175281",
+   "auto": "Audi A1 2026",
+   "antes": 37200,
+   "precio": 37000,
+   "moneda": "USD"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-164983",
+   "auto": "Chevrolet Onix 2022",
+   "antes": 20000000,
+   "precio": 22000000,
+   "moneda": "ARS"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "precio",
+   "id": "maipu-164660",
+   "auto": "Audi E-Tron 2023",
+   "antes": 83700,
+   "precio": 76700,
+   "moneda": "USD"
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "baja",
+   "id": "maipu-184816",
+   "auto": "Volkswagen Golf 2016",
+   "precio": null,
+   "moneda": "ARS",
+   "dias": 2
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "baja",
+   "id": "maipu-184792",
+   "auto": "Volkswagen Suran 2017",
+   "precio": 16500000,
+   "moneda": "ARS",
+   "dias": 2
+  },
+  {
+   "fecha": "2026-12-03T01:09:50.129Z",
+   "tipo": "baja",
+   "id": "maipu-174312",
+   "auto": "Audi A3 2024",
+   "precio": 48900,
+   "moneda": "USD",
+   "dias": 114
+  },
+  {
    "fecha": "2026-12-02T06:55:45.132Z",
    "tipo": "nuevo",
    "id": "maipu-184898",
