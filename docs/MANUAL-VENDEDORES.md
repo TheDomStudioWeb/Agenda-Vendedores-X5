@@ -28,6 +28,8 @@ La app se actualiza sola: no hace falta reinstalarla cuando hay novedades.
 - **Acciones rápidas:** Nueva entrevista, Calificar cliente, Cargar lead y Escanear legajo, a un toque.
 - **Barra de abajo:** Inicio, Agenda, Leads, Armador y Más (todas las herramientas). Está igual en todas las herramientas, así pasás de una a otra sin volver al inicio. En la PC el menú está a la izquierda.
 - En el Mini CRM, Agenda y Leads están como pestañas arriba. La acción principal de cada herramienta (Generar PDF, Compartir) queda fija abajo, siempre a mano.
+- **Tu meta del mes:** si tu jefe la cargó, en el inicio ves cuántas ventas llevás, cuántas faltan, los días hábiles que quedan hasta el cierre y cuántas entrevistas necesitás para llegar.
+- **Clientes fríos:** en Leads, «clientes fríos para recuperar» junta los que llevan 30 días sin movimiento. Cada uno trae un mensaje de WhatsApp listo según la objeción que puso: revisalo y mandalo con un toque.
 - **Buscar:** la lupa de arriba (o «Buscar» en el inicio) encuentra un cliente por nombre, teléfono o número de contrato, aunque no tengas señal (los contratos sí necesitan conexión).
 - **Cerrar sesión:** en el inicio, el círculo con tus iniciales; en cualquier herramienta, «Más» en la barra de abajo.
 

@@ -169,6 +169,19 @@
   }
 
   /* Métricas */
+  /* Metas del mes */
+  .mt-fila { display: grid; grid-template-columns: minmax(0, 1fr) 64px 70px; gap: 8px 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .mt-fila:last-of-type { border-bottom: 0; }
+  .mt-fila .n b { display: block; font-size: .9rem; } .mt-fila .n small { display: block; color: var(--muted); font-size: .74rem; margin-top: 2px; }
+  .mt-fila input { width: 64px; min-height: 40px; text-align: center; padding: 6px; }
+  .mt-fila .v { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .mt-fila .bar { grid-column: 1 / -1; height: 6px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+  .mt-fila .bar i { display: block; height: 100%; background: var(--x5); border-radius: 99px; } .mt-fila .bar i.ok { background: var(--ok); }
+  /* Recuperar clientes fríos */
+  .recup { display: flex; gap: 12px; align-items: center; width: 100%; margin-top: 12px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+  .recup b { font-size: 1.4rem; font-variant-numeric: tabular-nums; } .recup span { flex: 1; font-size: .86rem; line-height: 1.35; } .recup small { display: block; color: var(--muted); font-size: .76rem; }
+  .recup[aria-pressed="true"] { border-color: var(--x5); background: var(--x5-soft); }
+  .recup-msg { margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); border: 1px dashed var(--line-strong); font-size: .82rem; color: var(--muted); white-space: pre-line; }
   .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
   .kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
   .kpi span { font-size: .66rem; letter-spacing: .8px; text-transform: uppercase; color: var(--muted); font-weight: 700; }
@@ -394,6 +407,7 @@
       </div>
       <div class="fsum hidden" id="fs-leads"></div>
       <div class="acc" style="margin-top:10px"><button type="button" class="btn btn-ghost btn-sm" data-dup="leads" id="btn-dup-leads">Buscar duplicados</button> <button type="button" class="btn btn-ghost btn-sm ger-only hidden" data-arch="1">Limpiar / archivar</button></div>
+      <div id="recuperar-box"></div>
       <div id="lista-leads" style="margin-top:12px"></div>
     </div>
   </section>
@@ -410,6 +424,7 @@
         <select class="f-persona" style="max-width:220px"></select>
       </div>
     </div>
+    <div class="card" id="metas" style="margin-bottom:14px"></div>
     <div class="kpis">
       <div class="kpi hero"><span>Facturación del período</span><b class="num" id="k-fact">$0</b></div>
       <div class="kpi"><span>Cierres</span><b class="num" id="k-ventas">0</b></div>
@@ -461,6 +476,7 @@
 <script src="dom-login.js"></script>
 <script src="padrinos-core.js"></script>
 <script src="objeciones-x5.js"></script>
+<script src="x5-metas.js"></script>
 <script>
 (() => {
 'use strict';
@@ -577,7 +593,7 @@ async function sincronizar(manual = false) {
     if (r && r.error === 'sin_permiso' && user && (user.rol === 'Personal' || user.rol === 'RRHH')) { location.href = 'asistencia.html'; return false; } // solo usan Ingreso y egreso
     if (!r || !Array.isArray(r.agenda)) throw new Error('respuesta');
     if (r.token_nuevo && token) { token = r.token_nuevo; store.set('x5_session', { user, token }); } // la sesión se renueva sola
-    db = aplicarPendientes({ agenda: r.agenda || [], leads: r.leads || [], personal: r.personal || [], flota: r.flota || [] });
+    db = aplicarPendientes({ agenda: r.agenda || [], leads: r.leads || [], personal: r.personal || [], flota: r.flota || [], metas: r.metas || [] });
     store.set('x5_db', db);
     if (user) render();
     if (manual) X5.toast('Datos actualizados', 'ok');
@@ -691,6 +707,7 @@ function aplicarEnlace() {
   const accion = q.get('accion');
   if (accion === 'entrevista' && !SOLO_LECTURA()) { cambiarTab('agenda'); const d = $('det-agenda'); if (d) { d.open = true; setTimeout(() => { d.scrollIntoView({ block: 'start', behavior: 'smooth' }); $('ag-cliente').focus(); }, 250); } }
   if (accion === 'lead' && !SOLO_LECTURA()) { cambiarTab('leads'); const d = document.querySelector('#panel-asignar details'); if (d) { d.open = true; setTimeout(() => d.scrollIntoView({ block: 'start', behavior: 'smooth' }), 250); } }
+  if (location.hash === '#metas' && document.getElementById('tab-dashboard') && SUPERVISION.includes(user.rol)) { cambiarTab('dashboard'); setTimeout(() => { const m = $('metas'); if (m && !m.hidden) m.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 300); }
   if (tab || ver || accion || qq) history.replaceState(null, '', location.pathname);
 }
 
@@ -1062,6 +1079,8 @@ function renderLeads() {
   if (filtro.leads === 'hoy') data = data.filter(l => soloFecha(l.fecha_asignacion) === hoy || (l.estado === 'pendiente' && soloFecha(l.fecha_asignacion) < hoy) || recorToca(l));
   if (filtro.leads === 'abiertos') data = data.filter(l => l.estado !== 'descartado');
   if (filtro.leads === 'vencidos') data = data.filter(l => l.estado === 'pendiente' && vencido(l.fecha_asignacion, l.hora_limite));
+  if (filtro.leads === 'recuperar') data = data.filter(l => etapaRecuperar(l));
+  pintarRecuperar(ver);
   data = data.filter(l => coincide(l, q, ['cliente', 'telefono', 'interes', 'asignado_a', 'origen']));
   pintarFiltros('leads', data.length);
   // Primero los vencidos, después por límite
@@ -1095,10 +1114,65 @@ function renderLeads() {
         <a class="btn btn-wsp btn-sm" target="_blank" rel="noopener" data-contacto="1" href="${wa ? `https://wa.me/${wa}?text=${encodeURIComponent(msgCliente)}` : '#'}">WhatsApp</a>
         ${l.estado === 'entrevista_pactada' && !ent ? `<button class="btn btn-sm full" data-agendar="1">Agendar la entrevista</button>` : ''}
       </div>
+      ${!ent && etapaRecuperar(l) ? recuperarHTML(l) : ''}
       ${ent ? '' : accionesItem('leads', l)}
     </article>`;
   }).join('') : `<div class="empty">${filtrosActivos('leads').length ? 'No hay leads con estos filtros.' : filtro.leads === 'hoy' ? 'Sin leads para hoy. ¡Bien ahí!' : 'No hay leads en esta vista.'}</div>`;
 }
+
+/* ── Recuperar clientes fríos ──────────────────────────────────
+   Leads en seguimiento o descartados sin movimiento hace 30 días: un mensaje de WhatsApp pensado para la
+   objeción que puso. Hasta 2 intentos (a los 30 y a los 60 días); cada envío cuenta como movimiento. */
+const DIAS_RECUPERAR = 30, MAX_RECUPERAR = 2;
+function etapaRecuperar(l) {
+  if (!['en_seguimiento', 'descartado'].includes(l.estado) || entrevistaDeLead(l)) return 0;
+  const n = parseInt(l.recontactos, 10) || 0; if (n >= MAX_RECUPERAR || !telAR(l.telefono)) return 0;
+  const base = new Date(l.actualizado || soloFecha(l.fecha_asignacion) + 'T12:00:00');
+  if (isNaN(base) || (Date.now() - base) < DIAS_RECUPERAR * 864e5) return 0;
+  return n + 1; // 1 = a los 30 días, 2 = a los 60
+}
+function objecionDe(l) {
+  if (l.objecion) return l.objecion;
+  const a = db.agenda.filter(x => String(x.lead_id || '') === String(l.id) && x.objecion).sort((x, y) => String(y.fecha).localeCompare(String(x.fecha)))[0];
+  return a ? a.objecion : '';
+}
+const RECUP = {
+  dinero: 'Hace un tiempo hablamos de tu plan y en ese momento no te daban los números. Si querés, armamos uno con un anticipo que te quede cómodo hoy, sin compromiso.',
+  terceros: 'Habías quedado en charlarlo con alguien más. Si les sirve, hacemos una entrevista los dos juntos, en persona o por videollamada, y responden todas las dudas de una vez.',
+  pensar: '¿Pudiste pensar lo del plan? Si te quedó alguna duda, te la respondo por acá en un minuto.',
+  evaluando: '¿Cómo te fue comparando opciones? Si querés, ponemos los números de X5 al lado de lo que viste y lo decidís con todo a la vista.',
+  averiguando: '¿Seguís averiguando por tu próximo auto? Te paso una simulación con tus números, sin compromiso.',
+  tiempo: 'Me habías dicho que te parecía mucho tiempo. Con capital propio o tu usado se puede adelantar el retiro: si querés lo vemos con tus números.',
+  adelantado: 'Sé que no te convencía pagar por adelantado. Si querés, te cuento paso a paso cómo funciona el plan y en qué momento retirás el auto, sin apuro.',
+  contado: 'Querías comprar de contado. Con lo que tenés ahorrado como capital, el plan te deja retirar antes y completar el resto con anticipos. ¿Lo vemos?',
+  firma_sin_pago: 'Nos quedó pendiente la firma de tu plan. ¿Coordinamos un día que te quede cómodo?',
+  '': 'Hace un tiempo hablamos de tu próximo auto. ¿Seguís buscando? Si querés, retomamos con tus números actualizados.'
+};
+function textoRecuperar(l) {
+  const ob = objecionDe(l), et = etapaRecuperar(l), nom = String(l.cliente || '').split(' ')[0], yo = String(user.nombre).split(' ')[0];
+  const cuerpo = et >= 2 ? 'Te escribo de nuevo por tu auto. Si en este tiempo cambió algo y querés retomar, avisame y lo armamos con tus números.' : (RECUP[ob] || RECUP['']);
+  return `Hola ${nom}, ¿cómo estás? Soy ${yo}, de X5 Argentina. ${cuerpo}`;
+}
+function recuperarHTML(l) {
+  const et = etapaRecuperar(l), ob = objecionDe(l), wa = telAR(l.telefono), txt = textoRecuperar(l);
+  const motivo = ob && window.X5Obj && X5Obj.porId[ob] ? X5Obj.porId[ob].corta : 'sin objeción anotada';
+  return `<div class="recup-msg"><b>♻ Para recuperar · ${et === 1 ? '30' : '60'} días sin movimiento</b> · ${esc(motivo)}\n${esc(txt)}</div>
+    <div class="actions"><a class="btn btn-wsp btn-sm full" target="_blank" rel="noopener" data-recuperar="1" href="https://wa.me/${wa}?text=${encodeURIComponent(txt)}">Enviar mensaje de recuperación</a></div>`;
+}
+function pintarRecuperar(ver) {
+  const n = db.leads.filter(l => ver(l.asignado_a) && etapaRecuperar(l)).length, on = filtro.leads === 'recuperar';
+  $('recuperar-box').innerHTML = n || on ? `<button type="button" class="recup" id="b-recup" aria-pressed="${on}"><b>${n}</b><span>${n === 1 ? 'cliente frío para recuperar' : 'clientes fríos para recuperar'}<small>${on ? 'Tocá de nuevo para volver a «Para hoy».' : 'En seguimiento o descartados, 30 días sin movimiento. Cada uno con un mensaje según su objeción.'}</small></span></button>` : '';
+}
+document.addEventListener('click', (e) => {
+  if (e.target.closest('#b-recup')) { setSeg('leads', filtro.leads === 'recuperar' ? 'hoy' : 'recuperar'); renderLeads(); return; }
+  const a = e.target.closest('[data-recuperar]'); if (!a) return;
+  if (SOLO_LECTURA()) { e.preventDefault(); return; }
+  const r = registro(a); if (!r) return;
+  r.item.recontactos = (parseInt(r.item.recontactos, 10) || 0) + 1;
+  r.item.actualizado = new Date().toISOString();
+  store.set('x5_db', db); encolar('update', 'Leads', r.item);
+  setTimeout(renderLeads, 300);
+});
 
 /* ── Lead ↔ entrevista: un lead con entrevista activa queda bloqueado (no se duplica ni se edita) ──
    Se habilita de nuevo si la entrevista se cancela o queda en seguimiento / descartada. */
@@ -1958,8 +2032,50 @@ function dona(el, obj) {
   </div>`;
 }
 
+/* ── Metas del mes: progreso por asesor; gerencia y jefes las cargan ── */
+function puedeCargarMeta(nombre) {
+  if (!user || SOLO_LECTURA()) return false;
+  if (user.rol === 'Gerente Comercial') return true;
+  if (user.rol !== 'Jefe de Ventas' && user.rol !== 'Referente') return false;
+  return (db.personal || []).some(p => p.nombre === nombre && p.reporta_a === user.nombre);
+}
+function renderMetas() {
+  const el = $('metas'), ver = filtroPersona(), mes = X5.hoyISO().slice(0, 7);
+  const gente = (db.personal || []).filter(p => p.estado === 'Activo' && ver(p.nombre) && !OBSERVADORES.includes(p.rol) && !['Control', 'Gerente Comercial'].includes(p.rol)).map(p => p.nombre).sort((a, b) => a.localeCompare(b, 'es'));
+  const editable = gente.some(puedeCargarMeta);
+  const metaDe = (n) => { const m = (db.metas || []).find(x => x.mes === mes && x.asesor === n); return m ? Number(m.meta) || 0 : 0; };
+  if (!gente.length || (!editable && !gente.some(metaDe))) { el.hidden = true; return; }
+  el.hidden = false;
+  const eq = X5Metas.progreso(db, gente);
+  const filas = gente.map(n => {
+    const p = X5Metas.progreso(db, [n]), meta = metaDe(n);
+    const sub = !meta ? 'Sin meta cargada' : !p.faltan ? 'Meta cumplida' : `Faltan ${p.faltan}` + (p.entrevistas ? ` · ${p.entrevistas} entrevistas (${X5Metas.textoRitmo(p.porDia)})` : '');
+    return `<div class="mt-fila"><div class="n"><b>${esc(n)}</b><small>${sub}</small></div>
+      ${puedeCargarMeta(n) ? `<input type="number" inputmode="numeric" min="0" max="999" data-meta="${esc(n)}" value="${meta || ''}" placeholder="–" aria-label="Meta de ${esc(n)}">` : `<span class="v">${meta || '–'}</span>`}
+      <span class="v">${p ? p.ventas : 0} vta${(p ? p.ventas : 0) === 1 ? '' : 's'}</span>
+      ${meta ? `<div class="bar"><i class="${p.faltan ? '' : 'ok'}" style="width:${Math.max(3, p.pct)}%"></i></div>` : ''}</div>`;
+  }).join('');
+  el.innerHTML = `<div class="card-title"><span><span class="dot"></span>Metas de ${eq ? eq.nombreMes : 'este mes'}</span>${eq ? `<span class="chip x5">${eq.ventas} de ${eq.meta}</span>` : ''}</div>
+    <p class="muted" style="margin:0 0 6px;font-size:.8rem">Ventas del mes contra la meta. Quedan ${X5Metas.diasHabiles()} días hábiles (lunes a sábado) hasta el cierre.</p>
+    ${filas}${editable ? '<button class="btn" id="b-metas" style="margin-top:12px">Guardar metas</button>' : ''}`;
+  if (editable) $('b-metas').onclick = guardarMetas;
+}
+async function guardarMetas(e) {
+  const b = e.target, mes = X5.hoyISO().slice(0, 7), metas = {};
+  document.querySelectorAll('[data-meta]').forEach(i => { metas[i.dataset.meta] = Math.max(0, parseInt(i.value, 10) || 0); });
+  b.disabled = true; b.textContent = 'Guardando…';
+  try {
+    const r = await apiPost({ action: 'metas_guardar', token, mes, metas });
+    if (r && r.error === 'sesion_vencida') return sesionVencida();
+    if (!r || !r.ok) throw new Error((r && r.error) || 'error');
+    db.metas = (db.metas || []).filter(m => !(m.mes === mes && metas[m.asesor] !== undefined)).concat(Object.keys(metas).filter(n => !(r.fuera_de_alcance || []).includes(n)).map(n => ({ mes, asesor: n, meta: metas[n] })));
+    store.set('x5_db', db); renderMetas(); X5.toast('Metas guardadas', 'ok');
+  } catch (x) { X5.toast(/sin_permiso/.test(x.message) ? 'No tenés permiso para cargar metas.' : 'No se pudo guardar. Revisá la conexión.', 'bad', 3500); b.disabled = false; b.textContent = 'Guardar metas'; }
+}
+
 function renderDashboard() {
   llenarMeses();
+  renderMetas();
   const per = $('dash-mes').value || 'todo';
   const enPer = (f) => per === 'todo' || soloFecha(f).startsWith(per);
   const ver = filtroPersona();

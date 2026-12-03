@@ -90,6 +90,8 @@
     const top = document.querySelector('.x5-top');
     if (top) { const lb = document.createElement('button'); lb.type = 'button'; lb.className = 'x5-lupa'; lb.setAttribute('data-buscar', ''); lb.setAttribute('aria-label', 'Buscar cliente, teléfono o contrato'); lb.innerHTML = svg('buscar'); if (!top.querySelector('.spacer')) { const sp = document.createElement('div'); sp.className = 'spacer'; top.appendChild(sp); } top.appendChild(lb); }
     document.body.classList.add('x5-con-nav');
+    // En el CRM, la pestaña abierta manda (el enlace con ?tab= ya se pudo haber limpiado de la dirección)
+    if (pagina === 'crm.html') { const t = document.querySelector('.tab.active'); if (t) tabCRM = t.id.replace('tab-', ''); }
     if (document.querySelector('.x5-cta')) document.body.classList.add('x5-con-cta');
     marcar();
 

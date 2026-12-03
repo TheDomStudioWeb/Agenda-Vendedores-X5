@@ -359,4 +359,15 @@ T('datos protegidos: clave del Radar y reglas del Armador solo con sesión; solo
   assert.deepStrictEqual(m.post({ action: 'armador_reglas', token: tok(V1) }).reglas, { p10min: 95000, vector: '90000 40000' });
 });
 
+T('metas del mes: gerente para todos, jefe solo su equipo, asesor no; cada uno ve las de su alcance', () => {
+  const m = nuevo(), tok = (u) => m.post({ action: 'login', nombre: u.nombre, clave: 'x' }).token, mes = '2026-10';
+  assert.strictEqual(m.post({ action: 'metas_guardar', token: tok(V1), mes, metas: { 'Vendedor Carlos': 9 } }).error, 'sin_permiso');
+  let r = m.post({ action: 'metas_guardar', token: tok(JEF), mes, metas: { 'Vendedor Carlos': 4, 'Vendedor Eli': 7 } });
+  assert(r.ok && r.guardadas === 1 && r.fuera_de_alcance[0] === 'Vendedor Eli', JSON.stringify(r));
+  assert(m.post({ action: 'metas_guardar', token: tok(GER), mes, metas: { 'Vendedor Eli': 6, 'Vendedor Carlos': 5 } }).ok);
+  const dv = m.post({ action: 'datos', token: tok(V1) }).metas; assert.deepStrictEqual(dv.map(x => [x.asesor, x.meta]), [['Vendedor Carlos', 5]]);
+  const dg = m.post({ action: 'datos', token: tok(GER) }).metas; assert.strictEqual(dg.length, 2);
+  assert.strictEqual(m.post({ action: 'metas_guardar', token: tok(GER), mes: 'dic', metas: {} }).error, 'datos_invalidos');
+});
+
 console.log(`\n${ok} bien, ${fail} con error`); process.exit(fail ? 1 : 0);

@@ -44,6 +44,7 @@
  * v2.19: carga masiva de leads desde Excel (gerencia y jefes; sin duplicados por teléfono; un solo aviso por asesor).
  * v2.20: legajo de la venta en Google Drive (carpeta «Legajos X5 Cuyo», un PDF por venta, aviso al jefe).
  * v2.21: la facturación de la venta es la cuota del plan; el aviso de venta sale al cargar el código del plan (sin exigir monto).
+ * v2.24: metas del mes por asesor (hoja «Metas»: la carga gerencia o el jefe para su equipo) y recuperación de clientes fríos (columna «recontactos» en Leads).
  * v2.23: datos protegidos: clave de los datos cifrados del Radar (clave_datos) y reglas del Armador del equipo (armador_reglas), en las propiedades del script.
  * v2.22: Entrenador de objeciones (hoja «Entrenamiento») y motivo de la objeción en leads y entrevistas.
  * v2.17: informe de asistencia por días elegidos (desde/hasta), además de semanal, quincenal y mensual.
@@ -96,7 +97,9 @@ const COLUMNAS = {
     // Recordatorios enviados a un lead «Esperando horario» (0, 1 o 2)
     'recordatorios',
     // Motivo de la objeción (Entrenador de objeciones)
-    'objecion']
+    'objecion',
+    // Mensajes de recuperación enviados (a los 30 y a los 60 días sin movimiento)
+    'recontactos']
 };
 
 // Campos que se guardan como texto (con apóstrofo) para que Sheets no los convierta
@@ -181,6 +184,7 @@ function doPost(e) {
 
     // Entrenador de objeciones: prácticas y evaluaciones en vivo
     if (String(body.action).indexOf('entreno_') === 0) return json_(despacharEntreno_(body, usuario));
+    if (body.action === 'metas_guardar') return json_(guardarMetas_(body, usuario));
 
     // Padrinos X5: club de referidos
     if (/^(padrinos|referidos)_/.test(String(body.action))) return json_(despacharPadrinos_(body, usuario));
@@ -585,6 +589,7 @@ function armarDatos_(usuario) {
     leads = leads.filter(l => puedeVer(l.asignado_a));
   }
   const out = { ok: true, agenda: agenda, leads: leads, personal: personal, flota: flota, usuario: usuario || undefined, servidor: new Date().toISOString() };
+  try { out.metas = leerMetas_(usuario ? visibilidad_(usuario, personal) : () => true); } catch (e) { out.metas = []; }
   // Sesión que se renueva mientras se usa: si le quedan pocos días, se entrega un token nuevo
   if (usuario && EXP_TOKEN_ && EXP_TOKEN_ - Date.now() < RENOVAR_TOKEN_DIAS * 86400000) {
     out.token_nuevo = firmarToken_(usuario.nombre, Date.now() + DIAS_TOKEN * 86400000);
@@ -2508,4 +2513,46 @@ function datosProtegidos_(body, usuario) {
   });
   props.setProperty('ARMADOR_REGLAS', JSON.stringify(limpio));
   return { ok: true };
+}
+
+
+/* ══ Metas del mes (v2.24) ═════════════════════════════════════════════
+   Hoja «Metas»: una fila por mes y asesor con la cantidad de ventas a lograr.
+   La carga el gerente comercial (para todos) o el jefe de ventas / referente (para quienes le reportan). */
+const HOJA_METAS = 'Metas';
+const COL_METAS = ['mes', 'asesor', 'meta', 'por', 'actualizado'];
+function leerMetas_(ve) {
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(HOJA_METAS);
+  if (!sh) return [];
+  const tz = Session.getScriptTimeZone(), hoy = new Date();
+  const meses = [Utilities.formatDate(hoy, tz, 'yyyy-MM-dd').slice(0, 7), Utilities.formatDate(new Date(hoy.getFullYear(), hoy.getMonth() - 1, 15), tz, 'yyyy-MM-dd').slice(0, 7)];
+  return leerP_(sh, COL_METAS)
+    .map(m => ({ mes: /^\d{4}-\d{2}/.test(txtP_(m.mes)) ? txtP_(m.mes).slice(0, 7) : String(m.mes).slice(0, 7), asesor: String(m.asesor), meta: Number(m.meta) || 0 }))
+    .filter(m => meses.indexOf(m.mes) > -1 && ve(m.asesor));
+}
+function guardarMetas_(body, u) {
+  const gerente = esGerente_(u), jefe = u.rol === 'Jefe de Ventas' || u.rol === 'Referente';
+  if (!gerente && !jefe) return { ok: false, error: 'sin_permiso' };
+  const mes = String(body.mes || '');
+  if (!/^\d{4}-\d{2}$/.test(mes)) return { ok: false, error: 'datos_invalidos' };
+  const personal = personalLimpio_().filter(p => !fueraDeVentas_(p.rol) && String(p.estado) === 'Activo');
+  const puede = (n) => personal.some(p => p.nombre === n && (gerente || p.reporta_a === u.nombre));
+  const metas = body.metas && typeof body.metas === 'object' ? body.metas : {};
+  const lk = LockService.getScriptLock(); lk.waitLock(20000);
+  try {
+    const sh = hojaContratos_(HOJA_METAS, COL_METAS), h = asegurarColumnas_(sh, COL_METAS);
+    const datos = sh.getDataRange().getValues(), ahora = new Date(), fuera = [];
+    let n = 0;
+    Object.keys(metas).slice(0, 200).forEach(asesor => {
+      if (!puede(asesor)) { fuera.push(asesor); return; }
+      const v = Math.max(0, Math.min(999, Math.round(Number(metas[asesor]) || 0)));
+      const ix = datos.findIndex((f, i) => i > 0 && txtP_(f[h.indexOf('mes')]).slice(0, 7) === mes && String(f[h.indexOf('asesor')]) === asesor);
+      const valores = h.map(c => ({ mes: "'" + mes, // con apóstrofo: Sheets no lo convierte en fecha
+        asesor: asesor, meta: v, por: u.nombre, actualizado: ahora })[c] ?? '');
+      if (ix > 0) sh.getRange(ix + 1, 1, 1, h.length).setValues([valores]);
+      else { sh.appendRow(valores); datos.push(valores); }
+      n++;
+    });
+    return { ok: true, guardadas: n, fuera_de_alcance: fuera };
+  } finally { lk.releaseLock(); }
 }

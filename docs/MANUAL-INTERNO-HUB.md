@@ -459,3 +459,11 @@ Además de Semanal, Quincenal y Mensual, el informe se puede sacar **de un día 
 - Lo que ya se publicó antes queda en el historial del repositorio: son datos viejos y se decidió dejarlos.
 - **Para responder por voz:** «¿Quién puede ver los precios de las agencias?» → Solo quien ingresó al Hub con su usuario. En internet los datos están cifrados.
 - **Sin señal:** el buscador también encuentra contratos usando la última lista guardada en el teléfono (se guarda cada vez que abrís Contratos o buscás con conexión) y avisa de qué fecha es.
+
+## Meta del mes y clientes fríos (03/12/2026, Code.gs v2.24)
+- **Meta del mes:** en CRM → Métricas, la tarjeta «Metas de <mes>» muestra a cada asesor con su meta, las ventas del mes y una barra de avance. El gerente comercial carga la meta de cualquiera; el jefe de ventas y el referente, la de quienes le reportan. Supervisor y director solo la ven. Se guarda en la hoja «Metas» (mes, asesor, meta).
+- **En el inicio del asesor:** «Tu meta de <mes>»: ventas logradas de la meta, cuántas faltan, los días hábiles que quedan hasta el cierre (de lunes a sábado) y cuántas entrevistas necesita según su conversión de los últimos 90 días (si tiene menos de 5 entrevistas con resultado, se usa la del equipo).
+- **En el inicio de gerencia y jefes:** «Meta del equipo: X de Y» en «Para revisar».
+- **Clientes fríos para recuperar:** en CRM → Leads aparece «N clientes fríos para recuperar»: leads en seguimiento o descartados que llevan 30 días sin movimiento. Cada uno trae un mensaje de WhatsApp según la objeción que puso (no tengo la plata, lo hablo con otra persona, necesito pensarlo, etc.). Se manda con un toque; a los 30 días va el mensaje según la objeción y, si sigue frío, a los 60 uno corto para retomar. Después de 2 intentos no vuelve a aparecer. Cada envío cuenta como movimiento (columna «recontactos» en Leads).
+- **Velocidad de respuesta:** ya existía: al tocar Llamar o WhatsApp se registra el tiempo de contacto, Métricas lo muestra por asesor y los leads vencidos avisan por Telegram al asesor y a su jefe.
+- **Para responder por voz:** «¿Cuánto me falta para la meta?» → En el inicio del Hub, la tarjeta «Tu meta del mes» te dice cuántas ventas faltan, cuántos días hábiles quedan y cuántas entrevistas necesitás.

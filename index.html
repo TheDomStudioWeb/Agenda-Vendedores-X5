@@ -35,6 +35,13 @@
   .sec { margin-top: 20px; }
   .sec > h2 { font-size: .82rem; font-weight: 700; color: var(--muted); margin: 0 2px 10px; display: flex; justify-content: space-between; align-items: baseline; }
   .sec > h2 a { color: var(--x5-text); text-decoration: none; font-weight: 700; }
+  .meta .m-n { display: flex; align-items: baseline; gap: 8px; }
+  .meta .m-n b { font-size: 2rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+  .meta .m-n span { color: var(--muted); font-size: .9rem; }
+  .meta .m-bar { height: 8px; border-radius: 99px; background: var(--surface-2); margin: 12px 0 10px; overflow: hidden; }
+  .meta .m-bar i { display: block; height: 100%; border-radius: 99px; background: var(--x5); }
+  .meta .m-bar i.ok { background: var(--ok); }
+  .meta p { margin: 0; font-size: .86rem; line-height: 1.45; color: var(--muted); } .meta p b { color: var(--text); }
   .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 14px; }
   .kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .kpi { display: block; padding: 12px; border-radius: 14px; background: var(--surface-2); color: var(--text); text-decoration: none; min-height: 72px; }
@@ -132,6 +139,7 @@
   <div class="cols">
     <div>
       <section class="sec" id="s-dia" hidden><h2><span id="dia-t">Tu día</span><a href="crm.html" id="dia-link">Abrir CRM</a></h2><div class="panel" id="dia"></div></section>
+      <section class="sec" id="s-meta" hidden><h2><span id="meta-t">Tu meta del mes</span><a href="crm.html?tab=dashboard">Ver métricas</a></h2><div class="panel meta" id="meta"></div></section>
       <section class="sec" id="s-ruta" hidden><h2>La ruta de tu día</h2><div class="ruta" id="ruta"></div></section>
       <section class="sec" id="s-ger" hidden><h2>Para revisar</h2><div class="panel lista" id="ger"></div></section>
     </div>
@@ -160,6 +168,7 @@
 <script src="x5-core.js"></script>
 <script src="dom-login.js"></script>
 <script src="x5-buscar.js"></script>
+<script src="x5-metas.js"></script>
 <script>
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwd9HUXBTCrmuZKglXS7cvPa56RHW3LcQQuXz-OgaMzYVQvcTnUZDA-QOukvf0bWqTu/exec';
 const $ = (id) => document.getElementById(id);
@@ -302,14 +311,30 @@ function pintarRuta(c) {
     <div class="acc">${p.acc.map(([t, h, main]) => `<a class="pill ${main ? 'main' : ''}" href="${h}">${t}</a>`).join('')}</div></div></div>`).join('');
 }
 
-function pintarGerencia(c) {
+/* Meta del mes del vendedor: cuánto lleva, cuánto falta y a qué ritmo ir hasta el cierre */
+function pintarMeta(p) {
+  $('s-meta').hidden = !p; if (!p) return;
+  $('meta-t').textContent = 'Tu meta de ' + p.nombreMes;
+  let txt;
+  if (!p.faltan) txt = `<b>Meta cumplida.</b> Cada venta que sumes hasta el cierre cuenta igual.`;
+  else if (!p.dias) txt = `Hoy cierra el mes: te ${p.faltan === 1 ? 'falta 1 venta' : `faltan ${p.faltan} ventas`}.`;
+  else {
+    txt = `Te ${p.faltan === 1 ? 'falta <b>1 venta</b>' : `faltan <b>${p.faltan} ventas</b>`} y quedan <b>${p.dias} día${p.dias === 1 ? '' : 's'} hábil${p.dias === 1 ? '' : 'es'}</b> (lunes a sábado).`;
+    if (p.tasa) txt += ` ${p.deEquipo ? 'Con la conversión del equipo' : 'Con tu conversión'} (${X5Metas.textoTasa(p.tasa)}) necesitás unas <b>${p.entrevistas} entrevistas</b>: ${X5Metas.textoRitmo(p.porDia)}.`;
+  }
+  $('meta').innerHTML = `<div class="m-n"><b>${p.ventas}</b><span>de ${p.meta} venta${p.meta === 1 ? '' : 's'}</span></div>
+    <div class="m-bar" role="img" aria-label="${p.pct}% de la meta"><i class="${p.faltan ? '' : 'ok'}" style="width:${Math.max(3, p.pct)}%"></i></div><p>${txt}</p>`;
+}
+
+function pintarGerencia(c, db) {
   $('s-ger').hidden = false;
   const fila = (t, n, href, rojo) => `<a href="${href}"><span>${t}</span><b class="${rojo && n ? 'rojo' : ''}">${n}</b></a>`;
   $('ger').innerHTML = fila('Leads vencidos del equipo', c.vencidos.length, 'crm.html?tab=leads&ver=vencidos', true)
     + fila('Entrevistas pasadas sin resultado', c.atrasadas.length, 'crm.html?tab=agenda&ver=todo', true)
     + fila('Ventas sin legajo en Drive', c.sinLegajo.length, 'crm.html?tab=agenda&ver=todo', true)
     + fila(`Ventas del mes`, c.ventasMes.length, 'crm.html?tab=dashboard')
-    + fila('Facturación del mes', X5.moneyShort(c.fact).replace('$', '$ '), 'crm.html?tab=dashboard');
+    + fila('Facturación del mes', X5.moneyShort(c.fact).replace('$', '$ '), 'crm.html?tab=dashboard')
+    + (() => { const eq = db ? X5Metas.progreso(db, [...new Set((db.metas || []).map(m => m.asesor))]) : null; return eq ? fila('Meta del equipo', `${eq.ventas} de ${eq.meta}`, 'crm.html?tab=dashboard#metas') : (['Supervisor', 'Director Comercial General'].includes(ses.user.rol) ? '' : fila('Meta del mes', 'Cargar', 'crm.html?tab=dashboard#metas')); })();
 }
 
 function pintarAcciones(rol) {
@@ -349,7 +374,8 @@ function pintar(db) {
   const rol = ses.user.rol, jefe = JEFES.includes(rol) && rol !== 'Referente', vende = VENDEN.includes(rol), solo = rol === 'Personal' || rol === 'RRHH';
   const c = db ? calcular(db) : null;
   $('btn-buscar').hidden = solo;
-  if (c && !solo) { pintarDia(c, jefe); if (vende) pintarRuta(c); if (JEFES.includes(rol)) pintarGerencia(c); }
+  if (c && !solo) { pintarDia(c, jefe); if (vende) pintarRuta(c); if (JEFES.includes(rol)) pintarGerencia(c, db); }
+  pintarMeta(vende && db ? X5Metas.progreso(db, [ses.user.nombre]) : null);
   pintarAcciones(solo ? 'Supervisor' : rol);
   $('herrs').innerHTML = herrDeRol(rol).map(h => `<a class="herr" href="${h.href}"><span class="ic">${svg(h.ic)}</span>${h.t}</a>`).join('');
   pintarNav(rol, { vencidos: c ? c.vencidos.length : 0 });
@@ -375,7 +401,7 @@ async function entrar() {
     if (r && Array.isArray(r.agenda)) {
       if (r.token_nuevo) { ses.token = r.token_nuevo; store.set('x5_session', ses); }
       // El CRM aplica sus cambios pendientes al abrir; acá solo se muestran los números del día
-      const db = { agenda: r.agenda, leads: r.leads || [], personal: r.personal || [], flota: r.flota || [] };
+      const db = { agenda: r.agenda, leads: r.leads || [], personal: r.personal || [], flota: r.flota || [], metas: r.metas || [] };
       const pend = store.get('x5_outbox', []);
       if (!pend.length) store.set('x5_db', db);
       pintar(db);
