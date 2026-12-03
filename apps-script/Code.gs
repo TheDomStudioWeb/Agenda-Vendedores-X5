@@ -44,6 +44,7 @@
  * v2.19: carga masiva de leads desde Excel (gerencia y jefes; sin duplicados por teléfono; un solo aviso por asesor).
  * v2.20: legajo de la venta en Google Drive (carpeta «Legajos X5 Cuyo», un PDF por venta, aviso al jefe).
  * v2.21: la facturación de la venta es la cuota del plan; el aviso de venta sale al cargar el código del plan (sin exigir monto).
+ * v2.27: mensaje del equipo «No vendemos por teléfono» (no_telefono).
  * v2.26: mensajes de WhatsApp del equipo editables por gerencia (propiedad PLANTILLAS) y resumen del día por Telegram a las 8 (lunes a sábado).
  * v2.25: saludo a los padrinos cada 60 días para pedir referidos (columnas «contactos» y «ultimo_contacto» en Padrinos).
  * v2.24: metas del mes por asesor (hoja «Metas»: la carga gerencia o el jefe para su equipo) y recuperación de clientes fríos (columna «recontactos» en Leads).
@@ -2593,7 +2594,7 @@ function padrinosContacto_(body, u) {
 
 /* ══ Mensajes de WhatsApp del equipo (v2.26) ═══════════════════════════
    Gerencia los edita desde el CRM (Métricas). Si no hay, el CRM usa los de base. */
-const CLAVES_PLANTILLAS = ['primer_contacto', 'confirmar_entrevista', 'seguimiento', 'cierre_mes'];
+const CLAVES_PLANTILLAS = ['primer_contacto', 'confirmar_entrevista', 'seguimiento', 'cierre_mes', 'no_telefono'];
 function guardarPlantillas_(body, u) {
   if (!esGerente_(u)) return { ok: false, error: 'sin_permiso' };
   const p = body.plantillas && typeof body.plantillas === 'object' ? body.plantillas : {}, limpio = {};

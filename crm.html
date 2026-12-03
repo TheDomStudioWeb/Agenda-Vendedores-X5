@@ -1117,6 +1117,7 @@ function renderLeads() {
         ${l.estado === 'entrevista_pactada' && !ent ? `<button class="btn btn-sm full" data-agendar="1">Agendar la entrevista</button>` : ''}
       </div>
       ${!ent && etapaRecuperar(l) ? recuperarHTML(l) : ''}
+      ${!ent && wa && !SOLO_LECTURA() && ['pendiente', 'esperando_horario', 'en_seguimiento'].includes(l.estado) ? `<div class="actions"><a class="btn btn-ghost btn-sm full" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${encodeURIComponent(plantilla('no_telefono', { cliente: l.cliente, interes: l.interes }))}">No vendemos por teléfono</a></div>` : ''}
       ${!ent && !etapaRecuperar(l) && l.estado === 'en_seguimiento' && wa && diasAlCierre() <= 7 ? `<div class="actions"><a class="btn btn-ghost btn-sm full" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${encodeURIComponent(plantilla('cierre_mes', { cliente: l.cliente, interes: l.interes }))}">Mensaje de cierre de mes</a></div>` : ''}
       ${ent ? '' : accionesItem('leads', l)}
     </article>`;
@@ -1130,9 +1131,10 @@ const PLANT_BASE = {
   primer_contacto: 'Hola {cliente}, te escribe {asesor} de X5. Te contacto por tu consulta sobre {interes}.',
   confirmar_entrevista: 'Hola {cliente}, soy {asesor}, de X5 Argentina. Te confirmo nuestra entrevista el {fecha} a las {hora} {lugar}. ¡Nos vemos!',
   seguimiento: 'Hola {cliente}, soy {asesor}, de X5 Argentina. Gracias por tu tiempo en la entrevista. ¿Pudiste pensar lo que charlamos? Cualquier duda, te la respondo por acá.',
-  cierre_mes: 'Hola {cliente}, soy {asesor}, de X5 Argentina. Te escribo porque el {cierre} cierra el mes ({dias}). Si querés avanzar con tu plan este mes, coordinamos cuando te quede cómodo.'
+  cierre_mes: 'Hola {cliente}, soy {asesor}, de X5 Argentina. Te escribo porque el {cierre} cierra el mes ({dias}). Si querés avanzar con tu plan este mes, coordinamos cuando te quede cómodo.',
+  no_telefono: 'Hola {cliente}. Para que tengas la información correcta: en X5 Argentina los planes se arman a medida de cada cliente, y eso lo hacemos solamente en una entrevista presencial, en la agencia o en tu domicilio. Por teléfono no damos propuestas porque no serían las tuyas.\nEn esa entrevista te hacemos una propuesta concreta, así que es importante que participe también cualquier persona que defina la inversión con vos.\nSi te interesa, decime qué día y horario les queda bien y lo agendamos. Si por ahora preferís no hacerla, no hay problema: quedo a disposición para cuando lo necesites.'
 };
-const PLANT_NOMBRES = { primer_contacto: 'Primer contacto (leads)', confirmar_entrevista: 'Confirmar la entrevista', seguimiento: 'Seguimiento después de la entrevista', cierre_mes: 'Cierre de mes (en seguimiento, última semana)' };
+const PLANT_NOMBRES = { primer_contacto: 'Primer contacto (leads)', confirmar_entrevista: 'Confirmar la entrevista', seguimiento: 'Seguimiento después de la entrevista', cierre_mes: 'Cierre de mes (en seguimiento, última semana)', no_telefono: 'No vendemos por teléfono (leads que piden precio por mensaje)' };
 const diasAlCierre = () => { const d = new Date(), fin = new Date(d.getFullYear(), d.getMonth() + 1, 0); return Math.round((new Date(fin.getFullYear(), fin.getMonth(), fin.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5); };
 function plantilla(k, v) {
   const t = (db.plantillas && db.plantillas[k]) || PLANT_BASE[k] || '';
