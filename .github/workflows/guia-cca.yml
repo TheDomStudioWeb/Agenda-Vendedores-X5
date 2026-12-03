@@ -11,7 +11,8 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
-concurrency: guia-cca
+# Una sola lectura por vez entre el Radar y la guía CCA: las dos guardan el stock cifrado y no se pueden mezclar
+concurrency: { group: radar-datos, cancel-in-progress: false }
 jobs:
   convertir:
     runs-on: ubuntu-latest

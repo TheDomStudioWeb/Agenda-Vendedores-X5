@@ -15,7 +15,8 @@ on:
   # Para recalcular todas las tapas: subir VERSION en radar/scraper/cubrir.py
 permissions:
   contents: write
-concurrency: radar-usados
+# Una sola lectura por vez entre el Radar y la guía CCA: las dos guardan el stock cifrado y no se pueden mezclar
+concurrency: { group: radar-datos, cancel-in-progress: false }
 jobs:
   actualizar:
     runs-on: ubuntu-latest
