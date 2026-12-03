@@ -311,3 +311,9 @@ body.x5-con-nav.x5-con-cta .x5-toast-host { bottom: calc(166px + var(--safe-bott
 .x5-mas-buscar { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; margin-bottom: 12px; padding: 0 14px; border-radius: 14px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--muted); font: 600 .9rem var(--font); cursor: pointer; text-align: left; }
 .x5-side-buscar { display: flex; align-items: center; gap: 12px; min-height: 42px; margin: 0 0 8px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--muted); font: 600 .86rem var(--font); cursor: pointer; text-align: left; }
 .x5-side-buscar kbd { margin-left: auto; font: 700 .72rem var(--font); padding: 1px 7px; border-radius: 6px; border: 1px solid var(--line-strong); }
+
+/* Revisión de diseño (03/12): encabezado de una línea y objetivos táctiles de 40 px como mínimo */
+.x5-top > div:not(.spacer) { min-width: 0; }
+.x5-top h1, .x5-top .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.x5-top .btn-sm { min-height: 40px; min-width: 40px; }
+.seg button { min-height: 40px; }

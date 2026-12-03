@@ -142,16 +142,16 @@
     <div class="per seg" role="tablist" aria-label="Período del informe">
       <button data-per="semana" class="on">Semanal</button><button data-per="quincena">Quincenal</button><button data-per="mes">Mensual</button>
     </div>
-    <div class="rango-t"><span>¿Necesitás otros días?</span><button id="r-abrir">Elegir días ▾</button></div>
+    <div class="rango-t"><span>¿Necesitás otros días?</span><button id="r-abrir" style="min-height:40px;padding:0 4px">Elegir días ▾</button></div>
     <div class="rango" id="rango" hidden>
       <label>Desde<input type="date" id="r-desde"></label>
       <label>Hasta<input type="date" id="r-hasta"></label>
       <button class="btn btn-sm" id="r-ver">Ver</button>
     </div>
     <div class="sem-h">
-      <button class="btn btn-ghost btn-sm" id="s-ant" aria-label="Período anterior">‹</button>
+      <button class="btn btn-ghost btn-sm" style="min-height:40px;min-width:44px" id="s-ant" aria-label="Período anterior">‹</button>
       <div class="t"><b id="s-t">Esta semana</b><span id="s-r"></span></div>
-      <button class="btn btn-ghost btn-sm" id="s-sig" aria-label="Período siguiente">›</button>
+      <button class="btn btn-ghost btn-sm" style="min-height:40px;min-width:44px" id="s-sig" aria-label="Período siguiente">›</button>
     </div>
     <div class="total"><div><b id="t-h">0:00</b><span id="t-hl">Horas de la semana</span></div><div><b id="t-d">0</b><span>Días trabajados</span></div></div>
     <div id="dias"></div>
