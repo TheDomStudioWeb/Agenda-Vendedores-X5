@@ -641,7 +641,7 @@ function sesionVencida() {
 
 function cerrarSesion() {
   if (outbox.length && !confirm(`Hay ${outbox.length} cambio(s) sin enviar. Si salís ahora se envían cuando vuelvas a ingresar. ¿Salir igual?`)) return;
-  store.del('x5_session'); store.del('x5_clave_datos'); store.del('x5_reglas_armador'); location.reload();
+  store.del('x5_session'); store.del('x5_clave_datos'); store.del('x5_reglas_armador'); store.del('x5_contratos'); location.reload();
 }
 
 function iniciarApp() {

@@ -237,7 +237,7 @@ async function prepararIngreso() {
     hecho: () => entrar()
   });
 }
-function salir() { store.del('x5_session'); store.del('x5_db'); store.del('x5_clave_datos'); store.del('x5_reglas_armador'); ses = null; location.replace('index.html'); }
+function salir() { store.del('x5_session'); store.del('x5_db'); store.del('x5_clave_datos'); store.del('x5_reglas_armador'); store.del('x5_contratos'); ses = null; location.replace('index.html'); }
 
 /* ══ Inicio ══ */
 const hoyISO = () => X5.hoyISO();

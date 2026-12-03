@@ -20,16 +20,20 @@
   const ses = () => { const s = lee('x5_session', null); return s && s.user && s.token ? s : null; };
   const puede = () => { const s = ses(); return !!s && SIN_BUSCAR.indexOf(s.user.rol) < 0; };
 
-  let contratos = null, pidiendo = null, el = null, fallo = false;
+  let contratos = null, pidiendo = null, el = null, fallo = false, guardadaEl = '';
+  // Última lista de contratos guardada en el teléfono (para buscar sin señal). La guardan este buscador y Contratos.
+  const CK = 'x5_contratos';
+  const copia = () => { const c = lee(CK, null); return c && Array.isArray(c.contratos) && c.usuario === ((ses() || {}).user || {}).nombre ? c : null; };
+  const hora = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }) + ' hs'; };
   function traerContratos() {
     const s = ses(); if (!s || s.user.rol === 'Personal' || s.user.rol === 'RRHH') return Promise.resolve([]);
     if (contratos) return Promise.resolve(contratos);
     fallo = false;
     if (pidiendo) return pidiendo;
     pidiendo = fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'contratos_datos', token: s.token }) })
-      .then(r => r.json()).then(r => { contratos = r && r.ok && Array.isArray(r.contratos) ? r.contratos : []; return contratos; })
+      .then(r => r.json()).then(r => { if (!(r && r.ok && Array.isArray(r.contratos))) throw new Error('sin_datos'); contratos = r.contratos; guardadaEl = ''; X5Buscar.guardarContratos(contratos); return contratos; })
       
-      .catch(() => { fallo = true; return null; }).finally(() => { pidiendo = null; });
+      .catch(() => { const c = copia(); if (c) { contratos = c.contratos; guardadaEl = hora(c.fecha); return contratos; } fallo = true; return null; }).finally(() => { pidiendo = null; });
     return pidiendo;
   }
 
@@ -94,7 +98,8 @@
     if (norm(q).length < 2 && dig(q).length < 3) { r.innerHTML = '<div class="x5b-n">Escribí el nombre del cliente, un teléfono o un número de contrato.</div>'; return; }
     const g = buscar(q).filter(x => x.r.length);
     const falta = contratos === null ? `<div class="x5b-n">${fallo || navigator.onLine === false ? 'Sin conexión: los contratos no se pueden buscar ahora.' : 'Buscando también en contratos…'}</div>` : '';
-    r.innerHTML = (g.length ? g.map(x => `<h3>${x.n}</h3>` + x.r.map(i => `<a href="${base + i.h}"><b>${esc(i.t)}</b><span>${esc(i.s)}</span></a>`).join('')).join('') : (contratos === null && !fallo ? '' : '<div class="x5b-n">No encontré nada con eso. Probá con otra parte del nombre o con el teléfono sin el 0 ni el 15.</div>')) + falta;
+    const nota = contratos && guardadaEl ? `<div class="x5b-n">Sin conexión: contratos según la lista guardada el ${esc(guardadaEl)}.</div>` : '';
+    r.innerHTML = nota + (g.length ? g.map(x => `<h3>${x.n}</h3>` + x.r.map(i => `<a href="${base + i.h}"><b>${esc(i.t)}</b><span>${esc(i.s)}</span></a>`).join('')).join('') : (contratos === null && !fallo ? '' : '<div class="x5b-n">No encontré nada con eso. Probá con otra parte del nombre o con el teléfono sin el 0 ni el 15.</div>')) + falta;
   }
 
   function abrir(texto) {
@@ -116,5 +121,11 @@
     }
   });
 
-  window.X5Buscar = { abrir, cerrar, buscar, puede };
+  /** Guarda la lista de contratos (solo número, cliente, responsable y estado) para buscar sin señal. */
+  function guardarContratos(lista) {
+    const s = ses(); if (!s || !Array.isArray(lista)) return;
+    try { localStorage.setItem(CK, JSON.stringify({ usuario: s.user.nombre, fecha: new Date().toISOString(), contratos: lista.map(c => ({ numero: c.numero, cliente: c.cliente || '', responsable: c.responsable || '', estado: c.estado || '' })) })); } catch (e) {}
+  }
+
+  window.X5Buscar = { abrir, cerrar, buscar, puede, guardarContratos };
 })();

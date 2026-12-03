@@ -458,3 +458,4 @@ Además de Semanal, Quincenal y Mensual, el informe se puede sacar **de un día 
 - Personal, RRHH y Control no reciben la clave ni las reglas.
 - Lo que ya se publicó antes queda en el historial del repositorio: son datos viejos y se decidió dejarlos.
 - **Para responder por voz:** «¿Quién puede ver los precios de las agencias?» → Solo quien ingresó al Hub con su usuario. En internet los datos están cifrados.
+- **Sin señal:** el buscador también encuentra contratos usando la última lista guardada en el teléfono (se guarda cada vez que abrís Contratos o buscás con conexión) y avisa de qué fecha es.

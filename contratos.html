@@ -270,7 +270,7 @@ async function cargar(manual) {
     const r = await post({ action: 'contratos_datos' });
     if (r.error === 'sesion_vencida') { store.del('x5_session'); X5.toast('La sesión venció. Ingresá de nuevo.', 'bad', 4000); return setTimeout(() => location.reload(), 1500); }
     if (!r.ok) throw 0;
-    D = r; D.precios = r.precios || []; sel.clear(); armarFiltros(); pintar(); if (manual) X5.toast('Actualizado', 'ok');
+    D = r; D.precios = r.precios || []; if (window.X5Buscar) X5Buscar.guardarContratos(D.contratos); sel.clear(); armarFiltros(); pintar(); if (manual) X5.toast('Actualizado', 'ok');
   } catch (e) { X5.toast('No se pudo cargar. Revisá la conexión.', 'bad', 3500); }
 }
 
@@ -519,6 +519,7 @@ $('b-rev').onclick = () => revisarSellado(false);
 prepararLogin();
 })();
 </script>
+<script src="x5-buscar.js"></script>
 <script src="x5-nav.js"></script>
 </body>
 </html>
