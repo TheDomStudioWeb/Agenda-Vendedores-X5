@@ -19,12 +19,16 @@ concurrency: radar-usados
 jobs:
   actualizar:
     runs-on: ubuntu-latest
+    # Clave para guardar el stock cifrado (el repositorio es público). Sin el secreto, queda como antes.
+    env: { X5_DATA_KEY: '${{ secrets.X5_DATA_KEY }}' }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
       - name: Navegador para sitios que bloquean lectores simples
         run: npm i --no-save --no-package-lock playwright@1.47.2 && npx playwright install --with-deps chromium
+      - name: Abrir los datos cifrados
+        run: node radar/scraper/cripto.mjs abrir
       - name: Leer agencias
         run: node radar/scraper/actualizar.mjs
       # Patentes → placa X5 y carteles amarillos → cartel rojo X5 (cada foto se analiza una sola vez)
@@ -57,6 +61,7 @@ jobs:
       - name: Guardar stock
         if: always()
         run: |
+          node radar/scraper/cripto.mjs cerrar
           git config user.name "radar-bot"
           git config user.email "radar-bot@users.noreply.github.com"
           git add radar/data

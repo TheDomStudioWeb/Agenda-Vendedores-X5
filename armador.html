@@ -171,6 +171,10 @@
       <div class="field"><label for="vector">Vector de anticipos (anticipo y sellado, uno por renglón)</label>
         <textarea id="vector" rows="7" style="font-family:ui-monospace,monospace;font-size:.8rem"></textarea>
         <span class="hint">Solo se ofrecen estos valores de anticipo. Los pagos 1 y 2 llevan el sellado sumado. Se puede pegar desde la lista de precios.</span></div>
+      <div class="reglas-eq">
+        <p class="hint" id="rg-estado">Estos valores se guardan en este teléfono.</p>
+        <div class="row"><button type="button" class="btn btn-ghost" id="rg-usar">Volver a las reglas del equipo</button><button type="button" class="btn" id="rg-guardar" hidden>Guardar para todo el equipo</button></div>
+      </div>
       <div class="aviso">Uso interno. El monto disponible ya descuenta los gastos de admisión; en pantalla y en los mensajes solo aparece el monto final.</div>
     </details>
   </section>
@@ -179,6 +183,7 @@
 </main>
 
 <script src="x5-core.js"></script>
+<script src="x5-datos.js"></script>
 <script>
 (function () {
   'use strict';
@@ -198,6 +203,26 @@
     const v = lsGet('armador.' + k) ?? DEF[k];
     $(k).value = MONEY_P.includes(k) ? (+v).toLocaleString('es-AR') : v;
   });
+  // Reglas del equipo: las define gerencia y llegan desde Apps Script (no quedan escritas en la página pública).
+  // Cada teléfono puede cambiarlas para sí (se guarda acá); «Volver a las reglas del equipo» borra esos cambios.
+  let EQUIPO = null;
+  const valorDe = (k) => lsGet('armador.' + k) ?? (EQUIPO && EQUIPO[k] != null ? EQUIPO[k] : DEF[k]);
+  const ponerValores = () => Object.keys(DEF).forEach(k => { const v = valorDe(k); $(k).value = MONEY_P.includes(k) ? (+v).toLocaleString('es-AR') : v; });
+  const leerValores = () => { const o = {}; Object.keys(DEF).forEach(k => { o[k] = MONEY_P.includes(k) ? num($(k)) : String($(k).value).trim(); }); return o; };
+  const propios = () => Object.keys(DEF).some(k => lsGet('armador.' + k) != null);
+  function pintarReglas() {
+    const s = (() => { try { return JSON.parse(localStorage.getItem('x5_session') || 'null'); } catch (e) { return null; } })();
+    $('rg-guardar').hidden = !(s && s.user && s.user.rol === 'Gerente Comercial');
+    $('rg-estado').textContent = propios() ? 'Estás usando valores propios de este teléfono.' : EQUIPO ? 'Estás usando las reglas del equipo.' : 'Estos valores se guardan en este teléfono.';
+  }
+  X5Datos.reglasArmador().then(R => { if (R) { EQUIPO = R; ponerValores(); calcular(); } pintarReglas(); });
+  $('rg-usar').onclick = () => { Object.keys(DEF).forEach(k => { try { localStorage.removeItem('armador.' + k); } catch (e) {} }); ponerValores(); calcular(); pintarReglas(); X5.toast('Reglas del equipo aplicadas', 'ok'); };
+  $('rg-guardar').onclick = async (e) => {
+    const b = e.target; b.disabled = true;
+    try { const v = leerValores(); await X5Datos.guardarReglasArmador(v); EQUIPO = v; Object.keys(DEF).forEach(k => { try { localStorage.removeItem('armador.' + k); } catch (x) {} }); pintarReglas(); X5.toast('Guardado: todo el equipo usa estos valores', 'ok', 3500); }
+    catch (x) { X5.toast(/sin_permiso/.test(x.message) ? 'Solo gerencia puede cambiar las reglas del equipo.' : 'No se pudo guardar. Revisá la conexión.', 'bad', 3500); }
+    finally { b.disabled = false; }
+  };
   // Vector de cuotas: cada renglón «adelanto sellado» (acepta $, puntos y texto en el medio, como la lista de precios)
   function leerVector(txt) {
     return String(txt).split(/\n/).map(l => (l.match(/\$?\s?\d[\d.]{3,}/g) || []).map(x => +x.replace(/\D/g, '')).filter(n => n >= 10000))
@@ -280,7 +305,7 @@
   // ── Datos de referencia: guía por categoría y stock del Radar ──
   let BASE = null, STOCK = null;
   fetch('radar/data/simulador-base.json', { cache: 'no-store' }).then(r => r.json()).then(d => { BASE = d; calcular(); }).catch(() => {});
-  fetch('radar/data/stock.json', { cache: 'no-store' }).then(r => r.json()).then(d => { STOCK = d; calcular(); }).catch(() => {});
+  X5Datos.json('radar/data/stock.json').then(d => { STOCK = d; calcular(); }).catch(() => {});
 
   // Precio X5 con la misma regla del Radar (lee sus parámetros si están guardados en este teléfono)
   function precioX5(a) {
@@ -615,9 +640,9 @@
   ponerModo(lsGet('armador.modo') === 'guia' ? 'guia' : 'form');
 
   // ── Eventos ──
-  ['usado', 'efectivo', 'cuota', ...MONEY_P].forEach(id => $(id).addEventListener('input', () => { fmt($(id)); if (MONEY_P.includes(id)) lsSet('armador.' + id, num($(id))); calcular(); }));
-  $('vector').addEventListener('input', () => { lsSet('armador.vector', $('vector').value); calcular(); });
-  ['admision', 'intUsado', 'int0km', 'intMoto'].forEach(id => $(id).addEventListener('input', () => { lsSet('armador.' + id, $(id).value); calcular(); }));
+  ['usado', 'efectivo', 'cuota', ...MONEY_P].forEach(id => $(id).addEventListener('input', () => { fmt($(id)); if (MONEY_P.includes(id)) { lsSet('armador.' + id, num($(id))); pintarReglas(); } calcular(); }));
+  $('vector').addEventListener('input', () => { lsSet('armador.vector', $('vector').value); pintarReglas(); calcular(); });
+  ['admision', 'intUsado', 'int0km', 'intMoto'].forEach(id => $(id).addEventListener('input', () => { lsSet('armador.' + id, $(id).value); pintarReglas(); calcular(); }));
   $('cliente').addEventListener('input', () => {});
   calcular();
 })();

@@ -449,3 +449,12 @@ Además de Semanal, Quincenal y Mensual, el informe se puede sacar **de un día 
 - **PC, Contratos:** el detalle del contrato se abre a la derecha y la lista queda a la vista (el contrato abierto se marca en rojo). Se cierra con la ✕ o con Esc.
 - **PC, Mini CRM:** en pantallas anchas, las tarjetas de agenda y leads van en dos columnas.
 - **Para responder por voz:** «¿Cómo busco a un cliente?» → Tocá la lupa arriba (o la barra «Buscar» del inicio) y escribí el nombre, el teléfono o el número de contrato.
+
+## Hub 3.0 · etapa 5: datos protegidos (02/12/2026)
+- **Por qué:** el repositorio del Hub es público (GitHub Pages). Hasta ahora cualquiera podía leer el stock y los precios de las agencias del Radar y las reglas del Armador.
+- **Radar:** el stock, las novedades, la lista para revisar y las tapas se guardan **comprimidos y cifrados** (radar/data/*.enc). La clave está en dos lugares que no son públicos: el secreto **X5_DATA_KEY** de GitHub (para que el lector de agencias pueda guardar) y la propiedad del script **X5_DATA_KEY** de Apps Script (para dársela solo a quien ingresó al Hub). El teléfono la guarda hasta cerrar sesión.
+- Mientras el secreto de GitHub no esté cargado, todo sigue como antes (sin cifrar). Cuando está, la próxima lectura de agencias cifra los datos y borra la versión legible.
+- **Armador:** las reglas del equipo (anticipos mínimo y máximo, capitales, admisión, integración, motos y vector de anticipos) vienen de Apps Script (propiedad **ARMADOR_REGLAS**). Solo el gerente comercial las cambia: Armador → Parámetros de los planes → «Guardar para todo el equipo». Cada teléfono puede probar valores propios y volver con «Volver a las reglas del equipo».
+- Personal, RRHH y Control no reciben la clave ni las reglas.
+- Lo que ya se publicó antes queda en el historial del repositorio; para borrarlo hay que reescribir ese historial (tarea aparte).
+- **Para responder por voz:** «¿Quién puede ver los precios de las agencias?» → Solo quien ingresó al Hub con su usuario. En internet los datos están cifrados.

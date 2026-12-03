@@ -44,6 +44,7 @@
  * v2.19: carga masiva de leads desde Excel (gerencia y jefes; sin duplicados por teléfono; un solo aviso por asesor).
  * v2.20: legajo de la venta en Google Drive (carpeta «Legajos X5 Cuyo», un PDF por venta, aviso al jefe).
  * v2.21: la facturación de la venta es la cuota del plan; el aviso de venta sale al cargar el código del plan (sin exigir monto).
+ * v2.23: datos protegidos: clave de los datos cifrados del Radar (clave_datos) y reglas del Armador del equipo (armador_reglas), en las propiedades del script.
  * v2.22: Entrenador de objeciones (hoja «Entrenamiento») y motivo de la objeción en leads y entrevistas.
  * v2.17: informe de asistencia por días elegidos (desde/hasta), además de semanal, quincenal y mensual.
  * v2.16: asistencia georreferenciada (ubicación en cada marca, sede de la agencia), informes semanal/quincenal/mensual y rol «RRHH» (solo ve y exporta).
@@ -154,6 +155,13 @@ function doPost(e) {
 
     const usuario = body.token ? validarToken_(body.token) : null;
     if (!usuario) return json_({ ok: false, error: 'sesion_vencida' });
+
+    // Datos protegidos (v2.23): la clave de los archivos cifrados del Radar y las reglas del Armador.
+    // El repositorio es público, así que esto no se publica: vive en las propiedades del script.
+    if (body.action === 'clave_datos' || body.action === 'armador_reglas' || body.action === 'armador_reglas_guardar') {
+      if (esPersonal_(usuario) || esRRHH_(usuario) || esControl_(usuario)) return json_({ ok: false, error: 'sin_permiso' });
+      return json_(datosProtegidos_(body, usuario));
+    }
 
     // Rol «Personal» (cobra por horas): solo marca su ingreso y su salida
     if (esPersonal_(usuario) && String(body.action).indexOf('asistencia_') !== 0) return json_({ ok: false, error: 'sin_permiso' });
@@ -2469,4 +2477,35 @@ function revisarReservas_() {
       enviarA_([r.negociador], `⏰ <b>Tu reserva vence en menos de 2 horas</b>\n\n🚗 ${esc_(r.auto)} · ${esc_(r.cliente)}\nVence: ${esc_(textoHora_(r.vence))}. Podés extenderla una vez desde el Radar.`, HUB_URL + 'radar/index.html', 'Abrir el Radar');
     }
   }
+}
+
+
+/* ══ Datos protegidos (v2.23) ══════════════════════════════════════════
+   Propiedades del script (Configuración del proyecto → Propiedades del script):
+   - X5_DATA_KEY: clave de los datos cifrados del Radar (la misma que el secreto X5_DATA_KEY de GitHub).
+   - ARMADOR_REGLAS: reglas del Armador del equipo (JSON). Gerencia las cambia desde el Armador.        */
+function datosProtegidos_(body, usuario) {
+  const props = PropertiesService.getScriptProperties();
+  if (body.action === 'clave_datos') {
+    const k = String(props.getProperty('X5_DATA_KEY') || '').trim();
+    return k ? { ok: true, clave: k } : { ok: false, error: 'sin_clave' };
+  }
+  if (body.action === 'armador_reglas') {
+    let r = null;
+    try { r = JSON.parse(props.getProperty('ARMADOR_REGLAS') || 'null'); } catch (e) { r = null; }
+    return { ok: true, reglas: r && typeof r === 'object' ? r : null };
+  }
+  // armador_reglas_guardar: solo el gerente comercial
+  if (String(usuario.rol) !== 'Gerente Comercial') return { ok: false, error: 'sin_permiso' };
+  const r = body.reglas;
+  if (!r || typeof r !== 'object' || Array.isArray(r)) return { ok: false, error: 'datos_invalidos' };
+  const limpio = {};
+  Object.keys(r).slice(0, 40).forEach(k => {
+    if (!/^[a-zA-Z0-9_]{1,30}$/.test(k)) return;
+    const v = r[k];
+    if (typeof v === 'number' && isFinite(v)) limpio[k] = v;
+    else if (typeof v === 'string') limpio[k] = v.slice(0, 2000);
+  });
+  props.setProperty('ARMADOR_REGLAS', JSON.stringify(limpio));
+  return { ok: true };
 }

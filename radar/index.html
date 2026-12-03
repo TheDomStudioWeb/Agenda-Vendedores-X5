@@ -312,6 +312,7 @@ try { var s0 = JSON.parse(localStorage.getItem('x5_session') || 'null'); if (!(s
 <dialog id="editor"></dialog>
 <dialog id="provs"></dialog>
 
+<script src="../x5-datos.js"></script>
 <script>if (/[?&]demo=1/.test(location.search) && !window.RADAR_DEMO) document.write('<script src="demo.js"><\/script>');</script>
 <script>
 (function () {
@@ -527,7 +528,7 @@ try { var s0 = JSON.parse(localStorage.getItem('x5_session') || 'null'); if (!(s
   async function renderNovedades() {
     $('#cuenta').textContent = 'Últimos 90 días';
     if (!NOV) {
-      try { NOV = await (await fetch('data/novedades.json', { cache: 'no-store' })).json(); } catch (e) { NOV = { eventos: [] }; }
+      try { NOV = await X5Datos.json('data/novedades.json'); } catch (e) { NOV = { eventos: [] }; }
     }
     const ev = NOV.eventos;
     if (!ev.length) { $('#v-novedades').innerHTML = '<div class="vacio">Todavía no hay novedades. A partir de la próxima lectura vas a ver acá los autos nuevos, los que se vendieron y los cambios de precio.</div>'; return; }
@@ -940,7 +941,7 @@ try { var s0 = JSON.parse(localStorage.getItem('x5_session') || 'null'); if (!(s
   ['pct', 'usd'].forEach(id => $('#' + id).addEventListener('input', () => { if (vista === 'compra' && ultimo) mostrarResultados(ultimo); }));
 
   render();
-  fetch('data/stock.json', { cache: 'no-store' }).then(r => r.json()).then(d => {
+  X5Datos.json('data/stock.json').then(d => {
     DATA = d;
     d.agencias.forEach(a => AG[a.id] = a);
     (d.cubrir ? Object.entries(d.cubrir) : []).forEach(([u, c]) => AUTOC[u] = c); // cajas automáticas, si el lector las detecta

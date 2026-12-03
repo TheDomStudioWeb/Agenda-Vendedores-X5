@@ -60,7 +60,7 @@ Antes de dar el monto, el Armador busca el **usado más económico del Radar** (
 - **¿A qué llega?:** tabla por categoría (auto chico, familiar, utilitario, SUV, camioneta) y antigüedad (2010-15, 2015-20, 2020-25, 0 km) con valores de la guía CCA. Usados a guía + 20% contra el monto de usados; 0 km a valor de guía contra el monto de 0 km. En verde lo que entra.
 - **Opciones en stock:** hasta 6 modelos distintos del Radar de Usados dentro del rango, con el precio X5 de la regla «El mayor».
 - **Mensaje para el cliente** por WhatsApp (sin prometer crédito) y **«Copiar cómo se armó»**: una consulta interna del negocio, por si alguien pregunta cómo se llegó al monto (no es un pase al negociador).
-- Los parámetros de los planes se cambian en «Parámetros de los planes» y quedan guardados en el teléfono.
+- Las reglas del equipo las define gerencia y llegan desde Apps Script (no quedan escritas en la página pública). El gerente comercial las cambia en «Parámetros de los planes» → «Guardar para todo el equipo». Cada teléfono puede probar valores propios; «Volver a las reglas del equipo» borra esos cambios.
 
 ## Mensaje de calificación (anti-ghosting)
 El botón principal es **«Mensaje de calificación»**: le dice al cliente que califica para un plan X5, **sin montos ni detalle del plan**, y le pide elegir cómo lo contactamos (llamada hoy por la tarde, mañana por la mañana, visita en su casa o trabajo, o pasar por la oficina). Va con voseo, para generar confianza. El detalle se da en la llamada o en la visita, para que el cliente no use la propuesta para salir a comparar. Si se cargó el teléfono, abre directamente el chat de ese cliente.

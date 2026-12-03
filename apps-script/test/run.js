@@ -347,4 +347,16 @@ T('entrenador: practicar a nombre propio, en vivo lo carga el jefe sobre su equi
   assert(dj.personal.some(p => p.nombre === 'Vendedora Dana') && !dj.personal.some(p => p.nombre === 'Vendedor Eli'));
 });
 
+T('datos protegidos: clave del Radar y reglas del Armador solo con sesión; solo el gerente guarda reglas', () => {
+  const m = nuevo(), tok = (u) => m.post({ action: 'login', nombre: u.nombre, clave: 'x' }).token;
+  assert.strictEqual(m.post({ action: 'clave_datos' }).error, 'sesion_vencida');
+  assert.strictEqual(m.post({ action: 'clave_datos', token: tok(V1) }).error, 'sin_clave');
+  m.props.X5_DATA_KEY = 'QUJD';
+  assert.strictEqual(m.post({ action: 'clave_datos', token: tok(V1) }).clave, 'QUJD');
+  assert.strictEqual(m.post({ action: 'armador_reglas', token: tok(V1) }).reglas, null);
+  assert.strictEqual(m.post({ action: 'armador_reglas_guardar', token: tok(JEF), reglas: { p10min: 1 } }).error, 'sin_permiso');
+  assert(m.post({ action: 'armador_reglas_guardar', token: tok(GER), reglas: { p10min: 95000, vector: '90000 40000', 'mal clave': 1, obj: { a: 1 } } }).ok);
+  assert.deepStrictEqual(m.post({ action: 'armador_reglas', token: tok(V1) }).reglas, { p10min: 95000, vector: '90000 40000' });
+});
+
 console.log(`\n${ok} bien, ${fail} con error`); process.exit(fail ? 1 : 0);
