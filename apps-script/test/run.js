@@ -382,4 +382,26 @@ T('saludo a padrinos: aparece a los 60 días del alta o del último saludo; solo
   m.reloj('2026-12-01T12:00:00-03:00'); assert.strictEqual(m.post({ action: 'datos', token: tok(V1) }).padrinos_saludar, 1);
 });
 
+T('resumen del día: una vez, desde las 8, lunes a sábado; asesor con lo suyo y jefe con su equipo', () => {
+  const pers = [['Gerente Uno', 'Gerente Comercial', 'Activo', '', 'x', '900'], ['Jefe Ana', 'Jefe de Ventas', 'Activo', 'Gerente Uno', 'x', '901'], ['Vendedor Carlos', 'Asesor', 'Activo', 'Jefe Ana', 'x', '902'], ['Vendedora Dana', 'Asesor', 'Activo', 'Jefe Ana', 'x', '']];
+  const m = crear(pers), tok = (n) => m.post({ action: 'login', nombre: n, clave: 'x' }).token;
+  m.reloj('2026-10-27T07:00:00-03:00'); // martes 7 hs
+  m.post({ action: 'add', tabla: 'Hoja 1', token: tok('Vendedor Carlos'), data: { id: 'e1', cliente: 'Cliente Hoy', asesor: 'Vendedor Carlos', fecha: '2026-10-27', hora: '10:30', estado: 'pendiente', lugar: 'Agencia' } });
+  m.post({ action: 'metas_guardar', token: tok('Gerente Uno'), mes: '2026-10', metas: { 'Vendedor Carlos': 4 } });
+  const antes = m.enviados.length; m.api.enviarResumenDiario_(); assert.strictEqual(m.enviados.length, antes, 'antes de las 8 no sale');
+  m.reloj('2026-10-27T08:05:00-03:00'); m.api.enviarResumenDiario_();
+  const nuevos = m.enviados.slice(antes).filter(x => x.text && x.text.indexOf('Buen día') > -1);
+  const carlos = nuevos.find(x => x.chat_id === '902'), ana = nuevos.find(x => x.chat_id === '901');
+  assert(carlos && carlos.text.indexOf('Cliente Hoy') > -1 && carlos.text.indexOf('0 de 4') > -1, JSON.stringify(nuevos));
+  assert(ana && ana.text.indexOf('Tu equipo') > -1 && ana.text.indexOf('1 entrevista hoy') > -1, ana && ana.text);
+  const n = m.enviados.length; m.api.enviarResumenDiario_(); assert.strictEqual(m.enviados.length, n, 'una sola vez por día');
+  m.reloj('2026-11-01T09:00:00-03:00'); m.api.enviarResumenDiario_(); assert.strictEqual(m.enviados.length, n, 'domingo no sale');
+});
+T('mensajes del equipo: solo el gerente los guarda y llegan a todos en los datos', () => {
+  const m = nuevo(), tok = (u) => m.post({ action: 'login', nombre: u.nombre, clave: 'x' }).token;
+  assert.strictEqual(m.post({ action: 'plantillas_guardar', token: tok(JEF), plantillas: { primer_contacto: 'x' } }).error, 'sin_permiso');
+  assert(m.post({ action: 'plantillas_guardar', token: tok(GER), plantillas: { primer_contacto: 'Hola {cliente}', otra: 'no' } }).ok);
+  assert.deepStrictEqual(m.post({ action: 'datos', token: tok(V1) }).plantillas, { primer_contacto: 'Hola {cliente}' });
+});
+
 console.log(`\n${ok} bien, ${fail} con error`); process.exit(fail ? 1 : 0);

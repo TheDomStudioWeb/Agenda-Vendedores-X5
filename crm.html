@@ -425,6 +425,7 @@
       </div>
     </div>
     <div class="card" id="metas" style="margin-bottom:14px"></div>
+    <div class="card" id="plantillas-card" style="margin-bottom:14px" hidden></div>
     <div class="kpis">
       <div class="kpi hero"><span>Facturación del período</span><b class="num" id="k-fact">$0</b></div>
       <div class="kpi"><span>Cierres</span><b class="num" id="k-ventas">0</b></div>
@@ -593,7 +594,7 @@ async function sincronizar(manual = false) {
     if (r && r.error === 'sin_permiso' && user && (user.rol === 'Personal' || user.rol === 'RRHH')) { location.href = 'asistencia.html'; return false; } // solo usan Ingreso y egreso
     if (!r || !Array.isArray(r.agenda)) throw new Error('respuesta');
     if (r.token_nuevo && token) { token = r.token_nuevo; store.set('x5_session', { user, token }); } // la sesión se renueva sola
-    db = aplicarPendientes({ agenda: r.agenda || [], leads: r.leads || [], personal: r.personal || [], flota: r.flota || [], metas: r.metas || [], padrinos_saludar: r.padrinos_saludar || 0 });
+    db = aplicarPendientes({ agenda: r.agenda || [], leads: r.leads || [], personal: r.personal || [], flota: r.flota || [], metas: r.metas || [], padrinos_saludar: r.padrinos_saludar || 0, plantillas: r.plantillas || null });
     store.set('x5_db', db);
     if (user) render();
     if (manual) X5.toast('Datos actualizados', 'ok');
@@ -990,6 +991,7 @@ function renderAgenda() {
       </div>
       <textarea data-campo="notas" rows="2" placeholder="Observaciones de la entrevista…" style="margin-top:8px">${esc(it.notas)}</textarea>
       <div class="note-state"></div>
+      ${mensajeAgendaHTML(it)}
       ${accionesItem('agenda', it)}
     </article>`;
   }).join('') : `<div class="empty">${filtrosActivos('agenda').length ? 'No hay entrevistas con estos filtros.' : filtro.agenda === 'hoy' ? 'Nada agendado para hoy.' : 'No hay entrevistas en esta vista.'}</div>`;
@@ -1094,7 +1096,7 @@ function renderLeads() {
     const ent = entrevistaDeLead(l);
     const venc = l.estado === 'pendiente' && vencido(l.fecha_asignacion, l.hora_limite);
     const wa = telAR(l.telefono);
-    const msgCliente = `Hola ${String(l.cliente).split(' ')[0]}, te escribe ${String(user.nombre).split(' ')[0]} de X5. Te contacto por tu consulta sobre ${l.interes}.`;
+    const msgCliente = plantilla('primer_contacto', { cliente: l.cliente, interes: l.interes });
     return `
     <article class="item ${esc(l.estado || 'pendiente')} ${venc ? 'vencido' : ''} ${ent ? 'con-entrevista' : ''}" data-tabla="leads" data-id="${esc(l.id)}">
       <div class="item-head">
@@ -1115,9 +1117,60 @@ function renderLeads() {
         ${l.estado === 'entrevista_pactada' && !ent ? `<button class="btn btn-sm full" data-agendar="1">Agendar la entrevista</button>` : ''}
       </div>
       ${!ent && etapaRecuperar(l) ? recuperarHTML(l) : ''}
+      ${!ent && !etapaRecuperar(l) && l.estado === 'en_seguimiento' && wa && diasAlCierre() <= 7 ? `<div class="actions"><a class="btn btn-ghost btn-sm full" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${encodeURIComponent(plantilla('cierre_mes', { cliente: l.cliente, interes: l.interes }))}">Mensaje de cierre de mes</a></div>` : ''}
       ${ent ? '' : accionesItem('leads', l)}
     </article>`;
   }).join('') : `<div class="empty">${filtrosActivos('leads').length ? 'No hay leads con estos filtros.' : filtro.leads === 'hoy' ? 'Sin leads para hoy. ¡Bien ahí!' : 'No hay leads en esta vista.'}</div>`;
+}
+
+/* ── Mensajes de WhatsApp del equipo ─────────────────────────
+   Los de base están acá; gerencia los puede cambiar desde Métricas (llegan en db.plantillas).
+   Variables: {cliente} {asesor} {interes} {fecha} {hora} {lugar} {cierre} {dias} */
+const PLANT_BASE = {
+  primer_contacto: 'Hola {cliente}, te escribe {asesor} de X5. Te contacto por tu consulta sobre {interes}.',
+  confirmar_entrevista: 'Hola {cliente}, soy {asesor}, de X5 Argentina. Te confirmo nuestra entrevista el {fecha} a las {hora} {lugar}. ¡Nos vemos!',
+  seguimiento: 'Hola {cliente}, soy {asesor}, de X5 Argentina. Gracias por tu tiempo en la entrevista. ¿Pudiste pensar lo que charlamos? Cualquier duda, te la respondo por acá.',
+  cierre_mes: 'Hola {cliente}, soy {asesor}, de X5 Argentina. Te escribo porque el {cierre} cierra el mes ({dias}). Si querés avanzar con tu plan este mes, coordinamos cuando te quede cómodo.'
+};
+const PLANT_NOMBRES = { primer_contacto: 'Primer contacto (leads)', confirmar_entrevista: 'Confirmar la entrevista', seguimiento: 'Seguimiento después de la entrevista', cierre_mes: 'Cierre de mes (en seguimiento, última semana)' };
+const diasAlCierre = () => { const d = new Date(), fin = new Date(d.getFullYear(), d.getMonth() + 1, 0); return Math.round((new Date(fin.getFullYear(), fin.getMonth(), fin.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5); };
+function plantilla(k, v) {
+  const t = (db.plantillas && db.plantillas[k]) || PLANT_BASE[k] || '';
+  const val = Object.assign({ asesor: String(user.nombre).split(' ')[0] }, v || {});
+  if (val.cliente) val.cliente = String(val.cliente).trim().split(' ')[0];
+  const out = t.replace(/\{(cliente|asesor|interes|fecha|hora|lugar)\}/g, (m, x) => val[x] != null && val[x] !== '' ? String(val[x]) : '');
+  return window.X5Obj ? X5Obj.texto(out) : out;
+}
+function telDeEntrevista(it) { const l = it.lead_id && db.leads.find(x => String(x.id) === String(it.lead_id)); return l ? telAR(l.telefono) : ''; }
+function mensajeAgendaHTML(it) {
+  const wa = telDeEntrevista(it); if (!wa || SOLO_LECTURA()) return '';
+  let k = '';
+  if ((it.estado || 'pendiente') === 'pendiente' && soloFecha(it.fecha) >= X5.hoyISO()) k = 'confirmar_entrevista';
+  else if (it.resultado === 'seguimiento') k = diasAlCierre() <= 7 ? 'cierre_mes' : 'seguimiento';
+  if (!k) return '';
+  const lugar = it.lugar === 'Domicilio' ? 'en tu domicilio' : it.lugar === 'Virtual' ? 'por videollamada' : 'en la agencia de X5';
+  const txt = plantilla(k, { cliente: it.cliente, interes: it.vehiculo, fecha: X5.fechaCorta(it.fecha), hora: String(it.hora || '').slice(0, 5), lugar });
+  const btn = { confirmar_entrevista: 'Confirmar por WhatsApp', seguimiento: 'Mensaje de seguimiento', cierre_mes: 'Mensaje de cierre de mes' }[k];
+  return `<div class="actions"><a class="btn btn-wsp btn-sm full" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${encodeURIComponent(txt)}">${btn}</a></div>`;
+}
+/* Editor de los mensajes (solo gerencia, en Métricas) */
+function renderPlantillas() {
+  const el = $('plantillas-card'); if (!el) return;
+  if (!user || user.rol !== 'Gerente Comercial') { el.hidden = true; return; }
+  el.hidden = false;
+  if (el.dataset.hecho) return; el.dataset.hecho = '1';
+  el.innerHTML = `<details><summary class="card-title" style="cursor:pointer"><span><span class="dot"></span>Mensajes de WhatsApp del equipo</span></summary>
+    <p class="muted" style="font-size:.8rem;margin:6px 0 10px">Los usan todos los asesores. Podés escribir {cliente}, {asesor}, {interes}, {fecha}, {hora}, {lugar}, {cierre} (fecha de cierre de mes) y {dias} (días que faltan).</p>
+    ${Object.keys(PLANT_BASE).map(k => `<div class="field"><label for="pl-${k}">${PLANT_NOMBRES[k]}</label><textarea id="pl-${k}" rows="3" data-pl="${k}">${esc((db.plantillas && db.plantillas[k]) || PLANT_BASE[k])}</textarea></div>`).join('')}
+    <div class="row" style="margin-top:8px"><button type="button" class="btn btn-ghost" id="pl-base">Volver a los de base</button><button type="button" class="btn" id="pl-guardar">Guardar mensajes</button></div></details>`;
+  $('pl-base').onclick = () => document.querySelectorAll('[data-pl]').forEach(t => { t.value = PLANT_BASE[t.dataset.pl]; });
+  $('pl-guardar').onclick = async (e) => {
+    const b = e.target, plantillas = {}; document.querySelectorAll('[data-pl]').forEach(t => { plantillas[t.dataset.pl] = t.value.trim(); });
+    b.disabled = true;
+    try { const r = await apiPost({ action: 'plantillas_guardar', token, plantillas }); if (r && r.error === 'sesion_vencida') return sesionVencida(); if (!r || !r.ok) throw new Error((r && r.error) || 'error'); db.plantillas = r.plantillas; store.set('x5_db', db); X5.toast('Mensajes guardados para todo el equipo', 'ok', 3000); }
+    catch (x) { X5.toast('No se pudieron guardar. Revisá la conexión.', 'bad', 3500); }
+    finally { b.disabled = false; }
+  };
 }
 
 /* ── Recuperar clientes fríos ──────────────────────────────────
@@ -2076,6 +2129,7 @@ async function guardarMetas(e) {
 function renderDashboard() {
   llenarMeses();
   renderMetas();
+  renderPlantillas();
   const per = $('dash-mes').value || 'todo';
   const enPer = (f) => per === 'todo' || soloFecha(f).startsWith(per);
   const ver = filtroPersona();

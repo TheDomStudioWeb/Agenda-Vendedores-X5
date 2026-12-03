@@ -31,6 +31,8 @@ La app se actualiza sola: no hace falta reinstalarla cuando hay novedades.
 - **Tu meta del mes:** si tu jefe la cargó, en el inicio ves cuántas ventas llevás, cuántas faltan, los días hábiles que quedan hasta el cierre y cuántas entrevistas necesitás para llegar.
 - **Clientes fríos:** en Leads, «clientes fríos para recuperar» junta los que llevan 30 días sin movimiento. Cada uno trae un mensaje de WhatsApp listo según la objeción que puso: revisalo y mandalo con un toque.
 - **Padrinos para saludar:** cada 60 días el Hub te avisa qué padrinos tuyos toca saludar (en la ruta del día y en Padrinos), con el mensaje listo: saludo, recordatorio de anticipo, consulta general o, si coincide, un saludo de cumpleaños o de fiestas. Siempre es para pedir referidos; las consultas del plan las atiende la ejecutiva de cuentas.
+- **Resumen de la mañana:** si tenés Telegram vinculado (CRM → 🔔), de lunes a sábado a las 8 te llega tu día: entrevistas, leads, padrinos para saludar y tu meta.
+- **Mensajes listos:** el WhatsApp del lead, «Confirmar por WhatsApp» en la entrevista, «Mensaje de seguimiento» y, en la última semana, «Mensaje de cierre de mes» ya traen el texto del equipo. Revisalo antes de mandarlo.
 - **Buscar:** la lupa de arriba (o «Buscar» en el inicio) encuentra un cliente por nombre, teléfono o número de contrato, aunque no tengas señal (los contratos sí necesitan conexión).
 - **Cerrar sesión:** en el inicio, el círculo con tus iniciales; en cualquier herramienta, «Más» en la barra de abajo.
 

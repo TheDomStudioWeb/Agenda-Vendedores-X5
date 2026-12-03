@@ -44,6 +44,7 @@
  * v2.19: carga masiva de leads desde Excel (gerencia y jefes; sin duplicados por teléfono; un solo aviso por asesor).
  * v2.20: legajo de la venta en Google Drive (carpeta «Legajos X5 Cuyo», un PDF por venta, aviso al jefe).
  * v2.21: la facturación de la venta es la cuota del plan; el aviso de venta sale al cargar el código del plan (sin exigir monto).
+ * v2.26: mensajes de WhatsApp del equipo editables por gerencia (propiedad PLANTILLAS) y resumen del día por Telegram a las 8 (lunes a sábado).
  * v2.25: saludo a los padrinos cada 60 días para pedir referidos (columnas «contactos» y «ultimo_contacto» en Padrinos).
  * v2.24: metas del mes por asesor (hoja «Metas»: la carga gerencia o el jefe para su equipo) y recuperación de clientes fríos (columna «recontactos» en Leads).
  * v2.23: datos protegidos: clave de los datos cifrados del Radar (clave_datos) y reglas del Armador del equipo (armador_reglas), en las propiedades del script.
@@ -186,6 +187,7 @@ function doPost(e) {
     // Entrenador de objeciones: prácticas y evaluaciones en vivo
     if (String(body.action).indexOf('entreno_') === 0) return json_(despacharEntreno_(body, usuario));
     if (body.action === 'metas_guardar') return json_(guardarMetas_(body, usuario));
+    if (body.action === 'plantillas_guardar') return json_(guardarPlantillas_(body, usuario));
 
     // Padrinos X5: club de referidos
     if (/^(padrinos|referidos)_/.test(String(body.action))) return json_(despacharPadrinos_(body, usuario));
@@ -590,6 +592,7 @@ function armarDatos_(usuario) {
     leads = leads.filter(l => puedeVer(l.asignado_a));
   }
   const out = { ok: true, agenda: agenda, leads: leads, personal: personal, flota: flota, usuario: usuario || undefined, servidor: new Date().toISOString() };
+  try { out.plantillas = JSON.parse(PropertiesService.getScriptProperties().getProperty('PLANTILLAS') || 'null'); } catch (e) { out.plantillas = null; }
   try { out.padrinos_saludar = padrinosParaSaludar_(usuario).length; } catch (e) { out.padrinos_saludar = 0; }
   try { out.metas = leerMetas_(usuario ? visibilidad_(usuario, personal) : () => true); } catch (e) { out.metas = []; }
   // Sesión que se renueva mientras se usa: si le quedan pocos días, se entrega un token nuevo
@@ -793,6 +796,7 @@ function revisarTelegram() {
   if (!lock.tryLock(5000)) return;
   try {
     procesarMensajesBot_();
+    try { enviarResumenDiario_(); } catch (e) { console.warn('resumenDiario: ' + e); }
     const props = PropertiesService.getScriptProperties();
     const ultima = Number(props.getProperty('ULTIMA_REVISION') || 0);
     if (Date.now() - ultima >= MINUTOS_REVISION_VENCIDOS * 60000) {
@@ -2584,4 +2588,65 @@ function padrinosContacto_(body, u) {
   escribirP_(sh, COL_PADRINOS, p._fila, p);
   logP_(u, 'saludo_padrino', p.codigo + ' · ' + String(body.tipo || '').slice(0, 20));
   return { ok: true, padrino: publicoP_(p) };
+}
+
+
+/* ══ Mensajes de WhatsApp del equipo (v2.26) ═══════════════════════════
+   Gerencia los edita desde el CRM (Métricas). Si no hay, el CRM usa los de base. */
+const CLAVES_PLANTILLAS = ['primer_contacto', 'confirmar_entrevista', 'seguimiento', 'cierre_mes'];
+function guardarPlantillas_(body, u) {
+  if (!esGerente_(u)) return { ok: false, error: 'sin_permiso' };
+  const p = body.plantillas && typeof body.plantillas === 'object' ? body.plantillas : {}, limpio = {};
+  CLAVES_PLANTILLAS.forEach(k => { const v = String(p[k] == null ? '' : p[k]).trim(); if (v) limpio[k] = v.slice(0, 1000); });
+  PropertiesService.getScriptProperties().setProperty('PLANTILLAS', JSON.stringify(limpio));
+  return { ok: true, plantillas: limpio };
+}
+
+/* ══ Resumen del día por Telegram (v2.26) ══════════════════════════════
+   Una vez por día, a partir de las 8 (lunes a sábado), a cada persona con Telegram vinculado:
+   sus entrevistas de hoy, leads vencidos y a contactar, padrinos para saludar y su meta del mes.
+   Gerencia, jefes y referentes reciben además el resumen de su equipo. */
+const HORA_RESUMEN = 8;
+function enviarResumenDiario_() {
+  const tz = Session.getScriptTimeZone(), ahora = new Date(), props = PropertiesService.getScriptProperties();
+  const hoy = Utilities.formatDate(ahora, tz, 'yyyy-MM-dd');
+  if (Utilities.formatDate(ahora, tz, 'u') === '7' || Number(Utilities.formatDate(ahora, tz, 'HH')) < HORA_RESUMEN) return;
+  if (props.getProperty('RESUMEN_DIA') === hoy) return;
+  props.setProperty('RESUMEN_DIA', hoy);
+  const f10 = (v) => v instanceof Date ? Utilities.formatDate(v, tz, 'yyyy-MM-dd') : String(v == null ? '' : v).replace(/^'/, '').slice(0, 10);
+  const h5 = (v) => v instanceof Date ? Utilities.formatDate(v, tz, 'HH:mm') : String(v == null ? '' : v).replace(/^'/, '').slice(0, 5);
+  const mes = hoy.slice(0, 7);
+  const personal = personalLimpio_().filter(p => String(p.estado) === 'Activo' && !fueraDeVentas_(p.rol) && p.rol !== ROL_CONTROL);
+  const agenda = leerHoja_(HOJAS.agenda), leads = leerHoja_(HOJAS.leads);
+  let metas = []; try { metas = leerMetas_(() => true).filter(m => m.mes === mes); } catch (e) {}
+  let padrinos = []; try { padrinos = leerP_(hojaPadrinos_(), COL_PADRINOS); } catch (e) {}
+  const de = (n) => {
+    const ent = agenda.filter(a => a.asesor === n && f10(a.fecha) === hoy && String(a.estado || 'pendiente') === 'pendiente').sort((a, b) => h5(a.hora).localeCompare(h5(b.hora)));
+    const pend = leads.filter(l => l.asignado_a === n && String(l.estado) === 'pendiente');
+    const venc = pend.filter(l => { const t = l.hora_limite ? fechaHora_(l.fecha_asignacion, l.hora_limite, tz) : null; return t && t < ahora; });
+    const contactar = pend.filter(l => venc.indexOf(l) < 0 && f10(l.fecha_asignacion) <= hoy);
+    const saludar = padrinos.filter(p => p.asesor === n && p.estado !== 'baja' && (diasDesde_(p.ultimo_contacto || p.alta) || 0) >= DIAS_SALUDO_PADRINO).length;
+    const meta = metas.filter(m => m.asesor === n).reduce((s, m) => s + (Number(m.meta) || 0), 0);
+    const ventas = agenda.filter(a => a.asesor === n && a.resultado === 'venta' && f10(a.fecha).slice(0, 7) === mes).length;
+    return { ent, venc: venc.length, contactar: contactar.length, saludar, meta, ventas };
+  };
+  personal.forEach(p => {
+    if (!chatDe_(p.nombre)) return;
+    const yo = de(p.nombre), partes = [];
+    if (yo.ent.length) partes.push(`📅 <b>${yo.ent.length} entrevista${yo.ent.length === 1 ? '' : 's'} hoy</b>\n` + yo.ent.slice(0, 6).map(a => `• ${esc_(h5(a.hora))} · ${esc_(a.cliente)}${a.lugar ? ' (' + esc_(a.lugar) + ')' : ''}`).join('\n'));
+    if (yo.venc) partes.push(`⚠️ <b>${yo.venc} lead${yo.venc === 1 ? '' : 's'} vencido${yo.venc === 1 ? '' : 's'}</b> sin contactar`);
+    if (yo.contactar) partes.push(`📞 ${yo.contactar} lead${yo.contactar === 1 ? '' : 's'} para contactar`);
+    if (yo.saludar) partes.push(`🤝 ${yo.saludar} padrino${yo.saludar === 1 ? '' : 's'} para saludar`);
+    if (yo.meta) partes.push(`🎯 Meta del mes: <b>${yo.ventas} de ${yo.meta}</b> venta${yo.meta === 1 ? '' : 's'}`);
+    // Equipo (gerencia: todos; jefe o referente: quienes le reportan)
+    const jefe = ROLES_SUPERVISION.indexOf(p.rol) > -1;
+    const equipo = jefe ? personal.filter(x => x.nombre !== p.nombre && (p.rol === 'Gerente Comercial' || x.reporta_a === p.nombre)) : [];
+    if (equipo.length) {
+      const t = equipo.map(x => de(x.nombre)).reduce((s, x) => ({ ent: s.ent + x.ent.length, venc: s.venc + x.venc, meta: s.meta + x.meta, ventas: s.ventas + x.ventas }), { ent: 0, venc: 0, meta: 0, ventas: 0 });
+      partes.push(`👥 <b>Tu equipo</b>\n• ${t.ent} entrevista${t.ent === 1 ? '' : 's'} hoy\n• ${t.venc} lead${t.venc === 1 ? '' : 's'} vencido${t.venc === 1 ? '' : 's'}` + (t.meta ? `\n• Meta: ${t.ventas} de ${t.meta} ventas` : ''));
+    }
+    if (!partes.length) return;
+    const nom = String(p.nombre).split(' ')[0];
+    enviarA_([p.nombre], `☀️ <b>Buen día, ${esc_(nom)}</b>\n\n` + partes.join('\n\n'), HUB_URL, 'Abrir el Hub');
+  });
 }

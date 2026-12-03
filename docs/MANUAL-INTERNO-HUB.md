@@ -476,3 +476,12 @@ Además de Semanal, Quincenal y Mensual, el informe se puede sacar **de un día 
 - En el inicio del asesor, el paso 5 de la ruta («Entregar») avisa «N padrinos para saludar».
 - Cada asesor ve solo sus padrinos. Se guarda en las columnas «contactos» y «ultimo_contacto» de la hoja Padrinos.
 - **Para responder por voz:** «¿Cada cuánto le escribo a un padrino?» → Cada 60 días, solo para pedir referidos. El Hub te avisa cuándo y te deja el mensaje listo en Padrinos.
+
+## Mensajes del equipo y resumen del día (03/12/2026, Code.gs v2.26)
+- **Mensajes de WhatsApp del equipo:** cuatro mensajes listos que usan todos los asesores. El gerente comercial los cambia en CRM → Métricas → «Mensajes de WhatsApp del equipo» (y puede volver a los de base). Variables: {cliente} (nombre de pila), {asesor}, {interes}, {fecha}, {hora}, {lugar}, {cierre} (fecha de cierre de mes) y {dias} (días que faltan).
+  - **Primer contacto:** el botón WhatsApp de cada lead.
+  - **Confirmar la entrevista:** botón «Confirmar por WhatsApp» en las entrevistas pendientes que vienen de un lead (usa el teléfono del lead).
+  - **Seguimiento:** botón «Mensaje de seguimiento» en las entrevistas con resultado Seguimiento.
+  - **Cierre de mes:** en la última semana del mes, en los leads y entrevistas en seguimiento, botón «Mensaje de cierre de mes».
+- **Resumen del día por Telegram:** de lunes a sábado, a partir de las 8, cada persona con Telegram vinculado recibe un solo mensaje con sus entrevistas de hoy (hora, cliente y lugar), leads vencidos, leads para contactar, padrinos para saludar y su meta del mes. Gerencia, jefes y referentes reciben además el resumen de su equipo (entrevistas de hoy, leads vencidos y meta del equipo). Si alguien no tiene nada, no le llega nada. Para recibirlo, hay que tener vinculado Telegram (CRM → 🔔).
+- **Para responder por voz:** «¿Qué me llega a la mañana?» → Un mensaje de Telegram a las 8 con tus entrevistas del día, los leads para contactar, los padrinos para saludar y cómo vas con tu meta.
