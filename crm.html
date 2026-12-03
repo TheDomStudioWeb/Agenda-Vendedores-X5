@@ -1624,7 +1624,7 @@ const IMP_BUSCAR = {
   notas: [/^(observaciones|notas|nota|comentarios|comentario|mensaje)$/, /(observ|nota|coment|mensaje|detalle)/],
   asesor: [/^(asesor|vendedor|vendedora|asignado|asignado a|responsable)$/, /(asesor|vendedor|asignad)/]
 };
-const IMP = { nombre: '', cab: [], filas: [], map: {}, modo: 'uno', uno: '', varios: [], origen: IMP_ORIGEN, fecha: '', hora: '', extras: true, avisar: true, prev: null };
+const IMP = { nombre: '', cab: [], filas: [], map: {}, modo: 'uno', uno: '', varios: [], origen: IMP_ORIGEN, fecha: '', hora: '', extras: true, avisar: true, cant: '', prev: null };
 let xlsxCarga = null;
 function cargarXLSX() {
   if (window.XLSX) return Promise.resolve();
@@ -1697,6 +1697,7 @@ function impPaso2() {
     <div id="imp-m-parejo" class="${IMP.modo === 'parejo' ? '' : 'hidden'}"><div class="imp-ases">${ases.map(a => `<label><input type="checkbox" data-imp-ases value="${esc(a)}" ${IMP.varios.includes(a) ? 'checked' : ''}> ${esc(a)}</label>`).join('')}</div></div>
     <div class="imp-sec">3. Datos para todos</div>
     <div class="row field"><div><label for="imp-origen">Origen (si la fila no trae)</label><select id="imp-origen">${opcionesTxt(origenes, IMP.origen)}</select></div></div>
+    <div class="field"><label for="imp-cant">Cuántos cargar ahora</label><input type="number" id="imp-cant" min="1" step="1" inputmode="numeric" placeholder="Todos" value="${esc(IMP.cant)}"><p class="imp-ayuda">Se cargan los primeros nuevos, en el orden del Excel. El resto queda para después: volvé a subir el mismo archivo y sigue desde donde quedó (lo ya cargado sale como «Ya está en el Hub»).</p></div>
     <div class="field"><label>Contactar antes de</label><div class="row"><input type="date" id="imp-fecha" value="${esc(IMP.fecha)}"><input type="time" id="imp-hora" value="${esc(IMP.hora)}"></div><p class="imp-ayuda">Sin hora, los leads no vencen.</p></div>
     <div class="imp-opc col">
       <label><input type="checkbox" id="imp-extras" ${IMP.extras ? 'checked' : ''}> Sumar a Observaciones las demás columnas (mail, preguntas del formulario…)</label>
@@ -1715,7 +1716,7 @@ function impLeerForm() {
   if (col) { col.disabled = IMP.map.asesor == null; if (col.disabled && IMP.modo === 'columna') { IMP.modo = 'uno'; document.querySelector('input[name="imp-modo"][value="uno"]').checked = true; } }
   IMP.uno = $('imp-uno').value; IMP.varios = [...document.querySelectorAll('[data-imp-ases]:checked')].map(c => c.value);
   IMP.origen = $('imp-origen').value; IMP.fecha = $('imp-fecha').value || X5.hoyISO(); IMP.hora = $('imp-hora').value;
-  IMP.extras = $('imp-extras').checked; IMP.avisar = $('imp-avisar').checked;
+  IMP.cant = $('imp-cant').value.replace(/\D/g, ''); IMP.extras = $('imp-extras').checked; IMP.avisar = $('imp-avisar').checked;
   $('imp-m-uno').classList.toggle('hidden', IMP.modo !== 'uno'); $('imp-m-parejo').classList.toggle('hidden', IMP.modo !== 'parejo');
 }
 /* Arma los leads como quedarían, con la misma regla de duplicados del CRM (teléfono) */
@@ -1741,7 +1742,10 @@ function impArmar() {
     if (IMP.extras) { const ex = IMP.cab.map((h, i) => !usadas.has(i) && r.c[i] ? `${h}: ${r.c[i]}` : '').filter(Boolean).join(' · '); if (ex) notas = [notas, ex].filter(Boolean).join(' · '); }
     listos.push({ fila: r.n, cliente, telefono, interes: val(r, 'interes'), origen: val(r, 'origen') || IMP.origen, asignado_a: asesor, notas: notas.slice(0, 500) });
   });
-  return { listos, dup, err };
+  // Tope de cantidad: entran los primeros N nuevos; el reparto parejo se rehace sobre esos N para que quede equilibrado
+  const tope = parseInt(IMP.cant, 10), quedan = tope > 0 && listos.length > tope ? listos.splice(tope) : [];
+  if (quedan.length && IMP.modo === 'parejo' && IMP.varios.length) listos.forEach((l, i) => { l.asignado_a = IMP.varios[i % IMP.varios.length]; });
+  return { listos, dup, err, quedan };
 }
 function impRevisar() {
   impLeerForm();
@@ -1751,7 +1755,7 @@ function impRevisar() {
   const porA = {}; p.listos.forEach(l => { porA[l.asignado_a] = (porA[l.asignado_a] || 0) + 1; });
   const lista = (arr) => `<div class="imp-scroll"><table class="imp-tab"><tr><th>Fila</th><th>Nombre</th><th>Motivo</th></tr>${arr.slice(0, 200).map(x => `<tr><td>${x.n}</td><td>${esc(x.cliente || '—')}</td><td>${esc(x.motivo)}</td></tr>`).join('')}</table>${arr.length > 200 ? `<p class="imp-ayuda">… y ${arr.length - 200} más</p>` : ''}</div>`;
   $('imp-prev').innerHTML = falta ? `<p class="imp-ayuda">${falta}</p>` : `
-    <div class="imp-cnt"><span class="ok">✔ ${p.listos.length} para cargar</span>${p.dup.length ? `<span class="wa">${p.dup.length} duplicado${p.dup.length === 1 ? '' : 's'} (no se cargan)</span>` : ''}${p.err.length ? `<span class="bad">${p.err.length} con error</span>` : ''}</div>
+    <div class="imp-cnt"><span class="ok">✔ ${p.listos.length} para cargar</span>${p.quedan.length ? `<span>${p.quedan.length} quedan para la próxima</span>` : ''}${p.dup.length ? `<span class="wa">${p.dup.length} duplicado${p.dup.length === 1 ? '' : 's'} (no se cargan)</span>` : ''}${p.err.length ? `<span class="bad">${p.err.length} con error</span>` : ''}</div>
     ${Object.keys(porA).length ? `<p class="imp-ayuda">${Object.entries(porA).map(([a, n]) => `${esc(a)}: <b>${n}</b>`).join(' · ')}</p>` : ''}
     ${p.listos.length ? `<div class="imp-scroll"><table class="imp-tab"><tr><th>Nombre</th><th>Teléfono</th><th>Interés</th><th>Origen</th><th>Asesor</th></tr>${p.listos.slice(0, 6).map(l => `<tr><td>${esc(l.cliente)}</td><td>${esc(l.telefono)}</td><td>${esc(l.interes)}</td><td>${esc(l.origen)}</td><td>${esc(l.asignado_a)}</td></tr>`).join('')}</table>${p.listos.length > 6 ? `<p class="imp-ayuda">… y ${p.listos.length - 6} más</p>` : ''}</div>` : ''}
     ${p.dup.length ? `<details class="imp-det"><summary>Ver duplicados</summary>${lista(p.dup)}</details>` : ''}
@@ -1796,6 +1800,7 @@ async function impCargar() {
     ${IMP.avisar && res.creados ? '<p class="imp-ayuda">Cada asesor recibe un aviso por Telegram con sus leads nuevos (si tiene Telegram activado).</p>' : ''}
     ${otros.length ? `<details class="imp-det" open><summary>No se cargaron (los revisó el servidor)</summary><div class="imp-scroll"><table class="imp-tab"><tr><th>Fila</th><th>Nombre</th><th>Motivo</th></tr>${otros.map(x => `<tr><td>${x.n}</td><td>${esc(x.cliente || '—')}</td><td>${esc(x.motivo)}</td></tr>`).join('')}</table></div></details>` : ''}
     <button type="button" class="btn" data-dx="cerrar">Listo</button>`);
+  if (p.quedan.length) dlgX.querySelector('.imp-ayuda').insertAdjacentHTML('afterend', `<p class="imp-ayuda">Quedan <b>${p.quedan.length}</b> leads nuevos en el archivo. Para seguir, volvé a subir el mismo Excel: arranca por la fila ${p.quedan[0].fila}.</p>`);
   X5.toast(`${res.creados} leads cargados`, 'ok');
 }
 $('btn-importar').addEventListener('click', dImportar);
