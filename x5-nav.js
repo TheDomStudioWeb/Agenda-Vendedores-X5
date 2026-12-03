@@ -38,6 +38,7 @@
     dni: '<rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="8" cy="12" r="2.5"/><path d="M13 10h5M13 14h3"/>',
     check: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
     mas: '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
+    buscar: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
     salir: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>'
   };
   const svg = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k] || ''}</svg>`;
@@ -71,6 +72,7 @@
     const side = document.createElement('aside');
     side.id = 'x5-side'; side.className = 'x5-side'; side.setAttribute('aria-label', 'Menú del Hub');
     side.innerHTML = `<a class="x5-side-logo" href="${base}index.html" aria-label="Inicio del Hub"><img class="logo" src="${base}brand/x5-logo-blanco.png" alt="X5 Argentina"></a>
+      <button type="button" class="x5-side-buscar" data-buscar>${svg('buscar')}<span>Buscar</span><kbd>/</kbd></button>
       ${LATERAL.map(it => enlace(it)).join('')}
       <h3>Herramientas</h3>${HERR.filter(h => h[1] !== 'crm.html').map(h => enlace(h)).join('')}
       <button type="button" class="x5-yo" data-mas><span class="x5-ini">${esc(ini)}</span><span><b>${esc(ses.user.nombre)}</b><span>${esc(rol)}</span></span></button>`;
@@ -78,10 +80,15 @@
     mas.className = 'x5-sheet-bg'; mas.id = 'x5-mas';
     mas.innerHTML = `<div class="x5-sheet" role="dialog" aria-modal="true" aria-labelledby="x5-mas-t">
       <div class="x5-mas-yo"><span class="x5-ini">${esc(ini)}</span><div><b id="x5-mas-t">${esc(ses.user.nombre)}</b><span>${esc(rol)}</span></div></div>
+      <button type="button" class="x5-mas-buscar" data-buscar>${svg('buscar')}Buscar cliente, teléfono o contrato</button>
       <div class="x5-mas-grid">${HERR.map(h => enlace(h)).join('')}</div>
       <button type="button" class="btn btn-ghost" data-salir>${svg('salir')}Cerrar sesión</button>
       <button type="button" class="btn btn-ghost" data-cerrar style="margin-top:8px">Volver</button></div>`;
     document.body.append(side, nav, mas);
+    // Buscador general: lupa en el encabezado de cada herramienta
+    if (!window.X5Buscar) { const sc = document.createElement('script'); sc.src = base + 'x5-buscar.js'; document.body.appendChild(sc); }
+    const top = document.querySelector('.x5-top');
+    if (top) { const lb = document.createElement('button'); lb.type = 'button'; lb.className = 'x5-lupa'; lb.setAttribute('data-buscar', ''); lb.setAttribute('aria-label', 'Buscar cliente, teléfono o contrato'); lb.innerHTML = svg('buscar'); if (!top.querySelector('.spacer')) { const sp = document.createElement('div'); sp.className = 'spacer'; top.appendChild(sp); } top.appendChild(lb); }
     document.body.classList.add('x5-con-nav');
     if (document.querySelector('.x5-cta')) document.body.classList.add('x5-con-cta');
     marcar();
@@ -92,6 +99,7 @@
       const a = e.target.closest('#x5-nav a, #x5-side a, #x5-mas a, [data-mas]');
       if (e.target.closest('[data-cerrar]') || e.target === mas) return cerrar();
       if (e.target.closest('#x5-mas [data-salir]')) return salir();
+      if (e.target.closest('[data-buscar]')) { cerrar(); if (window.X5Buscar) X5Buscar.abrir(); return; }
       if (!a) return;
       const h = a.getAttribute('data-h');
       if (a.hasAttribute('data-mas') || h === '#mas') { e.preventDefault(); return abrir(); }

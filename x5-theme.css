@@ -304,3 +304,10 @@ body.x5-con-nav.x5-con-cta .x5-toast-host { bottom: calc(166px + var(--safe-bott
   .x5-yo b { display: block; font-size: .84rem; } .x5-yo > span > span { font-size: .74rem; color: var(--muted); }
   body.x5-con-nav .x5-top { padding-left: 24px; padding-right: 24px; }
 }
+
+/* Buscador general (etapa 4) */
+.x5-lupa { width: 38px; height: 38px; flex: none; display: grid; place-items: center; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--text); cursor: pointer; }
+.x5-lupa svg, .x5-side-buscar svg, .x5-mas-buscar svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; flex: none; }
+.x5-mas-buscar { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; margin-bottom: 12px; padding: 0 14px; border-radius: 14px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--muted); font: 600 .9rem var(--font); cursor: pointer; text-align: left; }
+.x5-side-buscar { display: flex; align-items: center; gap: 12px; min-height: 42px; margin: 0 0 8px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--muted); font: 600 .86rem var(--font); cursor: pointer; text-align: left; }
+.x5-side-buscar kbd { margin-left: auto; font: 700 .72rem var(--font); padding: 1px 7px; border-radius: 6px; border: 1px solid var(--line-strong); }

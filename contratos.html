@@ -29,6 +29,11 @@
   .rec-sub { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; font-size: .78rem; color: var(--muted); }
   .rec-sub button { border: 1px solid var(--line); background: var(--surface-2); color: var(--text); border-radius: 99px; padding: 5px 10px; font: 600 .74rem var(--font); cursor: pointer; min-height: 30px; }
   .rec-sub .sd { margin-left: auto; } .rec-sub .sd b { color: var(--text); }
+  #lista .ver { border-color: var(--x5) !important; box-shadow: 0 0 0 2px var(--x5-soft); }
+  @media (min-width: 1024px) {
+    dialog#dlg[open]:not(:modal) { position: fixed; inset: 0 0 0 auto; margin: 0; width: 420px; height: 100vh; max-height: none; border-radius: 0; border-width: 0 0 0 1px; z-index: 65; box-shadow: -12px 0 30px rgba(0,0,0,.25); overflow-y: auto; }
+    body.con-panel main#app { margin-right: 420px; }
+  }
   .alerta { display: flex; gap: 12px; align-items: center; width: 100%; margin: 0 0 12px; padding: 14px; border: 0; border-radius: 16px; background: var(--x5); color: #fff; font: inherit; text-align: left; cursor: pointer; }
   .alerta b { font-size: 1.8rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
   .alerta span { flex: 1; font-size: .88rem; font-weight: 600; line-height: 1.3; }
@@ -218,7 +223,8 @@ const ERR = { sin_permiso: 'No tiene permiso para esa acción.', sesion_vencida:
   destino_fuera_de_alcance: 'Solo puede asignar a usted o a quienes le reportan.', falta_forma_sellado: 'Elija cómo se pagó el sellado.', falta_referencia_sellado: 'Falta el número de operación o quién dio el visto bueno.', estado_invalido: 'Estado no válido.', hay_errores: 'Hay renglones con errores. No se reemplazó nada.', sin_datos: 'No se encontraron planes válidos.' };
 const MOTIVO = { no_existe: 'no existe', no_es_de_su_equipo: 'no es de su equipo', ya_en_proceso: 'ya está en proceso (solo se reasignan los vacíos)', no_es_suyo: 'no es suyo', ya_rendido: 'ya está rendido', anulado: 'está anulado', solo_disponible_o_anulado: 'solo se quitan los de gerencia o anulados', primero_asignar: 'primero hay que asignarlo', transicion_no_permitida: 'solo puede avanzar al estado siguiente', debe_estar_completo_o_cargado: 'debe estar Completo o Cargado' };
 let user = null, token = null, D = { contratos: [], personal: [], ambito: [] };
-const F = { est: '', resp: '', q: '', age: '' }, sel = new Set(); let tope = 120;
+const F = { est: '', resp: '', q: new URLSearchParams(location.search).get('q') || '', age: '' }, sel = new Set(); let tope = 120;
+if (F.q) { $('f-q').value = F.q; history.replaceState(null, '', location.pathname); } // desde el buscador general
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
 const post = async (b) => { const r = await fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ token }, b)) }); return r.json(); };
 const supervisa = () => SUP.includes(user.rol), gerente = () => user.rol === 'Gerente Comercial', control = () => ['Control', 'Supervisor', 'Director Comercial General'].includes(user.rol), veTodo = () => gerente() || control();
@@ -387,7 +393,12 @@ $('barra').onclick = (e) => { const b = e.target.closest('[data-a]'); if (!b) re
 
 /* ── Diálogos ── */
 const dlg = $('dlg');
-function dialogo(titulo, html) { dlg.innerHTML = `<div class="dx-h"><h2>${esc(titulo)}</h2><button type="button" class="btn btn-ghost btn-sm" id="dx-x" aria-label="Cerrar">✕</button></div><div class="dx-b">${html}</div>`; $('dx-x').onclick = () => dlg.close(); if (!dlg.open) dlg.showModal(); }
+const PC = matchMedia('(min-width: 1024px)');
+dlg.addEventListener('close', () => { document.body.classList.remove('con-panel'); document.querySelectorAll('#lista .ver').forEach(x => x.classList.remove('ver')); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && dlg.open && !dlg.matches(':modal')) dlg.close(); });
+function dialogo(titulo, html) { dlg.innerHTML = `<div class="dx-h"><h2>${esc(titulo)}</h2><button type="button" class="btn btn-ghost btn-sm" id="dx-x" aria-label="Cerrar">✕</button></div><div class="dx-b">${html}</div>`; $('dx-x').onclick = () => dlg.close();
+  // En la PC: lista a la izquierda y detalle fijo a la derecha (sin tapar la lista)
+  if (!dlg.open) { if (PC.matches) { dlg.show(); document.body.classList.add('con-panel'); } else dlg.showModal(); } }
 function resultado(r, ok) {
   const om = (r.omitidos || []).map(o => `<li>${esc(o.numero || o.id)}: ${esc(MOTIVO[o.motivo] || o.motivo)}</li>`).join('');
   return (ok ? `<div class="okk">${ok}</div>` : '') + (om ? `<div class="err"><b>No se pudieron cambiar:</b><ul style="margin:6px 0 0 18px;padding:0">${om}</ul></div>` : '');
@@ -431,6 +442,7 @@ function dAnular(ids) {
 }
 function detalle(id) {
   const c = D.contratos.find(x => x.id === id); if (!c) return;
+  setTimeout(() => document.querySelectorAll('#lista [data-id], #lista [data-t]').forEach(x => x.classList.toggle('ver', (x.dataset.id || x.dataset.t) === id)), 0);
   const fila = (a, b) => b ? `<div style="display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line)"><span class="nota">${a}</span><b style="text-align:right">${esc(b)}</b></div>` : '';
   const sup = supervisa() && (gerente() || D.ambito.includes(c.responsable)), mio = c.responsable === user.nombre;
   let acc = '';

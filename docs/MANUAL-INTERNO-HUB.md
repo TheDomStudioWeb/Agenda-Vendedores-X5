@@ -439,3 +439,13 @@ Además de Semanal, Quincenal y Mensual, el informe se puede sacar **de un día 
 ## Hub 3.0 · etapa 3 (02/12/2026)
 - Contratos: recorrido en 5 pasos (En gerencia, En la calle, Recibidos, Rendidos, Casa central) y una sola alerta roja con los vendidos sin rendir hace más de 15 días. Detalle en MANUAL-CONTRATOS.md.
 - Mini CRM: los números de arriba ya seguían la regla (entrevistas de hoy, leads de hoy y vencidos, solo los vencidos en rojo).
+
+## Hub 3.0 · etapa 4: buscador general y PC con lista y detalle (02/12/2026)
+- **Buscador general:** encuentra un cliente, un teléfono o un contrato desde cualquier pantalla. Está en el inicio («Buscar cliente, teléfono o contrato»), en la lupa del encabezado de cada herramienta, en «Más» y arriba del menú lateral en la PC. En la PC también se abre con la tecla «/» o Ctrl+K.
+- Busca en tres lugares: **Entrevistas** (cliente, vehículo, domicilio, n.º de contrato), **Leads** (nombre, teléfono, interés, origen) y **Contratos** (número y cliente). El teléfono se busca por cifras: sirve escribir una parte, con o sin espacios.
+- Entrevistas y leads se buscan en lo guardado en el teléfono, así que funciona sin señal. Los contratos necesitan conexión; si no hay, lo avisa.
+- Cada asesor ve solo lo suyo; jefes y gerencia, lo de su equipo (lo mismo que ya ven en el CRM y en Contratos).
+- Tocar un resultado abre el CRM o Contratos con esa búsqueda ya escrita.
+- **PC, Contratos:** el detalle del contrato se abre a la derecha y la lista queda a la vista (el contrato abierto se marca en rojo). Se cierra con la ✕ o con Esc.
+- **PC, Mini CRM:** en pantallas anchas, las tarjetas de agenda y leads van en dos columnas.
+- **Para responder por voz:** «¿Cómo busco a un cliente?» → Tocá la lupa arriba (o la barra «Buscar» del inicio) y escribí el nombre, el teléfono o el número de contrato.

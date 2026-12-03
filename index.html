@@ -91,6 +91,8 @@
 
   /* Menú lateral (PC) */
   .side { display: none; }
+  .buscar-home { margin: 0 0 16px; }
+  @media (min-width: 1024px) { .buscar-home { display: none !important; } }
   dialog#perfil { border: 1px solid var(--line-strong); border-radius: 20px; background: var(--surface); color: var(--text); padding: 18px; width: min(360px, calc(100vw - 32px)); }
   dialog#perfil::backdrop { background: rgba(0,0,0,.55); }
   dialog#perfil .btn { margin-top: 8px; }
@@ -126,6 +128,7 @@
 <main class="x5-wrap hub" id="app" hidden>
   <div class="top"><img class="logo" src="brand/x5-logo-blanco.png" alt="X5 Argentina"><button class="avatar" id="btn-yo" aria-label="Mi perfil"></button></div>
   <div class="hola"><h1 id="hola">Hola</h1><p id="hola-sub"></p></div>
+  <button type="button" class="x5-mas-buscar buscar-home" id="btn-buscar" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Buscar cliente, teléfono o contrato</button>
   <div class="cols">
     <div>
       <section class="sec" id="s-dia" hidden><h2><span id="dia-t">Tu día</span><a href="crm.html" id="dia-link">Abrir CRM</a></h2><div class="panel" id="dia"></div></section>
@@ -156,6 +159,7 @@
 
 <script src="x5-core.js"></script>
 <script src="dom-login.js"></script>
+<script src="x5-buscar.js"></script>
 <script>
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwd9HUXBTCrmuZKglXS7cvPa56RHW3LcQQuXz-OgaMzYVQvcTnUZDA-QOukvf0bWqTu/exec';
 const $ = (id) => document.getElementById(id);
@@ -333,6 +337,7 @@ function pintarNav(rol, badges) {
   const herr = herrDeRol(rol);
   const ini = (ses.user.nombre || '?').split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase();
   $('side').innerHTML = `<img class="logo" src="brand/x5-logo-blanco.png" alt="X5 Argentina">
+    ${solo ? '' : `<button type="button" class="x5-side-buscar" data-buscar><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span>Buscar</span><kbd>/</kbd></button>`}
     <a href="index.html" aria-current="page">${svg('inicio')}Inicio</a>
     ${solo ? '' : `<a href="crm.html?tab=agenda&ver=hoy">${svg('agenda')}Agenda</a><a href="crm.html?tab=leads&ver=hoy">${svg('leads')}Leads${badges.vencidos ? `<i>${badges.vencidos}</i>` : ''}</a>${jefe ? `<a href="crm.html?tab=dashboard">${svg('metricas')}Métricas</a>` : ''}`}
     <h3>Herramientas</h3>${herr.filter(h => h.id !== 'crm').map(h => `<a href="${h.href}">${svg(h.ic)}${h.t}</a>`).join('')}
@@ -343,6 +348,7 @@ function pintarNav(rol, badges) {
 function pintar(db) {
   const rol = ses.user.rol, jefe = JEFES.includes(rol) && rol !== 'Referente', vende = VENDEN.includes(rol), solo = rol === 'Personal' || rol === 'RRHH';
   const c = db ? calcular(db) : null;
+  $('btn-buscar').hidden = solo;
   if (c && !solo) { pintarDia(c, jefe); if (vende) pintarRuta(c); if (JEFES.includes(rol)) pintarGerencia(c); }
   pintarAcciones(solo ? 'Supervisor' : rol);
   $('herrs').innerHTML = herrDeRol(rol).map(h => `<a class="herr" href="${h.href}"><span class="ic">${svg(h.ic)}</span>${h.t}</a>`).join('');
@@ -380,6 +386,7 @@ async function entrar() {
 /* Perfil */
 function abrirPerfil() { $('perfil-t').textContent = ses.user.nombre; $('perfil-r').textContent = ses.user.rol; $('perfil').showModal(); }
 $('btn-yo').onclick = abrirPerfil;
+document.addEventListener('click', (e) => { if (e.target.closest('[data-buscar], #btn-buscar')) X5Buscar.abrir(); });
 $('btn-cerrar').onclick = () => $('perfil').close();
 $('btn-salir').onclick = () => { const p = store.get('x5_outbox', []); if (p.length && !confirm(`Hay ${p.length} cambio(s) del CRM sin enviar. Se envían cuando vuelvas a ingresar. ¿Salir igual?`)) return; salir(); };
 let promptInstalar = null;
