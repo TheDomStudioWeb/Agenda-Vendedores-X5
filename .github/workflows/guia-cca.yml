@@ -19,6 +19,7 @@ jobs:
     env: { X5_DATA_KEY: '${{ secrets.X5_DATA_KEY }}' }
     steps:
       - uses: actions/checkout@v6
+        with: { ref: main }   # lo último de main (si esperó a la otra lectura, trae lo que esa guardó)
       - uses: actions/setup-python@v6
         with: { python-version: '3.12' }
       - uses: actions/setup-node@v6
