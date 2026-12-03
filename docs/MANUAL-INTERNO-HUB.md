@@ -415,3 +415,13 @@ Además de Semanal, Quincenal y Mensual, el informe se puede sacar **de un día 
 ## Entrevista virtual (02/12/2026)
 - En el Mini CRM, «Lugar» de la entrevista tiene tres opciones: En agencia, En domicilio y **Virtual (videollamada)**. La virtual no pide domicilio ni vehículo y en la tarjeta se ve «💻 Virtual». También se puede elegir al editar una entrevista.
 - **Para responder por voz:** «¿Cómo cargo una entrevista por videollamada?» → En la agenda, en Lugar elegí Virtual.
+
+## Hub 3.0 · etapa 1: ingreso único e inicio nuevo (02/12/2026)
+- **Ingreso único:** el inicio pide usuario y clave (los mismos del CRM). Sin sesión, cualquier herramienta manda al inicio a ingresar y después vuelve sola a la herramienta. Quedan libres el inicio y el pase de los padrinos (`pase.html`), que abren los clientes. El Control de contratos va directo a Contratos; Personal y RRHH ven solo Ingreso y egreso.
+- **Inicio para asesores y referentes:** «Tu día» (entrevistas de hoy, leads a contactar, vencidos en rojo y la próxima entrevista con Navegar) + **«La ruta de tu día»** en 5 pasos (Contactar, Calificar, Entrevistar, Cerrar, Entregar), cada uno con lo pendiente y sus herramientas; el primer paso con pendientes queda marcado en rojo.
+- **Inicio para gerencia, jefes, supervisor y director:** «El día del equipo» + «Para revisar» (leads vencidos del equipo, entrevistas pasadas sin resultado, ventas sin legajo, ventas y facturación del mes). Sin ruta.
+- **Acciones rápidas:** Nueva entrevista y Cargar/Asignar lead abren el CRM con el formulario ya abierto; Calificar cliente abre el Armador; Escanear legajo, el Gestor Documental.
+- **Barra inferior por rol:** asesor: Inicio, Agenda, Leads, Armador, Más. Gerencia y jefes: Inicio, CRM, Contratos, Métricas, Más. En la PC, menú lateral fijo y el inicio en dos columnas.
+- Los números salen de los mismos datos del CRM (se actualizan al abrir el inicio).
+- **Dirección de arte usada:** concepto «la entrega en camino»; estructura «Tablero comercial» + «Ruta»; gesto: la barra diagonal roja del saludo.
+- **Para responder por voz:** «¿Qué es la ruta del día?» → En el inicio del Hub, los 5 pasos de cada venta con lo que tenés pendiente hoy. Empezá por el que está en rojo.

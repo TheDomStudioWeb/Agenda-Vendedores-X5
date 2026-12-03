@@ -7,6 +7,16 @@
 
   const X5 = {};
 
+  /* Ingreso único: sin sesión del Hub, cualquier herramienta manda al inicio a ingresar y después vuelve.
+     Quedan libres el inicio (tiene el ingreso) y el pase de los padrinos (lo abren los clientes). */
+  try {
+    const pagina = location.pathname.split('/').pop() || 'index.html';
+    if (['index.html', 'pase.html'].indexOf(pagina) < 0) {
+      const s = JSON.parse(localStorage.getItem('x5_session') || 'null');
+      if (!s || !s.token) { location.replace('index.html?volver=' + encodeURIComponent(pagina)); return; }
+    }
+  } catch (e) {}
+
   /** Escapa texto para insertarlo en HTML (evita que un nombre con < o ' rompa la página). */
   X5.esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 

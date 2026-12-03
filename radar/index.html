@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<script>/* Ingreso único del Hub: sin sesión, primero se ingresa en el inicio y después vuelve al Radar */
+try { var s0 = JSON.parse(localStorage.getItem('x5_session') || 'null'); if (!(s0 && s0.token) && !/[?&]demo=1/.test(location.search)) location.replace('../index.html?volver=radar/index.html'); } catch (e) {}</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
@@ -214,7 +216,7 @@
     <h1 id="gate-t">Radar de Usados</h1>
     <p id="gate-msg">Verificando tu usuario…</p>
     <div class="gate-acc" id="gate-acc" hidden>
-      <a class="btn btn-dom" id="gate-login" href="../crm.html?volver=radar/index.html">Ingresar con mi usuario</a>
+      <a class="btn btn-dom" id="gate-login" href="../index.html?volver=radar/index.html">Ingresar con mi usuario</a>
       <a class="btn btn-ghost" href="../index.html">Volver al Hub</a>
     </div>
   </div>

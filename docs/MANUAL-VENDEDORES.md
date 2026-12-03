@@ -19,13 +19,15 @@ El Hub es tu herramienta de trabajo diaria: en una sola app tenés la agenda, lo
 
 La app se actualiza sola: no hace falta reinstalarla cuando hay novedades.
 
-## 2. Ingreso
+## 2. Ingreso e inicio
 
-- Entrás al **Mini CRM** o a **Control de contratos** con tu usuario y clave. Tocá **Ingresar**, elegí tu nombre de la lista y escribí la clave.
-- El teléfono recuerda el último usuario que entró.
-- La sesión dura 30 días y se renueva sola mientras usás la app.
-- Si te equivocás 5 veces seguidas con la clave, el acceso se bloquea 10 minutos.
-- Si olvidaste la clave o tu nombre no aparece en la lista, hablá con tu jefe de ventas.
+- Al abrir el Hub te pide **usuario y clave** una sola vez y vale para todas las herramientas. Sin usuario no se puede entrar a ninguna. La sesión dura 30 días y se renueva sola mientras usás la app; funciona sin señal una vez que ingresaste.
+- El teléfono recuerda el último usuario que entró. Si te equivocás 5 veces seguidas con la clave, el acceso se bloquea 10 minutos. Si olvidaste la clave o tu nombre no aparece, hablá con tu jefe de ventas.
+- **Tu día:** arriba ves tus entrevistas de hoy, los leads a contactar y los vencidos (en rojo), y tu próxima entrevista con el botón **Navegar** si es a domicilio. Tocá cualquier número para ir directo a esa lista.
+- **La ruta de tu día:** los 5 pasos de cada venta, con lo que tenés pendiente en cada uno y las herramientas que se usan ahí: 1. Contactar · 2. Calificar · 3. Entrevistar · 4. Cerrar · 5. Entregar. El paso marcado en rojo es por donde conviene empezar.
+- **Acciones rápidas:** Nueva entrevista, Calificar cliente, Cargar lead y Escanear legajo, a un toque.
+- **Barra de abajo:** Inicio, Agenda, Leads, Armador y Más (todas las herramientas). En la PC el menú está a la izquierda.
+- Tu perfil (el círculo con tus iniciales): ahí está **Cerrar sesión**.
 
 ## 3. Mini CRM
 

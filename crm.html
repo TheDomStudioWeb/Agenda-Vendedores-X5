@@ -678,7 +678,11 @@ function aplicarEnlace() {
     const seg = document.querySelector(`.seg[data-filtro="${tab}"] button[data-v="${ver}"]`);
     if (seg) seg.click();
   }
-  if (tab || ver) history.replaceState(null, '', location.pathname);
+  // Desde las acciones rápidas del inicio: abrir el formulario directo
+  const accion = q.get('accion');
+  if (accion === 'entrevista' && !SOLO_LECTURA()) { cambiarTab('agenda'); const d = $('det-agenda'); if (d) { d.open = true; setTimeout(() => { d.scrollIntoView({ block: 'start', behavior: 'smooth' }); $('ag-cliente').focus(); }, 250); } }
+  if (accion === 'lead' && !SOLO_LECTURA()) { cambiarTab('leads'); const d = document.querySelector('#panel-asignar details'); if (d) { d.open = true; setTimeout(() => d.scrollIntoView({ block: 'start', behavior: 'smooth' }), 250); } }
+  if (tab || ver || accion) history.replaceState(null, '', location.pathname);
 }
 
 /* ── Avisos por Telegram ─────────────────────────────────── */
