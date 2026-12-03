@@ -2394,7 +2394,9 @@ function datosPadrinos(r) {
   const nuevos = refs.filter(x => en(x.alta)), tarjeta = nuevos.filter(x => x.cargado_por === 'padrino').length;
   const paso = (campo) => refs.filter(x => en(x[campo])).length;
   const firmaronDeNuevos = nuevos.filter(x => ['firmo', 'cuota3', 'retiro'].includes(x.estado)).length;
-  const leadsRef = db.leads.filter(l => ver(l.asignado_a) && l.origen === 'Referido' && en(l.fecha_asignacion));
+  // Solo los leads que vienen de un referido de un padrino (no cualquier lead cargado con origen «Referido»)
+  const idsLeadRef = new Set(refs.map(x => String(x.lead_id || '')).filter(Boolean));
+  const leadsRef = db.leads.filter(l => idsLeadRef.has(String(l.id)) && en(l.fecha_asignacion));
   const m = leadsRef.map(numMin).filter(v => v != null), prom = m.length ? Math.round(m.reduce((a, b) => a + b, 0) / m.length) : null;
   let puntos = 0; pads.forEach(p => { const c = window.Padrinos.calcular(p, padDB.referidos, padDB.canjes); c.movimientos.forEach(mv => { if (en(mv.fecha)) puntos += mv.pts; }); });
   const canjes = (padDB.canjes || []).filter(k => ids.has(String(k.padrino_id)) && en(k.fecha) && k.estado !== 'rechazado');
