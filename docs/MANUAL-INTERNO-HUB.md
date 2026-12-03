@@ -471,7 +471,7 @@ Además de Semanal, Quincenal y Mensual, el informe se puede sacar **de un día 
 ## Saludo a los padrinos (03/12/2026, Code.gs v2.25)
 - El cliente queda como padrino al firmar. Después, el asesor le escribe **solo para pedir referidos**, cada **60 días** desde la firma o desde el último saludo. Las dudas del plan las atiende la ejecutiva de cuentas, y los mensajes lo dicen.
 - En **Padrinos** aparece «N padrinos para saludar» con el mensaje listo para cada uno y el botón «Enviar por WhatsApp». Al enviarlo queda registrado y el padrino vuelve a aparecer a los 60 días.
-- Los mensajes se alternan: **saludo**, **recordatorio de anticipo** (tener los anticipos al día lo acerca al retiro y suma puntos) y **consulta general**. Todos terminan con el link de su tarjeta de padrino para compartir.
+- Los mensajes se alternan: **saludo**, **recordatorio de anticipo** (tener los anticipos al día lo acerca al retiro) y **consulta general**. No se pide el referido de forma directa: todos cierran recordando que cada contacto suyo que quiera comprar o cambiar su auto o su moto le suma puntos para más beneficios en el Club de Padrinos, con el link de su tarjeta.
 - Si el saludo cae cerca de un festejo (de 2 días antes a 7 días después), va el **saludo especial**: su cumpleaños (si está cargado), Navidad, Año nuevo, Pascua, Día del Amigo, Día del Padre o Día de la Madre.
 - En el inicio del asesor, el paso 5 de la ruta («Entregar») avisa «N padrinos para saludar».
 - Cada asesor ve solo sus padrinos. Se guarda en las columnas «contactos» y «ultimo_contacto» de la hoja Padrinos.

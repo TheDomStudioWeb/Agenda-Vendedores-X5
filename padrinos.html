@@ -382,9 +382,10 @@ const NOM_TIPO = { saludo: 'Saludo', anticipo: 'Recordatorio de anticipo', consu
 function tipoSaludo(p) { return festejo(p) || TIPOS[(parseInt(p.contactos, 10) || 0) % TIPOS.length]; }
 function textoSaludo(p) {
   const t = tipoSaludo(p), nom = String(p.nombre || '').trim().split(' ')[0], yo = String(user.nombre).split(' ')[0], link = linkPase(p);
-  const pedido = link ? `Y si alguien de tu familia o tus amigos está pensando en su auto, compartile tu tarjeta de padrino X5: ${link}` : 'Y si alguien de tu familia o tus amigos está pensando en su auto, pasale mi contacto: como padrino X5, sumás puntos.';
+  // Recordatorio sutil del club (no un pedido directo): referir suma puntos y beneficios
+  const pedido = 'Te recuerdo que, como padrino X5, cada contacto tuyo que quiera comprar o cambiar su auto o su moto con nosotros te suma puntos para tener más beneficios en el Club de Padrinos.' + (link ? ` Acá tenés tu tarjeta: ${link}` : '');
   const cuerpo = FEST[t] ? FEST[t][1]
-    : t === 'anticipo' ? 'Te escribo para recordarte que tener tus anticipos al día te acerca a retirar tu auto y también te suma puntos como padrino.'
+    : t === 'anticipo' ? 'Te escribo para recordarte que tener tus anticipos al día te acerca a retirar tu auto.'
     : t === 'consulta' ? '¿Cómo venís con tu plan? Cualquier consulta, tu ejecutiva de cuentas te la responde.'
     : 'Pasaba a saludarte, ¡espero que estés muy bien!';
   return `Hola ${nom}, ¿cómo estás? Soy ${yo}, de X5 Argentina. ${cuerpo}\n${pedido}`;
