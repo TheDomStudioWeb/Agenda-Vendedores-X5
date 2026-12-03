@@ -70,3 +70,10 @@ Debajo del texto «En la calle» aparece la tarjeta **Antigüedad sin rendir**. 
 - Los números de contrato llevan **solo cifras**. Si un renglón se carga mal (por ejemplo sin los `;`), el sistema lo rechaza y dice cuál es.
 - En la rejilla, cada cuadro muestra las **iniciales** del responsable (nombre y apellido); al mantener apretado o en el detalle se ve el nombre completo.
 - Un contrato cargado por error y que está en gerencia (o anulado) se puede **quitar del listado** (solo gerencia): se elige en la rejilla o en la lista y se toca "Quitar del listado". Queda anotado en el historial. Los que están en la calle o rendidos no se pueden quitar, solo anular.
+
+## Recorrido de los contratos (Hub 3.0 · etapa 3, 02/12/2026)
+- Arriba se ve el **recorrido** en 5 pasos: En gerencia (solo gerencia), En la calle, Recibidos (por los jefes), Rendidos y Casa central. Tocá un paso para ver solo esos contratos; tocalo de nuevo para ver todos.
+- Debajo, **En la calle** se abre en vacíos, completos y cargados (y anulados, si hay), también para tocar. A la derecha, el sellado a rendir.
+- **Una sola alerta en rojo:** «N vendidos sin rendir hace más de 15 días» (completos, cargados o recibidos que llevan más de 15 días en ese estado). Tocala para ver cuáles son. Si no hay ninguno, la alerta no aparece.
+- La antigüedad por tramos (0 a 7, 8 a 15, 16 a 30, más de 30 días) sigue debajo, para el detalle.
+- **Para responder por voz:** «¿Qué es la alerta roja de Contratos?» → Son los contratos vendidos que hace más de 15 días que no se rinden. Tocala y te muestra cuáles son y quién los tiene.

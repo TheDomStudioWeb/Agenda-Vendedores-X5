@@ -435,3 +435,7 @@ Además de Semanal, Quincenal y Mensual, el informe se puede sacar **de un día 
 - **Acción principal fija abajo,** encima de la barra: Generar PDF (Legajos), Guardar PDF y Compartir (Validador DNI), Generar DOCX (X5 Check), Reiniciar y Compartir imagen (Auditoría) y la barra de selección de Contratos.
 - Personal, RRHH y Control no tienen barra: usan una sola herramienta y conservan su botón «Salir».
 - **Para responder por voz:** «¿Dónde cierro sesión?» → En cualquier herramienta, tocá «Más» en la barra de abajo y después «Cerrar sesión». En la PC, tocá tu nombre en el menú de la izquierda.
+
+## Hub 3.0 · etapa 3 (02/12/2026)
+- Contratos: recorrido en 5 pasos (En gerencia, En la calle, Recibidos, Rendidos, Casa central) y una sola alerta roja con los vendidos sin rendir hace más de 15 días. Detalle en MANUAL-CONTRATOS.md.
+- Mini CRM: los números de arriba ya seguían la regla (entrevistas de hoy, leads de hoy y vencidos, solo los vencidos en rojo).
