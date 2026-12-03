@@ -593,7 +593,7 @@ async function sincronizar(manual = false) {
     if (r && r.error === 'sin_permiso' && user && (user.rol === 'Personal' || user.rol === 'RRHH')) { location.href = 'asistencia.html'; return false; } // solo usan Ingreso y egreso
     if (!r || !Array.isArray(r.agenda)) throw new Error('respuesta');
     if (r.token_nuevo && token) { token = r.token_nuevo; store.set('x5_session', { user, token }); } // la sesión se renueva sola
-    db = aplicarPendientes({ agenda: r.agenda || [], leads: r.leads || [], personal: r.personal || [], flota: r.flota || [], metas: r.metas || [] });
+    db = aplicarPendientes({ agenda: r.agenda || [], leads: r.leads || [], personal: r.personal || [], flota: r.flota || [], metas: r.metas || [], padrinos_saludar: r.padrinos_saludar || 0 });
     store.set('x5_db', db);
     if (user) render();
     if (manual) X5.toast('Datos actualizados', 'ok');

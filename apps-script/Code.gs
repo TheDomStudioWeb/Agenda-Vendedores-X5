@@ -44,6 +44,7 @@
  * v2.19: carga masiva de leads desde Excel (gerencia y jefes; sin duplicados por teléfono; un solo aviso por asesor).
  * v2.20: legajo de la venta en Google Drive (carpeta «Legajos X5 Cuyo», un PDF por venta, aviso al jefe).
  * v2.21: la facturación de la venta es la cuota del plan; el aviso de venta sale al cargar el código del plan (sin exigir monto).
+ * v2.25: saludo a los padrinos cada 60 días para pedir referidos (columnas «contactos» y «ultimo_contacto» en Padrinos).
  * v2.24: metas del mes por asesor (hoja «Metas»: la carga gerencia o el jefe para su equipo) y recuperación de clientes fríos (columna «recontactos» en Leads).
  * v2.23: datos protegidos: clave de los datos cifrados del Radar (clave_datos) y reglas del Armador del equipo (armador_reglas), en las propiedades del script.
  * v2.22: Entrenador de objeciones (hoja «Entrenamiento») y motivo de la objeción en leads y entrevistas.
@@ -589,6 +590,7 @@ function armarDatos_(usuario) {
     leads = leads.filter(l => puedeVer(l.asignado_a));
   }
   const out = { ok: true, agenda: agenda, leads: leads, personal: personal, flota: flota, usuario: usuario || undefined, servidor: new Date().toISOString() };
+  try { out.padrinos_saludar = padrinosParaSaludar_(usuario).length; } catch (e) { out.padrinos_saludar = 0; }
   try { out.metas = leerMetas_(usuario ? visibilidad_(usuario, personal) : () => true); } catch (e) { out.metas = []; }
   // Sesión que se renueva mientras se usa: si le quedan pocos días, se entrega un token nuevo
   if (usuario && EXP_TOKEN_ && EXP_TOKEN_ - Date.now() < RENOVAR_TOKEN_DIAS * 86400000) {
@@ -1818,7 +1820,9 @@ function asistenciaCorregir_(body, u) {
 const HOJA_PADRINOS = 'Padrinos';
 const HOJA_REFERIDOS = 'Referidos';
 const HOJA_PADRINOS_LOG = 'PadrinosLog';
-const COL_PADRINOS = ['id', 'codigo', 'nombre', 'telefono', 'cumple', 'nro_contrato', 'asesor', 'cuotas_al_dia', 'retiro', 'fecha_retiro', 'resena', 'estado', 'alta', 'notas', 'actualizado', 'llave', 'fecha_resena'];
+const COL_PADRINOS = ['id', 'codigo', 'nombre', 'telefono', 'cumple', 'nro_contrato', 'asesor', 'cuotas_al_dia', 'retiro', 'fecha_retiro', 'resena', 'estado', 'alta', 'notas', 'actualizado', 'llave', 'fecha_resena', 'contactos', 'ultimo_contacto'];
+// Contacto del asesor con sus padrinos: solo para pedir referidos, cada DIAS_SALUDO_PADRINO días (saludo, anticipo, consulta o festejo)
+const DIAS_SALUDO_PADRINO = 60;
 const COL_REFERIDOS = ['id', 'padrino_id', 'padrino_codigo', 'cliente', 'telefono', 'interes', 'sistema', 'asesor', 'estado', 'nro_contrato', 'lead_id', 'alta', 'fecha_entrevista', 'fecha_firma', 'fecha_cuota3', 'fecha_retiro', 'fecha_baja', 'notas', 'actualizado', 'cargado_por'];
 const COL_PADRINOS_LOG = ['fecha', 'usuario', 'accion', 'detalle'];
 const ESTADOS_REFERIDO = ['camino', 'entrevista', 'firmo', 'cuota3', 'retiro'];
@@ -1890,6 +1894,7 @@ function despacharPadrinos_(body, u) {
   const avisos = [];
   try {
     if (a === 'padrinos_guardar') return padrinosGuardar_(body, u);
+    if (a === 'padrinos_contacto') return padrinosContacto_(body, u);
     if (a === 'referidos_guardar') return referidosGuardar_(body, u, avisos);
     if (a === 'referidos_estado') return referidosEstado_(body, u);
     if (a === 'padrinos_eliminar') return padrinosEliminar_(body, u);
@@ -2555,4 +2560,28 @@ function guardarMetas_(body, u) {
     });
     return { ok: true, guardadas: n, fuera_de_alcance: fuera };
   } finally { lk.releaseLock(); }
+}
+
+
+/* ══ Saludo a los padrinos (v2.25) ═════════════════════════════════════
+   El asesor le escribe a cada padrino suyo cada DIAS_SALUDO_PADRINO días, solo para pedir referidos.
+   Las consultas del plan las atiende la ejecutiva de cuentas. */
+function diasDesde_(f) {
+  const t = String(f || '').slice(0, 10); if (!/^\d{4}-\d{2}-\d{2}$/.test(t)) return null;
+  return Math.floor((new Date(hoyP_() + 'T12:00:00') - new Date(t + 'T12:00:00')) / 864e5);
+}
+function padrinosParaSaludar_(u) {
+  if (!u) return [];
+  return leerP_(hojaPadrinos_(), COL_PADRINOS).filter(p => p.asesor === u.nombre && p.estado !== 'baja' && telP_(p.telefono).length >= 8
+    && (diasDesde_(p.ultimo_contacto || p.alta) || 0) >= DIAS_SALUDO_PADRINO);
+}
+function padrinosContacto_(body, u) {
+  const sh = hojaPadrinos_(), p = leerP_(sh, COL_PADRINOS).find(x => String(x.id) === String(body.id));
+  if (!p) return { ok: false, error: 'no_encontrado' };
+  if (p.asesor !== u.nombre && !esSupervision_(u)) return { ok: false, error: 'sin_permiso' };
+  p.contactos = (parseInt(p.contactos, 10) || 0) + 1;
+  p.ultimo_contacto = hoyP_();
+  escribirP_(sh, COL_PADRINOS, p._fila, p);
+  logP_(u, 'saludo_padrino', p.codigo + ' · ' + String(body.tipo || '').slice(0, 20));
+  return { ok: true, padrino: publicoP_(p) };
 }

@@ -370,4 +370,16 @@ T('metas del mes: gerente para todos, jefe solo su equipo, asesor no; cada uno v
   assert.strictEqual(m.post({ action: 'metas_guardar', token: tok(GER), mes: 'dic', metas: {} }).error, 'datos_invalidos');
 });
 
+T('saludo a padrinos: aparece a los 60 días del alta o del último saludo; solo su asesor lo registra', () => {
+  const m = nuevo(), tok = (u) => m.post({ action: 'login', nombre: u.nombre, clave: 'x' }).token;
+  m.reloj('2026-08-01T12:00:00-03:00');
+  const p = m.post({ action: 'padrinos_guardar', token: tok(V1), data: { nombre: 'Padrino Uno', telefono: '2615551111' } }).padrino; assert(p && p.id);
+  m.reloj('2026-09-15T12:00:00-03:00'); assert.strictEqual(m.post({ action: 'datos', token: tok(V1) }).padrinos_saludar, 0);
+  m.reloj('2026-10-01T12:00:00-03:00'); assert.strictEqual(m.post({ action: 'datos', token: tok(V1) }).padrinos_saludar, 1);
+  assert.strictEqual(m.post({ action: 'padrinos_contacto', token: tok(V2), id: p.id }).error, 'sin_permiso');
+  const r = m.post({ action: 'padrinos_contacto', token: tok(V1), id: p.id, tipo: 'saludo' }); assert(r.ok && r.padrino.contactos === 1 && r.padrino.ultimo_contacto === '2026-10-01', JSON.stringify(r));
+  assert.strictEqual(m.post({ action: 'datos', token: tok(V1) }).padrinos_saludar, 0);
+  m.reloj('2026-12-01T12:00:00-03:00'); assert.strictEqual(m.post({ action: 'datos', token: tok(V1) }).padrinos_saludar, 1);
+});
+
 console.log(`\n${ok} bien, ${fail} con error`); process.exit(fail ? 1 : 0);

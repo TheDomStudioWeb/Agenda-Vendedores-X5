@@ -274,7 +274,7 @@ function calcular(db) {
   const ventasMes = ventas.filter(a => soloFecha(a.fecha).slice(0, 7) === mes);
   const sinLegajo = ventas.filter(a => !a.legajo_url);
   const atrasadas = A.filter(a => (a.estado || 'pendiente') === 'pendiente' && soloFecha(a.fecha) && soloFecha(a.fecha) < hoy);
-  return { entHoy, pendHoy, proxima, vencidos, aContactar, esperando, recor, ventasMes, sinLegajo, atrasadas, fact: ventasMes.reduce((s, v) => s + factVenta(v), 0) };
+  return { saludar: +db.padrinos_saludar || 0, entHoy, pendHoy, proxima, vencidos, aContactar, esperando, recor, ventasMes, sinLegajo, atrasadas, fact: ventasMes.reduce((s, v) => s + factVenta(v), 0) };
 }
 
 function pintarDia(c, jefe) {
@@ -302,8 +302,8 @@ function pintarRuta(c) {
       pend: c.pendHoy.length, acc: [['Mi agenda', 'crm.html?tab=agenda&ver=hoy', 1], ['Auditoría', 'simulador.html'], ['Objeciones', 'entrenador.html']] },
     { t: 'Cerrar', alerta: c.sinLegajo.length ? `${c.sinLegajo.length} sin legajo` : '', info: 'Contrato, DNI y legajo en Drive',
       pend: c.sinLegajo.length, acc: [['Escanear legajo', 'unificador.html', c.sinLegajo.length ? 1 : 0], ['Validador DNI', 'dni.html'], ['Mis contratos', 'contratos.html']] },
-    { t: 'Entregar', alerta: '', info: c.ventasMes.length ? `${c.ventasMes.length} venta${c.ventasMes.length === 1 ? '' : 's'} este mes` : 'Recepción de la unidad y club de padrinos',
-      pend: 0, acc: [['X5 Check', 'x5check.html'], ['Sumar padrino', 'padrinos.html']] }
+    { t: 'Entregar', alerta: c.saludar ? `${c.saludar} padrino${c.saludar === 1 ? '' : 's'} para saludar` : '', info: c.ventasMes.length ? `${c.ventasMes.length} venta${c.ventasMes.length === 1 ? '' : 's'} este mes` : 'Recepción de la unidad y club de padrinos',
+      pend: c.saludar, acc: (c.saludar ? [['Saludar padrinos', 'padrinos.html#saludar', true]] : []).concat([['X5 Check', 'x5check.html'], ['Sumar padrino', 'padrinos.html']]) }
   ];
   const activo = pasos.findIndex(p => p.pend > 0);
   $('ruta').innerHTML = pasos.map((p, i) => `<div class="paso ${i === activo ? 'activo' : ''}"><span class="n" aria-hidden="true">${i + 1}</span><div class="caja">
@@ -401,7 +401,7 @@ async function entrar() {
     if (r && Array.isArray(r.agenda)) {
       if (r.token_nuevo) { ses.token = r.token_nuevo; store.set('x5_session', ses); }
       // El CRM aplica sus cambios pendientes al abrir; acá solo se muestran los números del día
-      const db = { agenda: r.agenda, leads: r.leads || [], personal: r.personal || [], flota: r.flota || [], metas: r.metas || [] };
+      const db = { agenda: r.agenda, leads: r.leads || [], personal: r.personal || [], flota: r.flota || [], metas: r.metas || [], padrinos_saludar: r.padrinos_saludar || 0 };
       const pend = store.get('x5_outbox', []);
       if (!pend.length) store.set('x5_db', db);
       pintar(db);

@@ -107,6 +107,17 @@
   .view { animation: vin .3s ease; }
   @keyframes vin { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
   .foot { text-align: center; color: var(--faint); font-size: .7rem; margin: 26px 0 6px; line-height: 1.6; }
+  /* Saludo a los padrinos cada 60 días (solo para pedir referidos) */
+  .sal { margin: 0 0 14px; border: 1px solid var(--line-strong); border-radius: 16px; background: var(--surface); }
+  .sal > summary { display: flex; gap: 12px; align-items: center; padding: 14px; cursor: pointer; list-style: none; }
+  .sal > summary::-webkit-details-marker { display: none; }
+  .sal > summary b.n { font-size: 1.5rem; font-variant-numeric: tabular-nums; color: var(--x5-text); }
+  .sal > summary span { flex: 1; font-size: .9rem; } .sal > summary small { display: block; color: var(--muted); font-size: .76rem; }
+  .sal-it { padding: 12px 14px; border-top: 1px solid var(--line); }
+  .sal-it .h { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+  .sal-it .tipo { font-size: .72rem; font-weight: 700; padding: 3px 8px; border-radius: 99px; background: var(--surface-2); color: var(--muted); white-space: nowrap; }
+  .sal-it .tipo.fest { background: var(--x5-soft); color: var(--x5-text); }
+  .sal-it p { margin: 8px 0 10px; font-size: .82rem; color: var(--muted); white-space: pre-line; }
 </style>
 </head>
 <body>
@@ -146,6 +157,7 @@
       <div class="kpi"><b id="k-firm">0</b><span>Planes firmados</span></div>
       <div class="kpi"><b id="k-pts">0</b><span>Puntos emitidos</span></div>
     </div>
+    <div id="saludar"></div>
     <div class="bar-top">
       <input id="q" type="search" placeholder="Buscar por nombre, teléfono o código" autocomplete="off">
       <button class="btn btn-sm" id="b-nuevo">+ Padrino</button>
@@ -343,7 +355,65 @@ function pintar() {
   pintarLista(); pintarPremios();
   if (sel) pintarPase();
 }
+/* ── Saludo a los padrinos ──────────────────────────────────────
+   Cada 60 días desde el alta (la firma) o desde el último saludo, el asesor le escribe a su padrino solo para
+   pedir referidos. Se alternan: saludo, recordatorio de anticipo y consulta general (las dudas del plan las
+   atiende la ejecutiva de cuentas). Si el contacto cae cerca de un festejo, va el saludo especial. */
+const DIAS_SALUDO = 60;
+const isoD = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const diasDesde = (f) => { const t = String(f || '').slice(0, 10); if (!/^\d{4}-\d{2}-\d{2}$/.test(t)) return null; return Math.floor((new Date(X5.hoyISO() + 'T12:00:00') - new Date(t + 'T12:00:00')) / 864e5); };
+function domingoN(anio, mes, n) { const d = new Date(anio, mes, 1, 12); while (d.getDay() !== 0) d.setDate(d.getDate() + 1); d.setDate(d.getDate() + 7 * (n - 1)); return d; }
+function pascua(a) { const b = a % 19, c = Math.floor(a / 100), d = a % 100, e = Math.floor(c / 4), f = c % 4, g = Math.floor((c + 8) / 25), h = Math.floor((c - g + 1) / 3), i = (19 * b + c - e - h + 15) % 30, k = Math.floor(d / 4), l = d % 4, m = (32 + 2 * f + 2 * k - i - l) % 7, n = Math.floor((b + 11 * i + 22 * m) / 451), mes = Math.floor((i + 2 * m - 7 * n + 114) / 31), dia = ((i + 2 * m - 7 * n + 114) % 31) + 1; return new Date(a, mes - 1, dia, 12); }
+/** Festejo que cae entre 2 días atrás y 7 días adelante: el cumpleaños del padrino primero. */
+function festejo(p) {
+  const hoy = new Date(); hoy.setHours(12, 0, 0, 0);
+  const cerca = (d) => { const x = (d - hoy) / 864e5; return x >= -2 && x <= 7; };
+  const fechas = [];
+  [hoy.getFullYear(), hoy.getFullYear() + 1].forEach(a => {
+    if (/^\d{4}-\d{2}-\d{2}/.test(p.cumple || '')) fechas.push(['cumple', new Date(a, +p.cumple.slice(5, 7) - 1, +p.cumple.slice(8, 10), 12)]);
+    fechas.push(['navidad', new Date(a, 11, 25, 12)], ['anio', new Date(a, 0, 1, 12)], ['pascua', pascua(a)], ['amigo', new Date(a, 6, 20, 12)], ['padre', domingoN(a, 5, 3)], ['madre', domingoN(a, 9, 3)]);
+  });
+  const f = fechas.find(([, d]) => cerca(d));
+  return f ? f[0] : '';
+}
+const FEST = { cumple: ['Cumpleaños', '¡Feliz cumpleaños! Que lo pases genial con los tuyos.'], navidad: ['Navidad', '¡Feliz Navidad! Que la pases muy lindo con tu familia.'], anio: ['Año nuevo', '¡Feliz año nuevo! Que este año venga con todo, y con tu auto nuevo cada vez más cerca.'], pascua: ['Pascua', '¡Felices Pascuas para vos y tu familia!'], amigo: ['Día del Amigo', '¡Feliz Día del Amigo!'], padre: ['Día del Padre', '¡Feliz Día del Padre a vos y a los papás de tu familia!'], madre: ['Día de la Madre', '¡Feliz Día de la Madre a vos y a las mamás de tu familia!'] };
+const TIPOS = ['saludo', 'anticipo', 'consulta'];
+const NOM_TIPO = { saludo: 'Saludo', anticipo: 'Recordatorio de anticipo', consulta: 'Consulta general' };
+function tipoSaludo(p) { return festejo(p) || TIPOS[(parseInt(p.contactos, 10) || 0) % TIPOS.length]; }
+function textoSaludo(p) {
+  const t = tipoSaludo(p), nom = String(p.nombre || '').trim().split(' ')[0], yo = String(user.nombre).split(' ')[0], link = linkPase(p);
+  const pedido = link ? `Y si alguien de tu familia o tus amigos está pensando en su auto, compartile tu tarjeta de padrino X5: ${link}` : 'Y si alguien de tu familia o tus amigos está pensando en su auto, pasale mi contacto: como padrino X5, sumás puntos.';
+  const cuerpo = FEST[t] ? FEST[t][1]
+    : t === 'anticipo' ? 'Te escribo para recordarte que tener tus anticipos al día te acerca a retirar tu auto y también te suma puntos como padrino.'
+    : t === 'consulta' ? '¿Cómo venís con tu plan? Cualquier consulta, tu ejecutiva de cuentas te la responde.'
+    : 'Pasaba a saludarte, ¡espero que estés muy bien!';
+  return `Hola ${nom}, ¿cómo estás? Soy ${yo}, de X5 Argentina. ${cuerpo}\n${pedido}`;
+}
+function paraSaludar() {
+  if (!user || soloLectura()) return [];
+  return D.padrinos.filter(p => p.asesor === user.nombre && p.estado !== 'baja' && String(p.telefono || '').replace(/\D/g, '').length >= 8 && (diasDesde(p.ultimo_contacto || p.alta) || 0) >= DIAS_SALUDO)
+    .sort((a, b) => (festejo(b) ? 1 : 0) - (festejo(a) ? 1 : 0) || String(a.ultimo_contacto || a.alta).localeCompare(String(b.ultimo_contacto || b.alta)));
+}
+function telWa(t) { let d = String(t || '').replace(/\D/g, '').replace(/^54/, '').replace(/^9/, '').replace(/^0/, ''); if (d.length > 10 && /^\d{2,4}15/.test(d)) d = d.replace(/^(\d{2,4})15/, '$1'); return d.length === 10 ? '549' + d : ''; }
+function pintarSaludar() {
+  const l = paraSaludar(), el = $('saludar'), abierto = el.querySelector('details') ? el.querySelector('details').open : location.hash === '#saludar';
+  if (!l.length) { el.innerHTML = ''; return; }
+  el.innerHTML = `<details class="sal" ${abierto ? 'open' : ''}><summary><b class="n">${l.length}</b><span>${l.length === 1 ? 'padrino para saludar' : 'padrinos para saludar'}<small>Cada 60 días, solo para pedir referidos. Las consultas del plan las atiende la ejecutiva de cuentas.</small></span></summary>
+    ${l.map(p => { const t = tipoSaludo(p), wa = telWa(p.telefono), txt = textoSaludo(p); return `<div class="sal-it"><div class="h"><b>${esc(p.nombre)}</b><span class="tipo ${FEST[t] ? 'fest' : ''}">${esc(FEST[t] ? FEST[t][0] : NOM_TIPO[t])}</span></div>
+      <p>${esc(txt)}</p>${wa ? `<a class="btn btn-wsp full" target="_blank" rel="noopener" data-saludo="${esc(p.id)}" href="https://wa.me/${wa}?text=${encodeURIComponent(txt)}">Enviar por WhatsApp</a>` : '<span class="muted" style="font-size:.8rem">El teléfono no es válido para WhatsApp.</span>'}</div>`; }).join('')}</details>`;
+}
+document.addEventListener('click', async (e) => {
+  const a = e.target.closest('[data-saludo]'); if (!a) return;
+  const p = D.padrinos.find(x => String(x.id) === a.dataset.saludo); if (!p) return;
+  const tipo = tipoSaludo(p);
+  p.contactos = (parseInt(p.contactos, 10) || 0) + 1; p.ultimo_contacto = X5.hoyISO();
+  setTimeout(pintarSaludar, 400);
+  try { const r = await post({ action: 'padrinos_contacto', id: p.id, tipo }); if (!r.ok) throw new Error(r.error); }
+  catch (x) { X5.toast('El saludo se mandó, pero no quedó registrado. Revisá la conexión.', 'bad', 4000); }
+});
+
 function pintarLista() {
+  pintarSaludar();
   const q = $('q').value.trim().toLowerCase();
   const lista = D.padrinos.filter(p => !q || [p.nombre, p.telefono, p.codigo, p.asesor].some(v => String(v || '').toLowerCase().includes(q)))
     .map(p => ({ p, c: calcular(p) })).sort((a, b) => (b.c.av + b.c.pe) - (a.c.av + a.c.pe) || String(a.p.nombre).localeCompare(String(b.p.nombre)));

@@ -467,3 +467,12 @@ Además de Semanal, Quincenal y Mensual, el informe se puede sacar **de un día 
 - **Clientes fríos para recuperar:** en CRM → Leads aparece «N clientes fríos para recuperar»: leads en seguimiento o descartados que llevan 30 días sin movimiento. Cada uno trae un mensaje de WhatsApp según la objeción que puso (no tengo la plata, lo hablo con otra persona, necesito pensarlo, etc.). Se manda con un toque; a los 30 días va el mensaje según la objeción y, si sigue frío, a los 60 uno corto para retomar. Después de 2 intentos no vuelve a aparecer. Cada envío cuenta como movimiento (columna «recontactos» en Leads).
 - **Velocidad de respuesta:** ya existía: al tocar Llamar o WhatsApp se registra el tiempo de contacto, Métricas lo muestra por asesor y los leads vencidos avisan por Telegram al asesor y a su jefe.
 - **Para responder por voz:** «¿Cuánto me falta para la meta?» → En el inicio del Hub, la tarjeta «Tu meta del mes» te dice cuántas ventas faltan, cuántos días hábiles quedan y cuántas entrevistas necesitás.
+
+## Saludo a los padrinos (03/12/2026, Code.gs v2.25)
+- El cliente queda como padrino al firmar. Después, el asesor le escribe **solo para pedir referidos**, cada **60 días** desde la firma o desde el último saludo. Las dudas del plan las atiende la ejecutiva de cuentas, y los mensajes lo dicen.
+- En **Padrinos** aparece «N padrinos para saludar» con el mensaje listo para cada uno y el botón «Enviar por WhatsApp». Al enviarlo queda registrado y el padrino vuelve a aparecer a los 60 días.
+- Los mensajes se alternan: **saludo**, **recordatorio de anticipo** (tener los anticipos al día lo acerca al retiro y suma puntos) y **consulta general**. Todos terminan con el link de su tarjeta de padrino para compartir.
+- Si el saludo cae cerca de un festejo (de 2 días antes a 7 días después), va el **saludo especial**: su cumpleaños (si está cargado), Navidad, Año nuevo, Pascua, Día del Amigo, Día del Padre o Día de la Madre.
+- En el inicio del asesor, el paso 5 de la ruta («Entregar») avisa «N padrinos para saludar».
+- Cada asesor ve solo sus padrinos. Se guarda en las columnas «contactos» y «ultimo_contacto» de la hoja Padrinos.
+- **Para responder por voz:** «¿Cada cuánto le escribo a un padrino?» → Cada 60 días, solo para pedir referidos. El Hub te avisa cuándo y te deja el mensaje listo en Padrinos.
