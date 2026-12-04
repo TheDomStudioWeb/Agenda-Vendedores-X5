@@ -47,7 +47,8 @@ jobs:
           for s in X5_KEYSTORE_B64 X5_KEYSTORE_PASSWORD X5_KEY_ALIAS X5_KEY_PASSWORD; do
             if [ -z "${!s}" ]; then echo "::warning::Falta el secreto $s (Settings → Secrets and variables → Actions). No se publica la APK."; echo "ok=no" >> "$GITHUB_OUTPUT"; exit 0; fi
           done
-          echo "$X5_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/x5cuyo.jks"
+          # Acepta el texto de PowerShell o el de certutil (con las líneas BEGIN/END y saltos de línea)
+          printf '%s' "$X5_KEYSTORE_B64" | grep -v -- '-----' | tr -d ' \r\n\t' | base64 -d > "$RUNNER_TEMP/x5cuyo.jks"
           keytool -list -keystore "$RUNNER_TEMP/x5cuyo.jks" -storepass "$X5_KEYSTORE_PASSWORD" -alias "$X5_KEY_ALIAS" >/dev/null \
             || { echo "::error::La llave, la contraseña o el alias no coinciden. Revisá los secretos."; exit 1; }
           echo "ok=si" >> "$GITHUB_OUTPUT"
