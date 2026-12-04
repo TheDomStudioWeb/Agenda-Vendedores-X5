@@ -7,7 +7,7 @@
 <title>Gestoría · X5 Cuyo</title>
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="x5-theme.css">
 <style>
   [hidden] { display: none !important; }
@@ -243,12 +243,22 @@ const ses = store.get('x5_session', null);
 const token = ses && ses.token, user = (ses && ses.user) || {};
 const VEN = ['Gerente Comercial', 'Gestoría', 'Supervisor', 'Director Comercial General'];
 const ERR = { sin_permiso: 'No tenés permiso para esto.', tipo_invalido: 'Elegí entrega o rescisión.', empresa_invalida: 'Elegí la empresa.', falta_titular: 'Falta el titular.', falta_fecha: 'Falta la fecha.', no_encontrado: 'No se encontró la operación. Actualizá la lista.',
-  anulada: 'La operación está anulada.', falta_motivo: 'Escribí el motivo.', no_es_pdf: 'El archivo no es un PDF válido.', muy_grande: 'El PDF es demasiado grande (máximo 20 MB).', accion_invalida: 'Falta cargar el Code.gs nuevo en Apps Script.', archivo_invalido: 'No se pudo leer el archivo.' };
+  anulada: 'La operación está anulada.', demora: 'El servidor no respondió a tiempo (señal débil). Probá de nuevo.', sin_red: 'Sin conexión. Probá de nuevo cuando haya señal.', falta_motivo: 'Escribí el motivo.', no_es_pdf: 'El archivo no es un PDF válido.', muy_grande: 'El PDF es demasiado grande (máximo 20 MB).', accion_invalida: 'Falta cargar el Code.gs nuevo en Apps Script.', archivo_invalido: 'No se pudo leer el archivo.' };
 const EMP = { x5: { n: 'X5', c: '#E3182D' }, motorplan: { n: 'MotorPlan', c: '#F58634' } };
-let D = store.get('x5_gestoria', null), tab = 'ops', filtro = 'todas', actual = null, seleccion = null;
+let D = store.get('x5_gestoria', null);
+if (D && (!D.usuario || D.usuario.nombre !== user.nombre)) D = null; // la copia guardada es de otro usuario
+let tab = 'ops', filtro = 'todas', actual = null, seleccion = null, cargando = false;
 
-const post = async (b) => { const r = await fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ token }, b)) }); return r.json(); };
-const edita = () => !!(D && D.edita);
+// Con señal débil el pedido puede quedar colgado: se corta a los «ms» y se informa, sin trabar la pantalla
+const post = async (b, ms) => {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms || 45000);
+  try { const r = await fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ token }, b)), signal: ctl.signal }); return await r.json(); }
+  catch (e) { throw new Error(e && e.name === 'AbortError' ? 'demora' : 'sin_red'); }
+  finally { clearTimeout(t); }
+};
+// Los botones dependen del rol de la sesión, no de la respuesta del servidor (que puede tardar con poca señal)
+const EDITAN = ['Gerente Comercial', 'Gestoría'];
+const edita = () => D && typeof D.edita === 'boolean' ? D.edita : EDITAN.includes(user.rol);
 const ajustes = () => (D && D.ajustes) || { empresas: {}, sucursales: ['Mendoza'] };
 const colorEmp = (id) => GDocs.empresa(ajustes(), id).color;
 const vencida = () => { store.del('x5_session'); X5.toast('Tu sesión venció. Ingresá de nuevo.', 'bad', 4000); setTimeout(() => location.replace('index.html?volver=gestoria.html'), 1500); };
@@ -257,21 +267,28 @@ const fmtMiles = (v) => { const n = String(v || '').replace(/\D/g, '').slice(0, 
 
 /* ── Arranque ── */
 if (!VEN.includes(user.rol)) { document.body.innerHTML = '<div class="empty" style="padding:60px 20px">La Gestoría es para Gerencia, Gestoría, Dirección y Supervisión.<br><br><a class="btn btn-ghost" style="width:auto" href="index.html">Volver al Hub</a></div>'; return; }
-$('quien').textContent = user.nombre + ' · ' + user.rol + (['Supervisor', 'Director Comercial General'].includes(user.rol) ? ' · solo lectura' : '');
+const quien = user.nombre + ' · ' + user.rol + (['Supervisor', 'Director Comercial General'].includes(user.rol) ? ' · solo lectura' : '');
+const estado = (t) => { $('quien').textContent = quien + (t ? ' · ' + t : ''); };
+estado(D ? 'actualizando…' : 'conectando…');
 if (user.rol === 'Gestoría') $('volver').href = 'index.html';
-pintarLista();
+refrescar();
 cargar(false);
 $('btn-act').onclick = () => cargar(true);
 
 async function cargar(manual) {
+  if (cargando) return; cargando = true;
+  $('btn-act').disabled = true; estado(D ? 'actualizando…' : 'conectando…');
   try {
-    const r = await post({ action: 'gestoria_datos' });
+    const r = await post({ action: 'gestoria_datos' }, 30000);
     if (r.error === 'sesion_vencida') return vencida();
     if (!r.ok) throw new Error(r.error);
     D = r; store.set('x5_gestoria', r);
     if (actual) { const o = D.operaciones.find(x => x.id === actual.id); if (o) actual = o; }
-    refrescar(); if (manual) X5.toast('Actualizado', 'ok');
-  } catch (e) { X5.toast(ERR[e.message] || (D ? 'Sin conexión: ves la última copia.' : 'No se pudo cargar. Revisá la conexión.'), 'bad', 3800); refrescar(); }
+    estado(''); refrescar(); if (manual) X5.toast('Actualizado', 'ok');
+  } catch (e) {
+    estado(D ? 'última copia guardada' : 'sin conexión');
+    X5.toast(ERR[e.message] || 'No se pudo cargar. Revisá la conexión.', 'bad', 4500); refrescar();
+  } finally { cargando = false; $('btn-act').disabled = false; }
 }
 function refrescar() {
   $('fab').hidden = !edita(); $('tab-aj').hidden = !edita();
@@ -298,7 +315,7 @@ function tarjeta(o) {
 function pintarLista() {
   $('t-ops').hidden = tab !== 'ops'; $('t-gar').hidden = tab !== 'gar'; $('t-aj').hidden = tab !== 'aj';
   if (tab === 'aj') return pintarAjustes();
-  if (!D) { $('ops').innerHTML = $('gars').innerHTML = '<div class="empty"><span class="spinner"></span></div>'; return; }
+  if (!D) { $('ops').innerHTML = $('gars').innerHTML = `<div class="empty"><span class="spinner"></span><p>${cargando ? 'Conectando con el servidor… Mientras tanto podés cargar una operación nueva.' : 'No se pudo traer la lista. Tocá ↻ para reintentar.'}</p></div>`; return; }
   const ops = D.operaciones || [];
   if (tab === 'gar') return pintarGarantias(ops);
   const q = norm($('buscar').value).trim();
@@ -421,6 +438,7 @@ function abrirForm(o) {
       const r = await post({ action: 'gestoria_guardar', op });
       if (r.error === 'sesion_vencida') return vencida();
       if (!r.ok) throw new Error(r.error);
+      if (!D) D = { operaciones: [], ajustes: ajustes(), edita: true, usuario: { nombre: user.nombre, rol: user.rol } };
       const i = D.operaciones.findIndex(x => x.id === r.operacion.id);
       if (i >= 0) D.operaciones[i] = r.operacion; else D.operaciones.unshift(r.operacion);
       store.set('x5_gestoria', D); actual = r.operacion; seleccion = null;
@@ -586,7 +604,7 @@ async function subirLegajo(files) {
   const t = X5.toast('Guardando el legajo en Drive…', '', 90000);
   try {
     const b64 = await new Promise((ok, mal) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = mal; r.readAsDataURL(blob); });
-    const r = await post({ action: 'gestoria_legajo', id: actual.id, pdf: b64 });
+    const r = await post({ action: 'gestoria_legajo', id: actual.id, pdf: b64 }, 150000);
     if (r.error === 'sesion_vencida') return vencida();
     if (!r.ok) throw new Error(r.error);
     Object.assign(actual, { legajo_url: r.url, legajo_fecha: r.fecha, legajo_por: r.por }); store.set('x5_gestoria', D);
@@ -634,7 +652,7 @@ function pintarAjustes() {
       const r = await post({ action: 'gestoria_ajustes', ajustes: { empresas: { [ajEmp]: emp }, sucursales } });
       if (r.error === 'sesion_vencida') return vencida();
       if (!r.ok) throw new Error(r.error);
-      D.ajustes = r.ajustes; store.set('x5_gestoria', D); X5.toast('Ajustes guardados ✓', 'ok'); pintarAjustes();
+      if (!D) D = { operaciones: [], edita: true, usuario: { nombre: user.nombre, rol: user.rol } }; D.ajustes = r.ajustes; store.set('x5_gestoria', D); X5.toast('Ajustes guardados ✓', 'ok'); pintarAjustes();
     } catch (e) { X5.toast(ERR[e.message] || 'No se pudieron guardar.', 'bad'); }
   };
 }
