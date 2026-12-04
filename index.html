@@ -200,7 +200,8 @@ const IC = {
   check: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
   mas: '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
   nueva: '<rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4M12 12v6M9 15h6"/>',
-  lead: '<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6M17 11v8M13 15h8"/>'
+  lead: '<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6M17 11v8M13 15h8"/>',
+  gestoria: '<path d="M4 4h10l6 6v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/><path d="M14 4v6h6M7 14l2.5 2.5L14 12M7 9h4"/>'
 };
 const svg = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k] || ''}</svg>`;
 
@@ -215,8 +216,10 @@ const HERR = [
   { id: 'legajo', t: 'Legajos', href: 'unificador.html', ic: 'legajo' },
   { id: 'dni', t: 'Validador DNI', href: 'dni.html', ic: 'dni' },
   { id: 'check', t: 'X5 Check', href: 'x5check.html', ic: 'check' },
-  { id: 'asistencia', t: 'Ingreso y egreso', href: 'asistencia.html', ic: 'asistencia' }
+  { id: 'asistencia', t: 'Ingreso y egreso', href: 'asistencia.html', ic: 'asistencia' },
+  { id: 'gestoria', t: 'Gestoría', href: 'gestoria.html', ic: 'gestoria' }
 ];
+const VEN_GESTORIA = ['Gerente Comercial', 'Gestoría', 'Supervisor', 'Director Comercial General'];
 
 /* ══ Ingreso ══ */
 function volverA() {
@@ -348,7 +351,7 @@ function pintarAcciones(rol) {
 
 function herrDeRol(rol) {
   if (rol === 'Personal' || rol === 'RRHH') return HERR.filter(h => h.id === 'asistencia');
-  return HERR;
+  return HERR.filter(h => h.id !== 'gestoria' || VEN_GESTORIA.includes(rol));
 }
 function pintarNav(rol, badges) {
   const solo = rol === 'Personal' || rol === 'RRHH';
@@ -385,6 +388,7 @@ async function entrar() {
   const v = volverA(); if (v) { location.replace(v); return; }
   const u = ses.user, rol = u.rol;
   if (rol === 'Control') { location.replace('contratos.html'); return; }
+  if (rol === 'Gestoría') { location.replace('gestoria.html'); return; }
   $('gate').hidden = true; $('app').hidden = false;
   const d = new Date(), h = d.getHours();
   const dia = d.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' });

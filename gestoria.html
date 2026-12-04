@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#161618">
+<title>Gestoría · X5 Cuyo</title>
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="x5-theme.css">
+<style>
+  [hidden] { display: none !important; }
+  main { padding: 14px 14px calc(110px + var(--safe-bottom)); max-width: 1180px; margin: 0 auto; }
+  .tabs { margin-bottom: 12px; }
+  .barra { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
+  .barra input { flex: 1; }
+  .filtro { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .filtro button { border: 1px solid var(--line-strong); background: var(--surface); color: var(--muted); border-radius: 999px; padding: 7px 13px; font: 600 .78rem var(--font); cursor: pointer; }
+  .filtro button.on { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .ops { display: grid; gap: 8px; }
+  @media (min-width: 760px) { .ops { grid-template-columns: 1fr 1fr; } }
+  @media (min-width: 1100px) { .ops { grid-template-columns: 1fr 1fr 1fr; } }
+  .op { text-align: left; width: 100%; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--emp, var(--x5)); border-radius: 14px; padding: 12px 14px; color: var(--text); font: inherit; cursor: pointer; display: grid; gap: 4px; }
+  .op:hover { border-color: var(--line-strong); border-left-color: var(--emp, var(--x5)); }
+  .op .r1 { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+  .op b { font-size: .95rem; }
+  .op .f { font-size: .74rem; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .op .v { font-size: .84rem; color: var(--muted); }
+  .op .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+  .op.anulada { opacity: .5; }
+  .op.anulada b { text-decoration: line-through; }
+  .emp-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--emp); margin-right: 6px; }
+  .fab { position: fixed; right: 16px; bottom: calc(84px + var(--safe-bottom)); z-index: 60; display: flex; gap: 8px; }
+  @media (min-width: 900px) { .fab { bottom: 24px; } }
+  .fab .btn { width: auto; box-shadow: 0 10px 26px rgba(0,0,0,.45); }
+
+  /* Formulario */
+  .form-h { display: flex; align-items: center; gap: 10px; margin: 4px 0 12px; }
+  .form-h h2 { margin: 0; font-size: 1.1rem; }
+  .grid2 { display: grid; gap: 0 10px; grid-template-columns: 1fr 1fr; }
+  .grid3 { display: grid; gap: 0 10px; grid-template-columns: 1fr 1fr 1fr; }
+  @media (max-width: 520px) { .grid3 { grid-template-columns: 1fr 1fr; } }
+  .full { grid-column: 1 / -1; }
+  .checks { display: grid; gap: 6px; }
+  @media (min-width: 620px) { .checks.dos { grid-template-columns: 1fr 1fr; } }
+  .chk { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line-strong); border-radius: 10px; padding: 10px 12px; cursor: pointer; font-size: .88rem; font-weight: 600; background: var(--surface-2); }
+  .chk input { width: 20px; height: 20px; flex: none; accent-color: var(--x5); -webkit-appearance: checkbox; appearance: auto; padding: 0; }
+  .chk:has(input:checked) { border-color: var(--text); }
+  .field label.chk, .field label.inline { display: flex; text-transform: none; letter-spacing: 0; margin-bottom: 0; }
+  .field label.chk { font-size: .88rem; color: var(--text); }
+  .inline { display: flex; align-items: center; gap: 8px; font-size: .82rem; color: var(--muted); margin-top: 6px; }
+  .inline input { width: 18px; height: 18px; -webkit-appearance: checkbox; appearance: auto; padding: 0; accent-color: var(--x5); }
+  .guardar { position: sticky; bottom: calc(70px + var(--safe-bottom)); display: flex; gap: 8px; margin-top: 14px; padding: 10px; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); border-radius: 14px; border: 1px solid var(--line); z-index: 20; }
+  @media (min-width: 900px) { .guardar { bottom: 12px; } }
+  .emp-seg button[data-v="x5"].on { background: #E3182D; color: #fff; }
+  .emp-seg button[data-v="motorplan"].on { background: #FF6A00; color: #fff; }
+
+  /* Operación */
+  .det { display: grid; gap: 14px; }
+  .det > div { min-width: 0; }
+  @media (min-width: 1000px) { .det { grid-template-columns: 380px 1fr; align-items: start; } .det .col-a { position: sticky; top: 76px; } }
+  .resumen dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 0; font-size: .86rem; }
+  .resumen dt { color: var(--muted); font-size: .74rem; text-transform: uppercase; letter-spacing: .5px; font-weight: 700; padding-top: 2px; }
+  .resumen dd { margin: 0; font-weight: 600; word-break: break-word; }
+  .docsel { display: grid; gap: 6px; }
+  .docsel .d { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line-strong); border-radius: 10px; padding: 8px 10px; background: var(--surface-2); }
+  .docsel .d input { width: 20px; height: 20px; -webkit-appearance: checkbox; appearance: auto; padding: 0; accent-color: var(--x5); flex: none; }
+  .docsel .d span { flex: 1; font-size: .86rem; font-weight: 600; }
+  .docsel .d select { width: auto; padding: 6px 30px 6px 10px; font-size: .8rem; }
+  .acc { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .acc .btn { padding: 12px 10px; font-size: .86rem; }
+  .acc .ancho { grid-column: 1 / -1; }
+  .legajo-ok { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 12px; background: var(--ok-soft); border: 1px solid color-mix(in srgb, var(--ok) 35%, transparent); font-size: .84rem; }
+  .legajo-ok a { color: var(--ok); font-weight: 700; }
+  .legajo-falta { padding: 10px 12px; border-radius: 12px; background: var(--warn-soft); color: var(--warn); font-size: .84rem; font-weight: 600; margin-bottom: 10px; }
+  .prev-h { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px; }
+  .prev-h b { font-size: .74rem; letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted); }
+  #escala { width: 100%; overflow: hidden; }
+  #hojas { width: 210mm; transform-origin: top left; }
+  .aviso { font-size: .78rem; color: var(--warn); background: var(--warn-soft); border-radius: 10px; padding: 9px 11px; margin-top: 10px; line-height: 1.45; }
+  .gar { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+  .gar .dias { font-size: 1.3rem; font-weight: 800; font-variant-numeric: tabular-nums; text-align: right; }
+  .gar .dias small { display: block; font-size: .66rem; color: var(--muted); font-weight: 700; letter-spacing: .5px; text-transform: uppercase; }
+  .foot { text-align: center; color: var(--faint); font-size: .7rem; margin: 26px 0 6px; line-height: 1.6; }
+  textarea.leyenda { min-height: 110px; font-size: .85rem; }
+
+  /* ── Hojas A4 de los documentos (siempre en papel blanco) ── */
+  .gd-hoja { --emp: #E3182D; width: 210mm; height: 297mm; background: #fff; color: #1B1B1D; position: relative; padding: 12mm 16mm 9mm; margin: 0 0 7mm; box-shadow: 0 4px 18px rgba(0,0,0,.35); display: flex; flex-direction: column; font-family: Montserrat, Arial, sans-serif; overflow: hidden; color-scheme: light; }
+  .gd-hoja * { box-sizing: border-box; }
+  .gd-mem { display: flex; justify-content: space-between; align-items: center; gap: 8mm; border-bottom: .7mm solid var(--emp); padding-bottom: 3mm; margin-bottom: 2.5mm; }
+  .gd-logo { height: 17mm; width: auto; display: block; }
+  .gd-motorplan .gd-logo { height: 12mm; }
+  .gd-mem-r { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 1.5mm; max-width: 112mm; }
+  .gd-emp { font-size: 7.6pt; line-height: 1.4; color: #5A5C60; }
+  .gd-emp b { display: block; color: #1B1B1D; font-size: 8.6pt; font-weight: 800; }
+  .gd-ley { font-size: 6.4pt; line-height: 1.35; color: #5A5C60; text-align: justify; }
+  .gd-legal { font-size: 7.6pt; color: #1B1B1D; margin-bottom: 6mm; }
+  .gd-legal b { font-weight: 800; }
+  .gd-tag { display: inline-block; background: var(--emp); color: #fff; font-size: 7pt; font-weight: 800; letter-spacing: .16em; padding: .9mm 2.4mm; }
+  .gd-cuerpo { flex: 1; font-size: 9.6pt; line-height: 1.42; }
+  .gd-cuerpo.carta { font-size: 10.6pt; line-height: 1.6; padding-top: 4mm; }
+  .gd-p { text-align: justify; margin: 0 0 1.6mm; }
+  .gd-garantia .gd-cuerpo { font-size: 9.2pt; line-height: 1.34; }
+  .gd-garantia .gd-p { margin-bottom: 1.1mm; }
+  .gd-garantia .gd-h { margin: 2.2mm 0 1mm; }
+  .gd-garantia .gd-tit { margin: 1mm 0 2.6mm; }
+  .gd-garantia .gd-firmas { margin-top: 4mm; gap: 3mm 8mm; }
+  .gd-garantia .gd-fl.big b { min-height: 10mm; }
+  .carta .gd-p { margin: 0 0 3.6mm; }
+  .gd-fill { font-weight: 700; border-bottom: .25mm solid #8A8C90; padding: 0 .5mm; }
+  .gd-blank { color: #9A9CA0; }
+  .gd-caja { border: .3mm solid #B9BCC0; border-radius: 1.4mm; padding: 3mm 3.5mm; margin-top: 4mm !important; font-size: 9.4pt; }
+  .gd-tit { margin: 2mm 0 4mm; }
+  .gd-tit b { display: block; font-size: 17pt; font-weight: 800; text-transform: uppercase; letter-spacing: .02em; line-height: 1.05; }
+  .gd-tit span { display: block; font-size: 8.4pt; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: var(--emp); margin-top: 1.2mm; }
+  .gd-h { font-size: 8.6pt; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--emp); margin: 2.8mm 0 1.2mm; display: flex; align-items: center; gap: 2mm; }
+  .gd-h::after { content: ""; flex: 1; height: .25mm; background: #D6D8DB; }
+  .gd-lst { list-style: none; margin: 0 0 1.6mm; padding: 0; }
+  .gd-lst li { position: relative; padding-left: 5mm; margin-bottom: .5mm; }
+  .gd-lst.ok li { font-weight: 700; }
+  .gd-lst.ok li::before { content: "✓"; position: absolute; left: .4mm; color: var(--emp); font-weight: 800; }
+  .gd-lst.no li::before { content: "–"; position: absolute; left: .8mm; color: #5A5C60; font-weight: 800; }
+  .gd-grilla { display: grid; border: .3mm solid #D6D8DB; border-radius: 1.2mm; overflow: hidden; }
+  .gd-grilla div { padding: 1.4mm 2.4mm; border-right: .3mm solid #D6D8DB; }
+  .gd-grilla div:last-child { border-right: 0; }
+  .gd-grilla small, .gd-filas small { display: block; font-size: 6.4pt; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #5A5C60; }
+  .gd-grilla b { display: block; font-size: 10.4pt; font-weight: 800; text-transform: uppercase; min-height: 5mm; }
+  .gd-firmas { margin-top: 9mm; display: grid; gap: 4.5mm; max-width: 120mm; }
+  .gd-firmas.dos { grid-template-columns: 1.2fr 1fr; max-width: none; gap: 4mm 8mm; margin-top: 6mm; }
+  .gd-fl { display: flex; align-items: flex-end; gap: 2.5mm; }
+  .gd-fl span { font-size: 7pt; font-weight: 800; letter-spacing: .1em; color: #5A5C60; white-space: nowrap; }
+  .gd-fl b { flex: 1; border-bottom: .3mm solid #1B1B1D; font-size: 10.4pt; font-weight: 700; min-height: 6mm; padding: 0 1mm; }
+  .gd-fl.big b { min-height: 13mm; }
+  .gd-pie { border-top: .3mm solid #D6D8DB; padding-top: 2.4mm; display: flex; flex-direction: column; align-items: center; gap: 1.4mm; }
+  .gd-pie img { height: 6.5mm; width: auto; }
+  .gd-pie span { font-size: 7.4pt; font-weight: 800; letter-spacing: .12em; color: var(--emp); }
+  /* Formulario de entrega (remito) */
+  .gd-nofac { text-align: center; font-size: 7pt; font-weight: 800; letter-spacing: .16em; color: #5A5C60; margin-bottom: 1.5mm; }
+  .gd-rcab { display: grid; grid-template-columns: 1fr 22mm 1fr; border: .4mm solid #1B1B1D; border-radius: 1.4mm; overflow: hidden; margin-bottom: 3mm; }
+  .gd-rcab-l { padding: 3mm 3.5mm; display: flex; flex-direction: column; gap: 2mm; border-right: .4mm solid #1B1B1D; }
+  .gd-rcab-l .gd-logo { height: 13mm; align-self: flex-start; }
+  .gd-motorplan .gd-rcab-l .gd-logo, .gd-rcab.gd-motorplan .gd-logo { height: 10mm; }
+  .gd-x { display: grid; place-items: center; font-size: 34pt; font-weight: 800; border-right: .4mm solid #1B1B1D; }
+  .gd-rcab-r { padding: 3mm 3.5mm; display: flex; flex-direction: column; gap: 1.6mm; align-items: flex-start; }
+  .gd-rcab-r .gd-tag { align-self: flex-end; }
+  .gd-rt { font-size: 9pt; font-weight: 800; letter-spacing: .06em; color: var(--emp); }
+  .gd-rcab-r div:not(.gd-rt) { display: flex; gap: 2mm; align-items: baseline; width: 100%; }
+  .gd-rcab-r small { font-size: 6.6pt; font-weight: 800; letter-spacing: .1em; color: #5A5C60; min-width: 18mm; }
+  .gd-rcab-r b { flex: 1; font-size: 11pt; font-weight: 800; border-bottom: .25mm solid #8A8C90; min-height: 5mm; }
+  .gd-filas { border: .3mm solid #B9BCC0; border-radius: 1.4mm; overflow: hidden; }
+  .gd-fila { display: flex; border-bottom: .3mm solid #B9BCC0; }
+  .gd-fila:last-child { border-bottom: 0; }
+  .gd-fila > div { padding: 1.5mm 2.6mm; border-right: .3mm solid #B9BCC0; min-width: 0; }
+  .gd-fila > div:last-child { border-right: 0; }
+  .gd-fila b { display: block; font-size: 10pt; font-weight: 700; min-height: 5mm; }
+  .gd-fila b.g { font-size: 13pt; font-weight: 800; }
+  .gd-cap { font-weight: 800; font-size: 9.6pt; margin: 4mm 0 1.6mm; }
+  .gd-unid { border: .3mm solid #B9BCC0; border-radius: 1.4mm; overflow: hidden; }
+  .gd-unid-h, .gd-unid-b { display: grid; grid-template-columns: 22mm 1fr; }
+  .gd-unid-h { background: #F1F1F2; font-size: 6.6pt; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #5A5C60; }
+  .gd-unid-h span { padding: 1.4mm 2.6mm; }
+  .gd-unid-h span:first-child, .gd-unid-b .c { border-right: .3mm solid #B9BCC0; }
+  .gd-unid-b .c { display: grid; place-items: center; font-size: 16pt; font-weight: 800; }
+  .gd-unid-b > div:last-child { padding: 2mm 2.6mm; }
+  .gd-unid .ln { padding: .7mm 0; border-bottom: .2mm dashed #D6D8DB; font-size: 10pt; }
+  .gd-unid .ln:last-child { border-bottom: 0; }
+  .gd-unid .ln small { color: #5A5C60; font-size: 8.6pt; }
+  .gd-unid .ln b { font-weight: 800; }
+  /* Cartas */
+  .gd-dest { font-weight: 700; line-height: 1.5; margin-bottom: 7mm; }
+  .gd-dest div:first-child { font-weight: 800; }
+  .gd-datos { margin: -1mm 0 4mm; }
+  .gd-datos span { color: #5A5C60; }
+  .gd-fechac { text-align: right; font-weight: 700; margin: 4mm 0 10mm; }
+
+  .captura { position: fixed; left: -10000px; top: 0; width: 210mm; }
+  .captura .gd-hoja { box-shadow: none; margin: 0; }
+  #imprimir { display: none; }
+  @media print {
+    @page { size: A4; margin: 0; }
+    html, body { background: #fff !important; padding: 0 !important; margin: 0 !important; min-height: 0 !important; height: auto !important; }
+    body > *:not(#imprimir) { display: none !important; }
+    #imprimir { display: block !important; }
+    #imprimir .gd-hoja { margin: 0; box-shadow: none; height: 296.5mm; page-break-after: always; break-after: page; }
+    #imprimir .gd-hoja:last-child { page-break-after: auto; break-after: auto; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+
+<header class="x5-top" id="top">
+  <a class="x5-back" href="index.html" id="volver" aria-label="Volver"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></a>
+  <img class="logo logo-mini" src="brand/x5-logo-blanco.png" alt="X5 Argentina">
+  <div><h1>Gestoría</h1><div class="sub" id="quien">Cargando…</div></div>
+  <div class="spacer"></div>
+  <button class="btn btn-ghost btn-sm" id="btn-act" title="Actualizar">↻</button>
+</header>
+
+<main id="app">
+  <!-- Lista -->
+  <section id="v-lista">
+    <div class="seg tabs" role="tablist" id="tabs">
+      <button data-tab="ops" class="on">Operaciones</button><button data-tab="gar">Garantías vigentes</button><button data-tab="aj" id="tab-aj" hidden>Ajustes</button>
+    </div>
+    <div id="t-ops">
+      <div class="barra"><input type="search" id="buscar" placeholder="Buscar titular, DNI, dominio, chasis…" autocomplete="off"></div>
+      <div class="filtro" id="filtro">
+        <button data-f="todas" class="on">Todas</button><button data-f="x5">X5</button><button data-f="motorplan">MotorPlan</button>
+        <button data-f="entrega">Entregas</button><button data-f="rescision">Rescisiones</button><button data-f="sin_legajo">Sin legajo</button><button data-f="anuladas">Anuladas</button>
+      </div>
+      <div class="ops" id="ops"></div>
+    </div>
+    <div id="t-gar" hidden><div class="ops" id="gars"></div></div>
+    <div id="t-aj" hidden></div>
+    <div class="foot">Desarrollado por <span class="dom-sign">The DOM Studio Web</span> · WhatsApp 261-3431216 · thedomstudioweb@gmail.com</div>
+    <div class="fab" id="fab" hidden>
+      <button class="btn btn-ghost" id="nueva-resc">+ Rescisión</button>
+      <button class="btn" id="nueva-ent">+ Entrega</button>
+    </div>
+  </section>
+
+  <!-- Formulario -->
+  <section id="v-form" hidden></section>
+
+  <!-- Operación -->
+  <section id="v-op" hidden></section>
+</main>
+
+<div id="imprimir"></div>
+<dialog id="dlg" class="card" style="max-width:420px;width:calc(100% - 32px);color:var(--text)"></dialog>
+
+<script src="x5-core.js"></script>
+<script src="gestoria-docs.js"></script>
+<script>
+(() => {
+'use strict';
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwd9HUXBTCrmuZKglXS7cvPa56RHW3LcQQuXz-OgaMzYVQvcTnUZDA-QOukvf0bWqTu/exec';
+const $ = (id) => document.getElementById(id), esc = X5.esc;
+const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
+const ses = store.get('x5_session', null);
+const token = ses && ses.token, user = (ses && ses.user) || {};
+const VEN = ['Gerente Comercial', 'Gestoría', 'Supervisor', 'Director Comercial General'];
+const ERR = { sin_permiso: 'No tenés permiso para esto.', tipo_invalido: 'Elegí entrega o rescisión.', empresa_invalida: 'Elegí la empresa.', falta_titular: 'Falta el titular.', falta_fecha: 'Falta la fecha.', no_encontrado: 'No se encontró la operación. Actualizá la lista.',
+  anulada: 'La operación está anulada.', falta_motivo: 'Escribí el motivo.', no_es_pdf: 'El archivo no es un PDF válido.', muy_grande: 'El PDF es demasiado grande (máximo 20 MB).', accion_invalida: 'Falta cargar el Code.gs nuevo en Apps Script.', archivo_invalido: 'No se pudo leer el archivo.' };
+const EMP = { x5: { n: 'X5', c: '#E3182D' }, motorplan: { n: 'MotorPlan', c: '#FF6A00' } };
+let D = store.get('x5_gestoria', null), tab = 'ops', filtro = 'todas', actual = null, seleccion = null;
+
+const post = async (b) => { const r = await fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ token }, b)) }); return r.json(); };
+const edita = () => !!(D && D.edita);
+const ajustes = () => (D && D.ajustes) || { empresas: {}, sucursales: ['Mendoza'] };
+const colorEmp = (id) => GDocs.empresa(ajustes(), id).color;
+const vencida = () => { store.del('x5_session'); X5.toast('Tu sesión venció. Ingresá de nuevo.', 'bad', 4000); setTimeout(() => location.replace('index.html?volver=gestoria.html'), 1500); };
+const fmtDNI = (v) => String(v || '').replace(/\D/g, '').slice(0, 9).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+const fmtMiles = (v) => { const n = String(v || '').replace(/\D/g, '').slice(0, 12); return n ? n.replace(/\B(?=(\d{3})+(?!\d))/g, '.') : ''; };
+
+/* ── Arranque ── */
+if (!VEN.includes(user.rol)) { document.body.innerHTML = '<div class="empty" style="padding:60px 20px">La Gestoría es para Gerencia, Gestoría, Dirección y Supervisión.<br><br><a class="btn btn-ghost" style="width:auto" href="index.html">Volver al Hub</a></div>'; return; }
+$('quien').textContent = user.nombre + ' · ' + user.rol + (['Supervisor', 'Director Comercial General'].includes(user.rol) ? ' · solo lectura' : '');
+if (user.rol === 'Gestoría') $('volver').href = 'index.html';
+pintarLista();
+cargar(false);
+$('btn-act').onclick = () => cargar(true);
+
+async function cargar(manual) {
+  try {
+    const r = await post({ action: 'gestoria_datos' });
+    if (r.error === 'sesion_vencida') return vencida();
+    if (!r.ok) throw new Error(r.error);
+    D = r; store.set('x5_gestoria', r);
+    if (actual) { const o = D.operaciones.find(x => x.id === actual.id); if (o) actual = o; }
+    refrescar(); if (manual) X5.toast('Actualizado', 'ok');
+  } catch (e) { X5.toast(ERR[e.message] || (D ? 'Sin conexión: ves la última copia.' : 'No se pudo cargar. Revisá la conexión.'), 'bad', 3800); refrescar(); }
+}
+function refrescar() {
+  $('fab').hidden = !edita(); $('tab-aj').hidden = !edita();
+  if (!$('v-op').hidden && actual) pintarOperacion(); else if ($('v-form').hidden) pintarLista();
+}
+function vista(v) { ['v-lista', 'v-form', 'v-op'].forEach(id => { $(id).hidden = id !== v; }); window.scrollTo(0, 0); if (v === 'v-op') requestAnimationFrame(escalar); }
+
+/* ── Lista ── */
+$('tabs').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; tab = b.dataset.tab; document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b)); pintarLista(); };
+$('filtro').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; filtro = b.dataset.f; document.querySelectorAll('#filtro button').forEach(x => x.classList.toggle('on', x === b)); pintarLista(); };
+$('buscar').oninput = () => pintarLista();
+$('nueva-ent').onclick = () => abrirForm({ tipo: 'entrega' });
+$('nueva-resc').onclick = () => abrirForm({ tipo: 'rescision' });
+
+const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+function tarjeta(o) {
+  const e = EMP[o.empresa] || EMP.x5, unidad = o.tipo === 'rescision' ? 'Rescisión' + (o.contrato ? ' · N.º ' + o.contrato : '') + (o.valor_nominal ? ' · $' + o.valor_nominal : '') : [o.marca, o.modelo].filter(Boolean).join(' ') + (o.dominio ? ' · ' + o.dominio.toUpperCase() : ' · dominio en trámite');
+  const chips = [`<span class="chip"><span class="emp-dot"></span>${esc(e.n)}</span>`, `<span class="chip">${o.tipo === 'rescision' ? 'Rescisión' : (o.condicion === 'usado' ? 'Usado' : '0 km')}</span>`];
+  if (o.anulada) chips.push('<span class="chip bad">Anulada</span>');
+  else chips.push(o.legajo_url ? '<span class="chip ok">Legajo en Drive</span>' : '<span class="chip warn">Falta legajo firmado</span>');
+  if (o.sucursal) chips.push(`<span class="chip">${esc(o.sucursal)}</span>`);
+  return `<button class="op${o.anulada ? ' anulada' : ''}" data-id="${esc(o.id)}" style="--emp:${colorEmp(o.empresa)}"><div class="r1"><b>${esc(String(o.titular).toUpperCase())}</b><span class="f">${esc(GDocs.fechaNum(o.fecha))}</span></div><div class="v">${esc(unidad)}</div><div class="chips">${chips.join('')}</div></button>`;
+}
+function pintarLista() {
+  $('t-ops').hidden = tab !== 'ops'; $('t-gar').hidden = tab !== 'gar'; $('t-aj').hidden = tab !== 'aj';
+  if (tab === 'aj') return pintarAjustes();
+  if (!D) { $('ops').innerHTML = $('gars').innerHTML = '<div class="empty"><span class="spinner"></span></div>'; return; }
+  const ops = D.operaciones || [];
+  if (tab === 'gar') return pintarGarantias(ops);
+  const q = norm($('buscar').value).trim();
+  const lista = ops.filter(o => {
+    if (filtro === 'anuladas') { if (!o.anulada) return false; } else if (o.anulada) return false;
+    if (filtro === 'x5' || filtro === 'motorplan') { if (o.empresa !== filtro) return false; }
+    if (filtro === 'entrega' || filtro === 'rescision') { if (o.tipo !== filtro) return false; }
+    if (filtro === 'sin_legajo' && o.legajo_url) return false;
+    if (!q) return true;
+    return norm([o.titular, o.dni, o.dominio, o.chasis, o.motor, o.marca, o.modelo, o.contrato, o.sucursal].join(' ')).includes(q) || String(o.dni).replace(/\D/g, '').includes(q.replace(/\D/g, '') || '§');
+  });
+  $('ops').innerHTML = lista.length ? lista.map(tarjeta).join('') : `<div class="empty">${ops.length ? 'No hay operaciones con ese filtro.' : 'Todavía no hay operaciones cargadas.' + (edita() ? '<br>Tocá <b>+ Entrega</b> o <b>+ Rescisión</b> para empezar.' : '')}</div>`;
+}
+$('ops').onclick = $('gars').onclick = (e) => { const b = e.target.closest('.op'); if (!b) return; actual = D.operaciones.find(o => o.id === b.dataset.id); if (actual) { seleccion = null; pintarOperacion(); vista('v-op'); } };
+
+function pintarGarantias(ops) {
+  const hoy = X5.hoyISO();
+  const gar = ops.filter(o => !o.anulada && o.tipo === 'entrega' && o.condicion === 'usado' && +o.garantia_dias > 0).map(o => ({ o, vence: GDocs.sumarDias(o.fecha, o.garantia_dias) }));
+  const vig = gar.filter(g => g.vence >= hoy).sort((a, b) => a.vence.localeCompare(b.vence));
+  const dias = (iso) => Math.round((Date.parse(iso + 'T12:00:00') - Date.parse(hoy + 'T12:00:00')) / 864e5);
+  $('gars').innerHTML = vig.length ? vig.map(g => { const d = dias(g.vence), o = g.o;
+    return `<button class="op" data-id="${esc(o.id)}" style="--emp:${colorEmp(o.empresa)}"><div class="gar"><div><b>${esc(String(o.titular).toUpperCase())}</b><div class="v">${esc([o.marca, o.modelo].join(' '))}${o.dominio ? ' · ' + esc(o.dominio.toUpperCase()) : ''}</div><div class="v">Vence el ${esc(GDocs.fechaNum(g.vence))} · ${esc(o.garantia_dias)} días</div></div><div class="dias" style="color:${d <= 7 ? 'var(--warn)' : 'var(--text)'}">${d}<small>${d === 1 ? 'día' : 'días'}</small></div></div></button>`; }).join('')
+    : '<div class="empty">No hay garantías vigentes.</div>';
+}
+
+/* ── Formulario ── */
+function campo(id, label, valor, extra) { return `<div class="field ${extra && extra.cls || ''}" ${extra && extra.wrap || ''}><label for="f-${id}">${label}</label><input id="f-${id}" value="${esc(valor || '')}" ${extra && extra.attr || ''}>${extra && extra.hint ? `<span class="hint">${extra.hint}</span>` : ''}</div>`; }
+function abrirForm(o) {
+  if (!edita()) return;
+  o = Object.assign({ empresa: 'x5', sucursal: ajustes().sucursales[0] || 'Mendoza', fecha: X5.hoyISO(), iva: 'Consumidor final', unidad_tipo: 'auto', condicion: 'usado', garantia_dias: '90', garantia_cubre: ['motor', 'caja', 'embrague'], docs: [] }, o);
+  if (o.tipo === 'rescision' && !o.id) o.empresa = 'motorplan';
+  const nuevo = !o.id, res = o.tipo === 'rescision';
+  const suc = ajustes().sucursales.slice(); if (o.sucursal && !suc.includes(o.sucursal)) suc.push(o.sucursal);
+  const segBtns = (name, opciones, v) => `<div class="seg ${name === 'empresa' ? 'emp-seg' : ''}" data-seg="${name}">${opciones.map(([val, t]) => `<button type="button" data-v="${val}" class="${String(v) === String(val) ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+  $('v-form').innerHTML = `
+    <div class="form-h"><button class="x5-back" id="f-cancelar" aria-label="Cancelar"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><h2>${nuevo ? 'Nueva' : 'Editar'} ${res ? 'rescisión' : 'entrega'}</h2></div>
+    <form id="frm" autocomplete="off" onsubmit="return false">
+      <div class="card"><div class="card-title"><span><span class="dot"></span>Operación</span></div>
+        <div class="field"><label>Empresa</label>${segBtns('empresa', [['x5', 'X5'], ['motorplan', 'MotorPlan']], o.empresa)}</div>
+        <div class="grid3">
+          <div class="field"><label for="f-sucursal">Sucursal</label><select id="f-sucursal">${suc.map(s => `<option ${s === o.sucursal ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></div>
+          ${campo('fecha', res ? 'Fecha de la carta' : 'Fecha de entrega', o.fecha, { attr: 'type="date" required' })}
+          ${res ? campo('contrato', 'N.º de título / contrato', o.contrato, { hint: 'Opcional' }) : campo('hora', 'Hora', o.hora, { attr: 'type="time"' })}
+        </div>
+        ${res ? '' : campo('remito', 'Remito N.º', o.remito, { hint: 'Opcional' })}
+      </div>
+      <div class="card"><div class="card-title"><span><span class="dot"></span>Titular</span></div>
+        ${campo('titular', 'Apellido y nombres', o.titular, { attr: 'required autocapitalize="words"' })}
+        <div class="grid2">${campo('dni', 'DNI', o.dni, { attr: 'inputmode="numeric"' })}${res ? campo('valor_nominal', 'Valor nominal ($)', o.valor_nominal, { attr: 'inputmode="numeric"' }) : campo('telefono', 'Teléfono', o.telefono, { attr: 'inputmode="tel"', hint: 'Opcional' })}</div>
+        ${res ? '' : `${campo('domicilio', 'Domicilio', o.domicilio, { hint: 'Calle, número y departamento' })}
+        <div class="field"><label for="f-iva">Condición frente al IVA</label><select id="f-iva">${['Consumidor final', 'Responsable inscripto', 'Monotributo', 'Exento'].map(x => `<option ${x === o.iva ? 'selected' : ''}>${x}</option>`).join('')}</select></div>`}
+      </div>
+      ${res ? '' : `
+      <div class="card"><div class="card-title"><span><span class="dot"></span>Unidad</span></div>
+        <div class="grid2"><div class="field"><label>Tipo</label>${segBtns('unidad_tipo', [['auto', 'Auto / camioneta'], ['moto', 'Moto']], o.unidad_tipo)}</div>
+        <div class="field"><label>Condición</label>${segBtns('condicion', [['0km', '0 km'], ['usado', 'Usado']], o.condicion)}</div></div>
+        <div class="grid3">${campo('marca', 'Marca', o.marca, { attr: 'style="text-transform:uppercase"' })}${campo('modelo', 'Modelo / versión', o.modelo, { attr: 'style="text-transform:uppercase"', cls: 'full-sm' })}${campo('color', 'Color', o.color, { attr: 'style="text-transform:uppercase"' })}</div>
+        <div class="grid2">${campo('chasis', 'Chasis', o.chasis, { attr: 'style="text-transform:uppercase" autocapitalize="characters"' })}${campo('motor', 'Motor', o.motor, { attr: 'style="text-transform:uppercase" autocapitalize="characters"' })}</div>
+        <div class="grid3">
+          <div class="field"><label for="f-dominio">Dominio</label><input id="f-dominio" value="${esc(o.dominio || '')}" style="text-transform:uppercase" maxlength="9"><label class="inline"><input type="checkbox" id="f-tramite" ${o.dominio ? '' : 'checked'}> En trámite</label></div>
+          ${campo('anio', 'Año', o.anio, { attr: 'inputmode="numeric" maxlength="4"', wrap: 'data-usado' })}
+          ${campo('km', 'Kilometraje', o.km, { attr: 'inputmode="numeric"', wrap: 'data-usado' })}
+        </div>
+      </div>
+      <div class="card" data-usado><div class="card-title"><span><span class="dot"></span>Garantía de servicio (usados)</span></div>
+        <div class="field"><label>Plazo</label>${segBtns('garantia_dias', [['0', 'Sin garantía'], ['30', '30 días'], ['45', '45'], ['60', '60'], ['90', '90']], o.garantia_dias || '0')}</div>
+        <div data-gar><div class="field"><label>Cubre</label><div class="checks">${GDocs.COBERTURAS.map(c => `<label class="chk"><input type="checkbox" name="cob" value="${c.id}" ${(o.garantia_cubre || []).includes(c.id) ? 'checked' : ''}>${esc(c.txt)}</label>`).join('')}</div></div>
+        ${campo('garantia_otra', 'Otro componente cubierto', o.garantia_otra, { hint: 'Opcional' })}</div>
+      </div>
+      <div class="card"><div class="card-title"><span><span class="dot"></span>Documentación que se entrega</span></div>
+        <div class="checks dos">${GDocs.DOCUMENTACION.map(d => `<label class="chk"><input type="checkbox" name="doc" value="${d.id}" ${(o.docs || []).includes(d.id) ? 'checked' : ''}>${esc(d.txt)}</label>`).join('')}</div>
+        <div style="margin-top:10px">${campo('docs_otros', 'Otros documentos', o.docs_otros, { hint: 'Separados por coma' })}</div>
+        ${campo('docs_nota', 'Observaciones', o.docs_nota, { hint: 'Ej.: el título se entrega cuando salga del registro' })}
+        <label class="inline" style="margin:4px 0 8px"><input type="checkbox" id="f-otro" ${o.receptor && String(o.receptor).toUpperCase() !== String(o.titular || '').toUpperCase() ? 'checked' : ''}> Retira otra persona (no el titular)</label>
+        <div class="grid2" id="f-recep">${campo('receptor', 'Nombre de quien retira', o.receptor)}${campo('receptor_dni', 'DNI de quien retira', o.receptor_dni, { attr: 'inputmode="numeric"' })}</div>
+        <span class="hint">Si marcás algún documento se arma la Constancia de entrega de documentación, con la firma de quien recibe.</span>
+      </div>`}
+      <div class="card"><div class="card-title"><span><span class="dot"></span>Notas internas</span></div><textarea id="f-notas" placeholder="No salen en los documentos">${esc(o.notas || '')}</textarea></div>
+      <div class="guardar"><button type="button" class="btn btn-ghost" id="f-cancelar2" style="flex:0 0 auto;width:auto">Cancelar</button><button type="button" class="btn" id="f-guardar">Guardar ${res ? 'rescisión' : 'entrega'}</button></div>
+    </form>`;
+  const f = $('frm'), st = { empresa: o.empresa, unidad_tipo: o.unidad_tipo, condicion: o.condicion, garantia_dias: String(o.garantia_dias || '0') };
+  const sync = () => {
+    f.querySelectorAll('[data-usado]').forEach(el => { el.hidden = st.condicion !== 'usado'; });
+    const g = f.querySelector('[data-gar]'); if (g) g.hidden = st.garantia_dias === '0';
+    if ($('f-tramite')) { $('f-dominio').disabled = $('f-tramite').checked; if ($('f-tramite').checked) $('f-dominio').value = ''; }
+    if ($('f-recep')) $('f-recep').hidden = !$('f-otro').checked;
+  };
+  f.querySelectorAll('[data-seg]').forEach(s => s.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; st[s.dataset.seg] = b.dataset.v; s.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); sync(); }));
+  f.addEventListener('change', sync);
+  f.addEventListener('input', (e) => {
+    const id = e.target.id;
+    if (id === 'f-dni' || id === 'f-receptor_dni') e.target.value = fmtDNI(e.target.value);
+    if (id === 'f-km' || id === 'f-valor_nominal') e.target.value = fmtMiles(e.target.value);
+    if (id === 'f-anio') e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4);
+    if (id === 'f-dominio' && e.target.value) $('f-tramite').checked = false;
+  });
+  sync();
+  const cancelar = () => { if (o.id) { pintarOperacion(); vista('v-op'); } else { vista('v-lista'); pintarLista(); } };
+  $('f-cancelar').onclick = $('f-cancelar2').onclick = cancelar;
+  $('f-guardar').onclick = async () => {
+    const val = (k) => $('f-' + k) ? $('f-' + k).value.trim() : '';
+    const op = { id: o.id || '', tipo: o.tipo, empresa: st.empresa, sucursal: val('sucursal'), fecha: val('fecha'), titular: val('titular'), dni: val('dni'), notas: $('f-notas').value.trim() };
+    if (res) Object.assign(op, { contrato: val('contrato'), valor_nominal: val('valor_nominal') });
+    else {
+      Object.assign(op, { hora: val('hora'), remito: val('remito'), telefono: val('telefono'), domicilio: val('domicilio'), iva: val('iva'), unidad_tipo: st.unidad_tipo, condicion: st.condicion,
+        marca: val('marca').toUpperCase(), modelo: val('modelo').toUpperCase(), color: val('color').toUpperCase(), chasis: val('chasis').toUpperCase().replace(/\s/g, ''), motor: val('motor').toUpperCase().replace(/\s/g, ''),
+        dominio: $('f-tramite').checked ? '' : val('dominio').toUpperCase().replace(/[\s-]/g, ''), anio: st.condicion === 'usado' ? val('anio') : '', km: st.condicion === 'usado' ? val('km') : '',
+        garantia_dias: st.condicion === 'usado' ? st.garantia_dias : '0', garantia_cubre: [...f.querySelectorAll('input[name=cob]:checked')].map(i => i.value), garantia_otra: val('garantia_otra'),
+        docs: [...f.querySelectorAll('input[name=doc]:checked')].map(i => i.value), docs_otros: val('docs_otros'), docs_nota: val('docs_nota'),
+        receptor: $('f-otro').checked ? val('receptor') : '', receptor_dni: $('f-otro').checked ? val('receptor_dni') : '' });
+    }
+    const falta = [];
+    if (!op.titular) falta.push(['titular', 'el titular']);
+    if (!op.fecha) falta.push(['fecha', 'la fecha']);
+    if (!res && !op.marca) falta.push(['marca', 'la marca']);
+    if (!res && !op.modelo) falta.push(['modelo', 'el modelo']);
+    if (falta.length) { X5.toast('Falta ' + falta.map(x => x[1]).join(', ') + '.', 'bad', 3500); $('f-' + falta[0][0]).focus(); return; }
+    const b = $('f-guardar'); b.disabled = true; b.textContent = 'Guardando…';
+    try {
+      const r = await post({ action: 'gestoria_guardar', op });
+      if (r.error === 'sesion_vencida') return vencida();
+      if (!r.ok) throw new Error(r.error);
+      const i = D.operaciones.findIndex(x => x.id === r.operacion.id);
+      if (i >= 0) D.operaciones[i] = r.operacion; else D.operaciones.unshift(r.operacion);
+      store.set('x5_gestoria', D); actual = r.operacion; seleccion = null;
+      X5.toast('Guardado ✓', 'ok'); pintarOperacion(); vista('v-op');
+    } catch (e) { X5.toast(ERR[e.message] || 'No se pudo guardar. Revisá la conexión.', 'bad', 4000); b.disabled = false; b.textContent = 'Guardar'; }
+  };
+  vista('v-form');
+}
+
+/* ── Operación: documentos, vista previa y legajo ── */
+const DOC_ORDEN = ['entrega', 'rc', 'garantia', 'constancia', 'rescision'];
+function disponibles(o) {
+  if (o.tipo === 'rescision') return ['rescision'];
+  return DOC_ORDEN.filter(id => id !== 'rescision' && (id !== 'garantia' || (o.condicion === 'usado' && +o.garantia_dias > 0)));
+}
+function docsElegidos() { return GDocs.documentos(actual, ajustes(), seleccion.ids, seleccion.copias); }
+function faltantesEmpresa(o) {
+  const e = GDocs.empresa(ajustes(), o.empresa), f = [];
+  const ids = seleccion ? seleccion.ids : GDocs.aplicables(o);
+  if (ids.includes('rc') && !e.jurisdiccion) f.push('jurisdicción (carta de responsabilidad civil)');
+  if (ids.includes('rescision')) { if (!e.cuit) f.push('CUIT'); if (!e.producto) f.push('nombre del título o contrato'); if (!e.articulo) f.push('artículo de rescate'); }
+  return f;
+}
+function pintarOperacion() {
+  const o = actual; if (!o) return;
+  if (!seleccion || seleccion.op !== o.id) seleccion = { op: o.id, ids: GDocs.aplicables(o), copias: {} };
+  const e = GDocs.empresa(ajustes(), o.empresa), ro = !edita() || !!o.anulada;
+  const filas = o.tipo === 'rescision'
+    ? [['Empresa', e.nombre], ['Fecha', GDocs.fechaNum(o.fecha)], ['Titular', String(o.titular).toUpperCase()], ['DNI', o.dni], ['Título N.º', o.contrato || '—'], ['Valor nominal', o.valor_nominal ? '$' + o.valor_nominal : '—'], ['Sucursal', o.sucursal]]
+    : [['Empresa', e.nombre], ['Entrega', GDocs.fechaNum(o.fecha) + (o.hora ? ' · ' + o.hora : '')], ['Titular', String(o.titular).toUpperCase()], ['DNI', o.dni || '—'], ['Unidad', [o.marca, o.modelo, o.color].filter(Boolean).join(' ') + ' · ' + (o.condicion === 'usado' ? 'usado' : '0 km')],
+      ['Chasis', o.chasis || '—'], ['Motor', o.motor || '—'], ['Dominio', o.dominio ? o.dominio.toUpperCase() : 'En trámite'], ['Garantía', o.condicion === 'usado' && +o.garantia_dias > 0 ? o.garantia_dias + ' días (vence ' + GDocs.fechaNum(GDocs.sumarDias(o.fecha, o.garantia_dias)) + ')' : '—'], ['Sucursal', o.sucursal]];
+  if (o.notas) filas.push(['Notas', o.notas]);
+  const falta = faltantesEmpresa(o);
+  const app = X5.esApp();
+  $('v-op').innerHTML = `
+    <div class="form-h"><button class="x5-back" id="o-volver" aria-label="Volver"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><h2>${o.tipo === 'rescision' ? 'Rescisión' : 'Entrega'} · ${esc(String(o.titular).toUpperCase())}</h2></div>
+    <div class="det">
+      <div class="col-a">
+        ${o.anulada ? `<div class="card" style="border-color:var(--bad)"><b style="color:var(--bad)">Anulada</b><div class="muted" style="font-size:.84rem;margin-top:4px">${esc(o.anulada_por)} · ${esc(GDocs.fechaNum(o.anulada))}<br>${esc(o.anulada_motivo)}</div></div>` : ''}
+        <div class="card resumen"><div class="card-title"><span><span class="dot" style="background:${e.color}"></span>Datos</span>${ro ? '' : '<button class="btn btn-ghost btn-sm" id="o-editar">Editar</button>'}</div>
+          <dl>${filas.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></div>
+        <div class="card"><div class="card-title"><span><span class="dot"></span>Documentos para firmar</span></div>
+          <div class="docsel" id="docsel">${disponibles(o).map(id => `<label class="d"><input type="checkbox" value="${id}" ${seleccion.ids.includes(id) ? 'checked' : ''}><span>${esc(GDocs.DOCS[id].titulo)}</span><select data-copias="${id}"><option value="1" ${(seleccion.copias[id] || GDocs.DOCS[id].copias) == 1 ? 'selected' : ''}>1 copia</option><option value="2" ${(seleccion.copias[id] || GDocs.DOCS[id].copias) == 2 ? 'selected' : ''}>Original + duplicado</option></select></label>`).join('')}</div>
+          ${falta.length ? `<div class="aviso">Faltan datos de ${esc(e.nombre)}: ${esc(falta.join(', '))}. Salen como línea para completar a mano.${edita() ? ' Cargalos en <b>Ajustes</b>.' : ''}</div>` : ''}
+          <div class="acc">
+            <button class="btn ancho" id="o-pdf">Descargar PDF</button>
+            <button class="btn btn-ghost" id="o-word">Word</button>
+            <button class="btn btn-ghost" id="o-print" ${app ? 'hidden' : ''}>Imprimir</button>
+            ${app ? '<button class="btn btn-ghost" id="o-compartir">Compartir</button>' : ''}
+          </div>
+        </div>
+        <div class="card"><div class="card-title"><span><span class="dot"></span>Legajo firmado</span></div>
+          ${o.legajo_url ? `<div class="legajo-ok"><span>✓</span><div><b>${esc(GDocs.nombreLegajo(o))}.pdf</b><br><span class="muted">${esc(o.legajo_por)} · ${esc(GDocs.fechaNum(o.legajo_fecha))}</span><br><a href="${esc(o.legajo_url)}" target="_blank" rel="noopener">Abrir en Drive</a></div></div>` : '<div class="legajo-falta">Todavía no se subió el legajo firmado.</div>'}
+          ${ro ? '' : `<label class="btn ${o.legajo_url ? 'btn-ghost' : ''}" style="margin-top:10px">${o.legajo_url ? 'Reemplazar legajo' : 'Subir legajo firmado'}<input type="file" id="o-legajo" accept="application/pdf,image/*" multiple hidden></label>
+          <span class="hint">Un PDF o fotos de las hojas firmadas (se enderezan con el escáner y se unen en un PDF). Se guarda en Drive como <b>Titular-Auto-Sucursal</b>.</span>`}
+          ${o.tipo === 'entrega' ? '<a class="btn btn-ghost" href="x5check.html" style="margin-top:10px">Checklist de la unidad (X5 Check)</a>' : ''}
+        </div>
+        ${ro || o.anulada ? '' : '<button class="btn btn-danger" id="o-anular">Anular operación</button>'}
+      </div>
+      <div>
+        <div class="prev-h"><b>Vista previa</b><span class="muted" style="font-size:.78rem" id="o-hojas"></span></div>
+        <div id="escala"><div id="hojas"></div></div>
+      </div>
+    </div>`;
+  $('o-volver').onclick = () => { actual = null; vista('v-lista'); pintarLista(); };
+  if ($('o-editar')) $('o-editar').onclick = () => abrirForm(Object.assign({}, o));
+  $('docsel').onchange = (ev) => {
+    const t = ev.target;
+    if (t.dataset.copias) seleccion.copias[t.dataset.copias] = +t.value;
+    else seleccion.ids = [...$('docsel').querySelectorAll('input:checked')].map(i => i.value);
+    pintarVista();
+  };
+  $('o-pdf').onclick = () => hacerPDF(false);
+  if ($('o-compartir')) $('o-compartir').onclick = () => hacerPDF(true);
+  $('o-word').onclick = hacerWord;
+  $('o-print').onclick = imprimir;
+  if ($('o-legajo')) $('o-legajo').onchange = (ev) => { const fs = [...ev.target.files]; ev.target.value = ''; if (fs.length) subirLegajo(fs); };
+  if ($('o-anular')) $('o-anular').onclick = anular;
+  pintarVista();
+}
+function pintarVista() {
+  const docs = docsElegidos();
+  $('hojas').innerHTML = docs.length ? docs.map(d => GDocs.hojas(d)).join('') : '<div class="empty" style="width:auto">Elegí al menos un documento.</div>';
+  const n = docs.reduce((s, d) => s + d.copias, 0); $('o-hojas').textContent = n ? n + (n === 1 ? ' hoja' : ' hojas') : '';
+  escalar();
+}
+function escalar() {
+  const c = $('escala'), h = $('hojas'); if (!c || !h) return;
+  if (!c.clientWidth) return requestAnimationFrame(escalar); // la vista todavía no se ve: medir en el próximo cuadro
+  const s = Math.min(1, c.clientWidth / (h.offsetWidth || 794)); h.style.transform = 'scale(' + s + ')'; c.style.height = (h.offsetHeight * s) + 'px';
+}
+window.addEventListener('resize', escalar);
+if (document.fonts) document.fonts.ready.then(escalar);
+
+const nombreArchivo = (ext) => GDocs.nombreLegajo(actual) + ' (para firmar).' + ext;
+function cargarScript(src, global) { return new Promise((ok, mal) => { if (window[global]) return ok(); const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => mal(new Error('No se pudo cargar ' + src)); document.head.appendChild(s); }); }
+
+async function hojasPDF(docs) {
+  await Promise.all([cargarScript('libs/html2canvas.min.js', 'html2canvas'), cargarScript('libs/pdf-lib.min.js', 'PDFLib')]);
+  if (document.fonts) await document.fonts.ready;
+  const cont = document.createElement('div'); cont.className = 'captura'; cont.innerHTML = docs.map(d => GDocs.hojas(d)).join(''); document.body.appendChild(cont);
+  await Promise.all([...cont.querySelectorAll('img')].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; })));
+  try {
+    const pdf = await PDFLib.PDFDocument.create();
+    for (const hoja of cont.querySelectorAll('.gd-hoja')) {
+      const canvas = await html2canvas(hoja, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false, windowWidth: 794 });
+      const jpg = await pdf.embedJpg(canvas.toDataURL('image/jpeg', 0.86));
+      const page = pdf.addPage([595.28, 841.89]); page.drawImage(jpg, { x: 0, y: 0, width: 595.28, height: 841.89 });
+    }
+    pdf.setTitle(GDocs.nombreLegajo(actual)); pdf.setProducer('X5 Cuyo · Hub Comercial');
+    return new Blob([await pdf.save()], { type: 'application/pdf' });
+  } finally { cont.remove(); }
+}
+async function hacerPDF(compartir) {
+  const docs = docsElegidos(); if (!docs.length) return X5.toast('Elegí al menos un documento.', 'bad');
+  const t = X5.toast('Armando el PDF…', '', 60000);
+  try {
+    const blob = await hojasPDF(docs), nom = nombreArchivo('pdf');
+    if (compartir) await X5.compartirArchivo(blob, nom, 'Documentos para firmar'); else await X5.guardarArchivo(blob, nom);
+    X5.toast('PDF listo ✓', 'ok');
+  } catch (e) { X5.toast('No se pudo armar el PDF.', 'bad', 4000); console.error(e); } finally { t.remove(); }
+}
+async function hacerWord() {
+  const docs = docsElegidos(); if (!docs.length) return X5.toast('Elegí al menos un documento.', 'bad');
+  const t = X5.toast('Armando el Word…', '', 60000);
+  try {
+    await cargarScript('libs/docx.min.js', 'docx');
+    const bytes = async (u) => new Uint8Array(await (await fetch(u)).arrayBuffer());
+    const img = { x5: await bytes('brand/x5-logo-rojo.png'), motorplan: await bytes('brand/motorplan-logo.png'), marcas: await bytes('brand/x5-marcas.png') };
+    const blob = await docx.Packer.toBlob(GDocs.word(docx, docs, img));
+    await X5.guardarArchivo(blob, nombreArchivo('docx')); X5.toast('Word listo ✓', 'ok');
+  } catch (e) { X5.toast('No se pudo armar el Word.', 'bad', 4000); console.error(e); } finally { t.remove(); }
+}
+function imprimir() {
+  const docs = docsElegidos(); if (!docs.length) return X5.toast('Elegí al menos un documento.', 'bad');
+  $('imprimir').innerHTML = docs.map(d => GDocs.hojas(d)).join('');
+  const titulo = document.title; document.title = nombreArchivo('pdf').replace(/\.pdf$/, '');
+  setTimeout(() => { window.print(); document.title = titulo; }, 120);
+}
+
+/* Legajo firmado: un PDF tal cual, o fotos que pasan por el escáner y se unen en un PDF */
+async function subirLegajo(files) {
+  if (actual.legajo_url && !confirm('Esta operación ya tiene legajo. ¿Reemplazarlo?')) return;
+  let blob;
+  try {
+    const pdfs = files.filter(f => f.type === 'application/pdf'), imgs = files.filter(f => /^image\//.test(f.type));
+    if (pdfs.length === 1 && !imgs.length) blob = pdfs[0];
+    else {
+      await Promise.all([cargarScript('libs/pdf-lib.min.js', 'PDFLib'), cargarScript('x5-scanner.js', 'X5Scanner')]);
+      const out = await PDFLib.PDFDocument.create();
+      for (const f of files) {
+        if (f.type === 'application/pdf') { const src = await PDFLib.PDFDocument.load(await f.arrayBuffer(), { ignoreEncryption: true }); (await out.copyPages(src, src.getPageIndices())).forEach(p => out.addPage(p)); continue; }
+        const canvas = await X5Scanner.abrir(f, { titulo: 'Hoja ' + (out.getPageCount() + 1), filtro: 'documento' });
+        if (!canvas) return; // canceló
+        const jpg = await out.embedJpg(canvas.toDataURL('image/jpeg', 0.82)), w = 595.28, h = w * canvas.height / canvas.width;
+        const pg = out.addPage([w, Math.max(h, 1)]); pg.drawImage(jpg, { x: 0, y: 0, width: w, height: h });
+      }
+      blob = new Blob([await out.save()], { type: 'application/pdf' });
+    }
+  } catch (e) { return X5.toast('No se pudo preparar el archivo.', 'bad', 4000); }
+  if (blob.size > 20 * 1048576) return X5.toast('El PDF supera los 20 MB.', 'bad', 5000);
+  const t = X5.toast('Guardando el legajo en Drive…', '', 90000);
+  try {
+    const b64 = await new Promise((ok, mal) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = mal; r.readAsDataURL(blob); });
+    const r = await post({ action: 'gestoria_legajo', id: actual.id, pdf: b64 });
+    if (r.error === 'sesion_vencida') return vencida();
+    if (!r.ok) throw new Error(r.error);
+    Object.assign(actual, { legajo_url: r.url, legajo_fecha: r.fecha, legajo_por: r.por }); store.set('x5_gestoria', D);
+    X5.toast(r.reemplazo ? 'Legajo reemplazado ✓' : 'Legajo guardado en Drive ✓', 'ok', 4000); pintarOperacion();
+  } catch (e) { X5.toast(ERR[e.message] || 'Se cortó la conexión: el legajo no se guardó.', 'bad', 5000); } finally { t.remove(); }
+}
+
+function anular() {
+  const dlg = $('dlg');
+  dlg.innerHTML = `<div class="card-title"><span>Anular operación</span></div><p class="muted" style="font-size:.86rem;margin-top:0">Queda en la lista como anulada, con tu nombre y el motivo. No se borra.</p>
+    <div class="field"><label for="a-mot">Motivo</label><input id="a-mot" placeholder="Ej.: cargada dos veces"></div>
+    <div class="row"><button class="btn btn-ghost" id="a-no">Cancelar</button><button class="btn btn-danger" id="a-si">Anular</button></div>`;
+  dlg.showModal(); $('a-no').onclick = () => dlg.close();
+  $('a-si').onclick = async () => {
+    const motivo = $('a-mot').value.trim(); if (!motivo) return $('a-mot').focus();
+    try {
+      const r = await post({ action: 'gestoria_anular', id: actual.id, motivo });
+      if (r.error === 'sesion_vencida') return vencida();
+      if (!r.ok) throw new Error(r.error);
+      Object.assign(actual, { anulada: X5.hoyISO(), anulada_por: user.nombre, anulada_motivo: motivo }); store.set('x5_gestoria', D);
+      dlg.close(); X5.toast('Operación anulada', 'ok'); pintarOperacion();
+    } catch (e) { X5.toast(ERR[e.message] || 'No se pudo anular.', 'bad'); }
+  };
+}
+
+/* ── Ajustes (Gerencia y Gestoría) ── */
+let ajEmp = 'x5';
+const CAMPOS_AJ = [['razon', 'Razón social'], ['nombre', 'Nombre corto'], ['domicilio', 'Domicilio (remitos y cartas)'], ['ciudad', 'Ciudad'], ['cp', 'Código postal'], ['cuit', 'CUIT'], ['domicilio_legal', 'Domicilio legal (membrete de la rescisión)'], ['tel', 'Teléfono'], ['web', 'Web'],
+  ['tel_reclamos', 'Teléfono de reclamos (garantía)'], ['mail_reclamos', 'Mail de reclamos (garantía)'], ['producto', 'Nombre del título o contrato (rescisión)'], ['producto_contrato', 'Tipo de contrato (rescisión)'], ['articulo', 'Artículo del rescate (rescisión)'], ['jurisdiccion', 'Jurisdicción (resp. civil)'], ['plazo_docs', 'Días para entregar la documentación'], ['color', 'Color de la marca']];
+function pintarAjustes() {
+  if (!edita()) { $('t-aj').innerHTML = ''; return; }
+  const e = GDocs.empresa(ajustes(), ajEmp), base = GDocs.EMPRESAS_BASE[ajEmp];
+  $('t-aj').innerHTML = `<div class="card"><div class="card-title"><span><span class="dot"></span>Datos de cada empresa</span></div>
+    <div class="seg emp-seg" id="aj-emp" style="margin-bottom:12px"><button data-v="x5" class="${ajEmp === 'x5' ? 'on' : ''}">X5</button><button data-v="motorplan" class="${ajEmp === 'motorplan' ? 'on' : ''}">MotorPlan</button></div>
+    <div class="grid2">${CAMPOS_AJ.map(([k, l]) => `<div class="field ${['razon', 'domicilio_legal', 'producto'].includes(k) ? 'full' : ''}"><label for="aj-${k}">${l}</label><input id="aj-${k}" ${k === 'color' ? 'type="color" style="height:46px;padding:4px"' : ''} value="${esc(e[k] || '')}" placeholder="${esc(base[k] || 'A completar')}"></div>`).join('')}
+    <div class="field full"><label for="aj-leyenda">Leyenda legal (membrete de la rescisión)</label><textarea id="aj-leyenda" class="leyenda">${esc(e.leyenda || '')}</textarea></div></div>
+    <span class="hint">Lo que quede vacío sale en los documentos como línea para completar a mano. El logo de cada empresa es el de la marca; para cambiarlo, pedíselo a The DOM Studio Web.</span></div>
+    <div class="card"><div class="card-title"><span><span class="dot"></span>Sucursales</span></div><textarea id="aj-suc" placeholder="Una por línea">${esc(ajustes().sucursales.join('\n'))}</textarea><span class="hint">Una por línea. Forman parte del nombre del legajo.</span></div>
+    <button class="btn" id="aj-guardar" style="margin-top:14px">Guardar ajustes</button>`;
+  $('aj-emp').onclick = (ev) => { const b = ev.target.closest('button'); if (!b) return; ajEmp = b.dataset.v; pintarAjustes(); };
+  $('aj-guardar').onclick = async () => {
+    const emp = {}; CAMPOS_AJ.forEach(([k]) => { emp[k] = $('aj-' + k).value.trim(); }); emp.leyenda = $('aj-leyenda').value.trim();
+    const sucursales = $('aj-suc').value.split('\n').map(s => s.trim()).filter(Boolean);
+    try {
+      const r = await post({ action: 'gestoria_ajustes', ajustes: { empresas: { [ajEmp]: emp }, sucursales } });
+      if (r.error === 'sesion_vencida') return vencida();
+      if (!r.ok) throw new Error(r.error);
+      D.ajustes = r.ajustes; store.set('x5_gestoria', D); X5.toast('Ajustes guardados ✓', 'ok'); pintarAjustes();
+    } catch (e) { X5.toast(ERR[e.message] || 'No se pudieron guardar.', 'bad'); }
+  };
+}
+})();
+</script>
+<script src="x5-nav.js"></script>
+</body>
+</html>

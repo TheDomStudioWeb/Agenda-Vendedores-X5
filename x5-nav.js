@@ -37,6 +37,7 @@
     legajo: '<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/>',
     dni: '<rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="8" cy="12" r="2.5"/><path d="M13 10h5M13 14h3"/>',
     check: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
+    gestoria: '<path d="M4 4h10l6 6v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/><path d="M14 4v6h6M7 14l2.5 2.5L14 12M7 9h4"/>',
     mas: '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
     buscar: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
     salir: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>'
@@ -49,12 +50,15 @@
     ['Auditoría', 'simulador.html', 'auditoria'], ['Objeciones', 'entrenador.html', 'objeciones'], ['Contratos', 'contratos.html', 'contratos'],
     ['Padrinos', 'padrinos.html', 'padrinos'], ['Legajos', 'unificador.html', 'legajo'], ['Validador DNI', 'dni.html', 'dni'],
     ['X5 Check', 'x5check.html', 'check'], ['Ingreso y egreso', 'asistencia.html', 'asistencia']
-  ];
+  ].concat(['Gerente Comercial', 'Gestoría', 'Supervisor', 'Director Comercial General'].indexOf(rol) >= 0 ? [['Gestoría', 'gestoria.html', 'gestoria']] : []);
   // [texto, enlace, ícono, pestaña del CRM que lo enciende]
-  const BARRA = jefe
+  // Rol «Gestoría»: solo su módulo y las herramientas de documentos
+  const gestor = rol === 'Gestoría';
+  if (gestor) HERR.splice(0, HERR.length, ['Gestoría', 'gestoria.html', 'gestoria'], ['Legajos', 'unificador.html', 'legajo'], ['Validador DNI', 'dni.html', 'dni'], ['X5 Check', 'x5check.html', 'check']);
+  const BARRA = gestor ? HERR.map(h => h.slice()) : jefe
     ? [['Inicio', 'index.html', 'inicio'], ['CRM', 'crm.html', 'crm', ['agenda', 'leads', 'resumen']], ['Contratos', 'contratos.html', 'contratos'], ['Métricas', 'crm.html?tab=dashboard', 'metricas', ['dashboard']], ['Más', '#mas', 'mas']]
     : [['Inicio', 'index.html', 'inicio'], ['Agenda', 'crm.html?tab=agenda&ver=hoy', 'agenda', ['agenda', 'resumen', 'dashboard']], ['Leads', 'crm.html?tab=leads&ver=hoy', 'leads', ['leads']], ['Armador', 'armador.html', 'armador'], ['Más', '#mas', 'mas']];
-  const LATERAL = [['Inicio', 'index.html', 'inicio'], ['Agenda', 'crm.html?tab=agenda&ver=hoy', 'agenda', ['agenda', 'resumen']], ['Leads', 'crm.html?tab=leads&ver=hoy', 'leads', ['leads']]]
+  const LATERAL = gestor ? [] : [['Inicio', 'index.html', 'inicio'], ['Agenda', 'crm.html?tab=agenda&ver=hoy', 'agenda', ['agenda', 'resumen']], ['Leads', 'crm.html?tab=leads&ver=hoy', 'leads', ['leads']]]
     .concat(jefe ? [['Métricas', 'crm.html?tab=dashboard', 'metricas', ['dashboard']]] : []);
 
   const archivo = (h) => h.split('?')[0];

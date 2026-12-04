@@ -44,6 +44,8 @@
  * v2.19: carga masiva de leads desde Excel (gerencia y jefes; sin duplicados por teléfono; un solo aviso por asesor).
  * v2.20: legajo de la venta en Google Drive (carpeta «Legajos X5 Cuyo», un PDF por venta, aviso al jefe).
  * v2.21: la facturación de la venta es la cuota del plan; el aviso de venta sale al cargar el código del plan (sin exigir monto).
+ * v2.28: módulo Gestoría (hoja «Gestoria», rol «Gestoría»): entregas y rescisiones de X5 y MotorPlan, documentos para firmar
+ *       y legajo firmado en Drive («Titular-Auto-Sucursal»). Ven Gerencia, Gestoría, Dirección y Supervisión; editan Gerencia y Gestoría.
  * v2.27: mensaje del equipo «No vendemos por teléfono» (no_telefono).
  * v2.26: mensajes de WhatsApp del equipo editables por gerencia (propiedad PLANTILLAS) y resumen del día por Telegram a las 8 (lunes a sábado).
  * v2.25: saludo a los padrinos cada 60 días para pedir referidos (columnas «contactos» y «ultimo_contacto» en Padrinos).
@@ -173,10 +175,12 @@ function doPost(e) {
     if (esPersonal_(usuario) && String(body.action).indexOf('asistencia_') !== 0) return json_({ ok: false, error: 'sin_permiso' });
     // Rol «RRHH»: solo ve los registros de horas y exporta el PDF. No marca, no corrige, no entra a nada más
     if (esRRHH_(usuario) && String(body.action) !== 'asistencia_datos') return json_({ ok: false, error: 'sin_permiso' });
+    // Rol «Gestoría»: solo el módulo de Gestoría (entregas, rescisiones y legajos firmados)
+    if (esGestoria_(usuario) && String(body.action).indexOf('gestoria_') !== 0) return json_({ ok: false, error: 'sin_permiso' });
     // Rol «Control»: únicamente mira el gestor de contratos (ver todo, sin modificar nada ni entrar al CRM)
     if (esControl_(usuario) && ['contratos_datos', 'contratos_precios'].indexOf(String(body.action)) < 0) return json_({ ok: false, error: 'sin_permiso' });
     // Rol «Supervisor»: mira todo (CRM completo y contratos) y nada más. Solo se aceptan pedidos de lectura; cualquier otra acción se rechaza acá, antes de tocar la planilla
-    if (esSupervisor_(usuario) && !(esDirector_(usuario) && String(body.action).indexOf('radar_') === 0) && ['datos', 'contratos_datos', 'contratos_precios', 'asistencia_datos', 'padrinos_datos', 'radar_datos', 'entreno_datos'].indexOf(String(body.action)) < 0) return json_({ ok: false, error: 'sin_permiso' });
+    if (esSupervisor_(usuario) && !(esDirector_(usuario) && String(body.action).indexOf('radar_') === 0) && ['datos', 'contratos_datos', 'contratos_precios', 'asistencia_datos', 'padrinos_datos', 'radar_datos', 'entreno_datos', 'gestoria_datos'].indexOf(String(body.action)) < 0) return json_({ ok: false, error: 'sin_permiso' });
 
     // Lectura de datos y enlace de Telegram (la sesión viaja en el cuerpo, no en la dirección)
     if (body.action === 'datos') { if (!usuario) return json_({ ok: false, error: 'sesion_vencida' }); return json_(armarDatos_(usuario)); }
@@ -195,6 +199,9 @@ function doPost(e) {
 
     // Radar de usados: reservas, retoques de fotos, proveedores y stock propio
     if (String(body.action).indexOf('radar_') === 0) return json_(despacharRadar_(body, usuario));
+
+    // Gestoría: entregas, rescisiones, documentos y legajo firmado
+    if (String(body.action).indexOf('gestoria_') === 0) return json_(despacharGestoria_(body, usuario));
 
     // Control de contratos (solo números y estados; no guarda archivos)
     if (String(body.action).indexOf('contratos_') === 0) return json_(despacharContratos_(body, usuario));
@@ -1608,7 +1615,7 @@ const MAX_TURNO_HORAS = 16;   // una salida marcada más tarde que esto queda se
 const SEDE_RADIO_M = 150;     // a más de esto de la agencia, la marca queda «fuera de la agencia»
 function esPersonal_(u) { return u.rol === ROL_PERSONAL; }
 function esRRHH_(u) { return u.rol === ROL_RRHH; }
-function fueraDeVentas_(rol) { return rol === ROL_PERSONAL || rol === ROL_RRHH; }
+function fueraDeVentas_(rol) { return rol === ROL_PERSONAL || rol === ROL_RRHH || rol === ROL_GESTORIA; }
 function veTodaAsistencia_(u) { return esGerente_(u) || esSupervisor_(u) || esRRHH_(u); }
 
 // Ubicación: «lat,lon,precisión» (precisión en metros). «sin_ubicacion» si el teléfono no la pudo dar.
@@ -2650,4 +2657,176 @@ function enviarResumenDiario_() {
     const nom = String(p.nombre).split(' ')[0];
     enviarA_([p.nombre], `☀️ <b>Buen día, ${esc_(nom)}</b>\n\n` + partes.join('\n\n'), HUB_URL, 'Abrir el Hub');
   });
+}
+
+
+// =====================================================================
+//  GESTORÍA (v2.28) — entregas y rescisiones de X5 y MotorPlan
+//  Cada operación arma sus documentos en el Hub (formulario de entrega, responsabilidad civil, garantía,
+//  constancia de documentación o carta de rescisión). El legajo firmado se guarda en Drive con el nombre
+//  «Titular-Auto-Sucursal». Ven: Gerencia, Gestoría, Dirección y Supervisión. Editan: Gerencia y Gestoría.
+//  Los datos de cada empresa (razón social, CUIT, leyenda, reclamos…) quedan en la propiedad GESTORIA_AJUSTES.
+// =====================================================================
+const ROL_GESTORIA = 'Gestoría';
+const HOJA_GESTORIA = 'Gestoria';
+const COL_GESTORIA = ['id', 'tipo', 'empresa', 'sucursal', 'fecha', 'hora', 'titular', 'dni', 'domicilio', 'iva', 'telefono',
+  'unidad_tipo', 'condicion', 'marca', 'modelo', 'color', 'anio', 'km', 'chasis', 'motor', 'dominio', 'remito',
+  'contrato', 'valor_nominal', 'garantia_dias', 'garantia_cubre', 'garantia_otra', 'docs', 'docs_otros', 'docs_nota', 'receptor', 'receptor_dni', 'notas',
+  'legajo_url', 'legajo_fecha', 'legajo_por', 'creado_por', 'creado', 'actualizado', 'actualizado_por', 'anulada', 'anulada_por', 'anulada_motivo'];
+// Lo que se carga desde la pantalla (el resto lo pone el servidor)
+const GESTORIA_EDITABLES = ['tipo', 'empresa', 'sucursal', 'fecha', 'hora', 'titular', 'dni', 'domicilio', 'iva', 'telefono', 'unidad_tipo', 'condicion', 'marca', 'modelo', 'color',
+  'anio', 'km', 'chasis', 'motor', 'dominio', 'remito', 'contrato', 'valor_nominal', 'garantia_dias', 'garantia_cubre', 'garantia_otra', 'docs', 'docs_otros', 'docs_nota', 'receptor', 'receptor_dni', 'notas'];
+// Se guardan como texto para que Sheets no los convierta en números o fechas
+const GESTORIA_TEXTO = ['fecha', 'hora', 'dni', 'telefono', 'anio', 'km', 'chasis', 'motor', 'dominio', 'remito', 'contrato', 'valor_nominal', 'receptor_dni', 'garantia_dias'];
+const GESTORIA_EMPRESAS = ['x5', 'motorplan'];
+const GESTORIA_CAMPOS_EMPRESA = ['nombre', 'razon', 'domicilio', 'ciudad', 'cp', 'cuit', 'leyenda', 'domicilio_legal', 'tel', 'web', 'color', 'tel_reclamos', 'mail_reclamos', 'producto', 'producto_contrato', 'articulo', 'jurisdiccion', 'plazo_docs'];
+const GESTORIA_SUCURSALES = ['Mendoza'];
+
+function esGestoria_(u) { return u.rol === ROL_GESTORIA; }
+function gestoriaVe_(u) { return esGerente_(u) || esGestoria_(u) || esSupervisor_(u); }   // Supervisor y Director: solo lectura
+function gestoriaEdita_(u) { return esGerente_(u) || esGestoria_(u); }
+function hojaGestoria_() { return hojaContratos_(HOJA_GESTORIA, COL_GESTORIA); }
+
+function despacharGestoria_(body, u) {
+  if (!gestoriaVe_(u)) return { ok: false, error: 'sin_permiso' };
+  const a = String(body.action);
+  if (a === 'gestoria_datos') return gestoriaDatos_(u);
+  if (!gestoriaEdita_(u)) return { ok: false, error: 'sin_permiso' };
+  const lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    if (a === 'gestoria_guardar') return gestoriaGuardar_(body, u);
+    if (a === 'gestoria_anular') return gestoriaAnular_(body, u);
+    if (a === 'gestoria_ajustes') return gestoriaAjustesGuardar_(body, u);
+    if (a === 'gestoria_legajo') return gestoriaLegajo_(body, u);
+    return { ok: false, error: 'accion_invalida' };
+  } finally { lock.releaseLock(); }
+}
+
+function gestoriaAjustes_() {
+  let a = null;
+  try { a = JSON.parse(PropertiesService.getScriptProperties().getProperty('GESTORIA_AJUSTES') || 'null'); } catch (e) {}
+  a = a && typeof a === 'object' ? a : {};
+  if (!a.empresas || typeof a.empresas !== 'object') a.empresas = {};
+  if (!Array.isArray(a.sucursales) || !a.sucursales.length) a.sucursales = GESTORIA_SUCURSALES.slice();
+  return a;
+}
+
+function gestoriaFila_(r) {
+  const o = {};
+  COL_GESTORIA.forEach(k => { const v = r[k]; o[k] = v instanceof Date ? Utilities.formatDate(v, Session.getScriptTimeZone(), "yyyy-MM-dd'T'HH:mm:ss") : txtP_(v); });
+  ['docs', 'garantia_cubre'].forEach(k => { o[k] = o[k] ? o[k].split(',').map(x => x.trim()).filter(Boolean) : []; });
+  o.id = String(o.id);
+  return o;
+}
+
+function gestoriaDatos_(u) {
+  hojaGestoria_();
+  const ops = leerHoja_(HOJA_GESTORIA).map(gestoriaFila_).filter(o => o.id).sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)) || String(b.id).localeCompare(String(a.id)));
+  return { ok: true, usuario: { nombre: u.nombre, rol: u.rol }, edita: gestoriaEdita_(u), operaciones: ops, ajustes: gestoriaAjustes_(), servidor: new Date().toISOString() };
+}
+
+function gestoriaCelda_(k, v) {
+  if (v == null) return '';
+  let t = Array.isArray(v) ? v.map(x => String(x).replace(/,/g, ' ').trim()).filter(Boolean).join(',') : String(v);
+  t = t.replace(/\s+/g, ' ').trim().slice(0, k === 'notas' || k === 'docs_nota' || k === 'docs_otros' ? 600 : 160);
+  if (/^[=+\-@]/.test(t)) return "'" + t;
+  if (GESTORIA_TEXTO.indexOf(k) > -1 && t !== '') return "'" + t;
+  return t;
+}
+
+function gestoriaGuardar_(body, u) {
+  const op = body.op || {};
+  const tipo = String(op.tipo || ''), empresa = String(op.empresa || '');
+  if (['entrega', 'rescision'].indexOf(tipo) < 0) return { ok: false, error: 'tipo_invalido' };
+  if (GESTORIA_EMPRESAS.indexOf(empresa) < 0) return { ok: false, error: 'empresa_invalida' };
+  if (!txtP_(op.titular)) return { ok: false, error: 'falta_titular' };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(op.fecha || ''))) return { ok: false, error: 'falta_fecha' };
+  const sh = hojaGestoria_(), headers = asegurarColumnas_(sh, COL_GESTORIA);
+  const id = String(op.id || '').trim(), ahora = new Date();
+  const fila = id ? buscarFila_(sh, id) : -1;
+  if (id && fila < 0) return { ok: false, error: 'no_encontrado' };
+  let actual;
+  if (fila > 0) {
+    actual = sh.getRange(fila, 1, 1, headers.length).getValues()[0];
+    if (txtP_(actual[headers.indexOf('anulada')])) return { ok: false, error: 'anulada' };
+  } else {
+    actual = headers.map(() => '');
+    actual[headers.indexOf('id')] = String(Date.now());
+    actual[headers.indexOf('creado_por')] = u.nombre;
+    actual[headers.indexOf('creado')] = ahora;
+  }
+  GESTORIA_EDITABLES.forEach(k => { const i = headers.indexOf(k); if (i > -1 && Object.prototype.hasOwnProperty.call(op, k)) actual[i] = gestoriaCelda_(k, op[k]); });
+  actual[headers.indexOf('actualizado')] = ahora;
+  actual[headers.indexOf('actualizado_por')] = u.nombre;
+  if (fila > 0) sh.getRange(fila, 1, 1, headers.length).setValues([actual]);
+  else sh.appendRow(actual);
+  const o = {}; headers.forEach((h, i) => o[h] = actual[i]);
+  return { ok: true, operacion: gestoriaFila_(o) };
+}
+
+function gestoriaAnular_(body, u) {
+  const id = String(body.id || '').trim(), motivo = txtP_(body.motivo).slice(0, 300);
+  if (!id) return { ok: false, error: 'faltan_datos' };
+  if (!motivo) return { ok: false, error: 'falta_motivo' };
+  const sh = hojaGestoria_(), headers = asegurarColumnas_(sh, COL_GESTORIA), fila = buscarFila_(sh, id);
+  if (fila < 0) return { ok: false, error: 'no_encontrado' };
+  const put = (h, v) => sh.getRange(fila, headers.indexOf(h) + 1).setValue(v);
+  put('anulada', new Date()); put('anulada_por', u.nombre); put('anulada_motivo', gestoriaCelda_('anulada_motivo', motivo));
+  return { ok: true };
+}
+
+function gestoriaAjustesGuardar_(body, u) {
+  const a = gestoriaAjustes_(), entrada = body.ajustes || {};
+  GESTORIA_EMPRESAS.forEach(id => {
+    const e = entrada.empresas && entrada.empresas[id]; if (!e || typeof e !== 'object') return;
+    const dst = a.empresas[id] = a.empresas[id] || {};
+    GESTORIA_CAMPOS_EMPRESA.forEach(k => { if (Object.prototype.hasOwnProperty.call(e, k)) dst[k] = String(e[k] == null ? '' : e[k]).replace(/\s+/g, ' ').trim().slice(0, k === 'leyenda' ? 900 : 160); });
+    if (dst.color && !/^#[0-9a-f]{6}$/i.test(dst.color)) dst.color = '';
+  });
+  if (Array.isArray(entrada.sucursales)) {
+    const s = entrada.sucursales.map(x => String(x).replace(/[-\\/:*?"<>|]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40)).filter(Boolean);
+    a.sucursales = s.filter((x, i) => s.indexOf(x) === i).slice(0, 20);
+    if (!a.sucursales.length) a.sucursales = GESTORIA_SUCURSALES.slice();
+  }
+  a.actualizado = new Date().toISOString(); a.actualizado_por = u.nombre;
+  PropertiesService.getScriptProperties().setProperty('GESTORIA_AJUSTES', JSON.stringify(a));
+  return { ok: true, ajustes: a };
+}
+
+// Nombre del legajo: Titular-Auto-Sucursal (en una rescisión, «Rescisión» y el número si lo hay)
+function gestoriaNombreLegajo_(o) {
+  const limpio = (s) => txtP_(s).replace(/[\\/:*?"<>|#%&{}$!'@`=+]/g, ' ').replace(/\s+/g, ' ').trim();
+  const auto = o.tipo === 'rescision' ? 'Rescisión' + (txtP_(o.contrato) ? ' ' + txtP_(o.contrato) : '') : [txtP_(o.marca), txtP_(o.modelo)].filter(Boolean).join(' ');
+  return [limpio(o.titular).toUpperCase() || 'Sin titular', limpio(auto).toUpperCase() || 'Sin unidad', limpio(o.sucursal) || 'Sin sucursal'].join('-');
+}
+function carpetaGestoria_() {
+  const props = PropertiesService.getScriptProperties(), id = props.getProperty('GESTORIA_CARPETA');
+  if (id) { try { const f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (e) {} }
+  const f = DriveApp.createFolder('Legajos Gestoría X5 Cuyo');
+  props.setProperty('GESTORIA_CARPETA', f.getId());
+  return f;
+}
+
+function gestoriaLegajo_(body, u) {
+  const id = String(body.id || '').trim(), b64 = String(body.pdf || '');
+  if (!id || !b64) return { ok: false, error: 'faltan_datos' };
+  const sh = hojaGestoria_(), headers = asegurarColumnas_(sh, COL_GESTORIA), fila = buscarFila_(sh, id);
+  if (fila < 0) return { ok: false, error: 'no_encontrado' };
+  const vals = sh.getRange(fila, 1, 1, headers.length).getValues()[0], o = {};
+  headers.forEach((h, i) => o[h] = vals[i]);
+  if (txtP_(o.anulada)) return { ok: false, error: 'anulada' };
+  let bytes; try { bytes = Utilities.base64Decode(b64.replace(/^data:[^,]*,/, '')); } catch (e) { return { ok: false, error: 'archivo_invalido' }; }
+  if (bytes.length > LEGAJO_MAX_MB * 1048576) return { ok: false, error: 'muy_grande', max_mb: LEGAJO_MAX_MB };
+  if (String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3]) !== '%PDF') return { ok: false, error: 'no_es_pdf' };
+  const nombre = gestoriaNombreLegajo_(o) + '.pdf';
+  const empresa = o.empresa === 'motorplan' ? 'MotorPlan' : 'X5';
+  const carpeta = subcarpeta_(subcarpeta_(carpetaGestoria_(), empresa), String(txtP_(o.fecha) || hoyP_()).slice(0, 7));
+  const archivo = carpeta.createFile(Utilities.newBlob(bytes, 'application/pdf', nombre));
+  archivo.setDescription(`${o.tipo === 'rescision' ? 'Rescisión' : 'Entrega'} ${empresa} · ${txtP_(o.titular)} · cargado por ${u.nombre}`);
+  const previo = txtP_(o.legajo_url), mPrev = previo.match(/\/d\/([\w-]{20,})/);
+  if (mPrev) { try { DriveApp.getFileById(mPrev[1]).setTrashed(true); } catch (e) {} }   // el anterior queda 30 días en la papelera
+  const url = archivo.getUrl(), cuando = new Date();
+  const put = (h, v) => sh.getRange(fila, headers.indexOf(h) + 1).setValue(v);
+  put('legajo_url', url); put('legajo_fecha', cuando); put('legajo_por', u.nombre);
+  return { ok: true, url, nombre, fecha: Utilities.formatDate(cuando, Session.getScriptTimeZone(), "yyyy-MM-dd'T'HH:mm:ss"), por: u.nombre, reemplazo: !!previo };
 }
