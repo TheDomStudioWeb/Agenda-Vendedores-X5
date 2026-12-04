@@ -214,7 +214,7 @@
     </div>
     <div id="t-gar" hidden><div class="ops" id="gars"></div></div>
     <div id="t-aj" hidden></div>
-    <div class="foot">Gestoría v3 · Desarrollado por <span class="dom-sign">The DOM Studio Web</span> · WhatsApp 261-3431216 · thedomstudioweb@gmail.com</div>
+    <div class="foot">Gestoría v4 · Desarrollado por <span class="dom-sign">The DOM Studio Web</span> · WhatsApp 261-3431216 · thedomstudioweb@gmail.com</div>
     <div class="fab" id="fab" hidden>
       <button class="btn btn-ghost" id="nueva-resc">+ Rescisión</button>
       <button class="btn" id="nueva-ent">+ Entrega</button>
@@ -277,10 +277,6 @@ const fmtMiles = (v) => { const n = String(v || '').replace(/\D/g, '').slice(0, 
 if (!VEN.includes(user.rol)) { document.body.innerHTML = '<div class="empty" style="padding:60px 20px">La Gestoría es para Gerencia, Gestoría, Dirección y Supervisión.<br><br><a class="btn btn-ghost" style="width:auto" href="index.html">Volver al Hub</a></div>'; return; }
 const quien = user.nombre + ' · ' + user.rol + (['Supervisor', 'Director Comercial General'].includes(user.rol) ? ' · solo lectura' : '');
 const estado = (t) => { $('quien').textContent = quien + (t ? ' · ' + t : ''); };
-estado(D ? 'actualizando…' : 'conectando…');
-if (user.rol === 'Gestoría') $('volver').href = 'index.html';
-refrescar();
-cargar(false);
 $('btn-act').onclick = () => cargar(true);
 
 async function cargar(manual) {
@@ -664,6 +660,12 @@ function pintarAjustes() {
     } catch (e) { X5.toast(ERR[e.message] || 'No se pudieron guardar.', 'bad'); }
   };
 }
+
+/* Arranque: al final, cuando todas las funciones y constantes ya existen */
+estado(D ? 'actualizando…' : 'conectando…');
+if (user.rol === 'Gestoría') $('volver').href = 'index.html';
+refrescar();
+cargar(false);
 })();
 </script>
 <script src="x5-nav.js"></script>
