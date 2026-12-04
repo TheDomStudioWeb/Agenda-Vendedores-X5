@@ -407,6 +407,7 @@
       </div>
       <div class="fsum hidden" id="fs-leads"></div>
       <div class="acc" style="margin-top:10px"><button type="button" class="btn btn-ghost btn-sm" data-dup="leads" id="btn-dup-leads">Buscar duplicados</button> <button type="button" class="btn btn-ghost btn-sm ger-only hidden" data-arch="1">Limpiar / archivar</button></div>
+      <div id="reprog-box"></div>
       <div id="recuperar-box"></div>
       <div id="lista-leads" style="margin-top:12px"></div>
     </div>
@@ -1082,7 +1083,7 @@ function renderLeads() {
   if (filtro.leads === 'abiertos') data = data.filter(l => l.estado !== 'descartado');
   if (filtro.leads === 'vencidos') data = data.filter(l => l.estado === 'pendiente' && vencido(l.fecha_asignacion, l.hora_limite));
   if (filtro.leads === 'recuperar') data = data.filter(l => etapaRecuperar(l));
-  pintarRecuperar(ver);
+  pintarRecuperar(ver); pintarReprogramar(ver);
   data = data.filter(l => coincide(l, q, ['cliente', 'telefono', 'interes', 'asignado_a', 'origen']));
   pintarFiltros('leads', data.length);
   // Primero los vencidos, después por límite
@@ -1172,6 +1173,65 @@ function renderPlantillas() {
     try { const r = await apiPost({ action: 'plantillas_guardar', token, plantillas }); if (r && r.error === 'sesion_vencida') return sesionVencida(); if (!r || !r.ok) throw new Error((r && r.error) || 'error'); db.plantillas = r.plantillas; store.set('x5_db', db); X5.toast('Mensajes guardados para todo el equipo', 'ok', 3000); }
     catch (x) { X5.toast('No se pudieron guardar. Revisá la conexión.', 'bad', 3500); }
     finally { b.disabled = false; }
+  };
+}
+
+/* ── Reprogramar leads vencidos en masa (gerencia y jefes) ─────
+   Reparte los vencidos pendientes de a N por día y por asesor desde una fecha, con una hora límite.
+   Respeta el filtro «Asesor o equipo». Los domingos se saltean. */
+function vencidosParaReprogramar(ver) {
+  return db.leads.filter(l => ver(l.asignado_a) && l.estado === 'pendiente' && l.hora_limite && vencido(l.fecha_asignacion, l.hora_limite))
+    .sort((a, b) => String(a.fecha_asignacion).localeCompare(String(b.fecha_asignacion)) || String(a.id).localeCompare(String(b.id)));
+}
+function planReprogramar(lista, desde, porDia, hora) {
+  const dias = []; const d = new Date(desde + 'T12:00:00');
+  const dia = (n) => { while (dias.length <= n) { while (d.getDay() === 0) d.setDate(d.getDate() + 1); dias.push(X5.hoyISO(d)); d.setDate(d.getDate() + 1); } return dias[n]; };
+  const cuenta = {}, plan = [];
+  lista.forEach(l => { const i = cuenta[l.asignado_a] = (cuenta[l.asignado_a] || 0) + 1; plan.push({ id: l.id, asesor: l.asignado_a, fecha_asignacion: dia(Math.floor((i - 1) / porDia)), hora_limite: hora }); });
+  return plan;
+}
+function pintarReprogramar(ver) {
+  const el = $('reprog-box');
+  if (!user || !SUPERVISION.includes(user.rol) || SOLO_LECTURA()) { el.innerHTML = ''; return; }
+  const lista = vencidosParaReprogramar(ver);
+  if (!lista.length) { el.innerHTML = ''; return; }
+  const abierto = el.querySelector('details') && el.querySelector('details').open;
+  const man = new Date(); man.setDate(man.getDate() + 1); if (man.getDay() === 0) man.setDate(man.getDate() + 1);
+  const prev = (k, d) => (el.querySelector('#rp-' + k) || {}).value || d;
+  el.innerHTML = `<details class="recup" style="display:block;cursor:default" ${abierto ? 'open' : ''}><summary style="display:flex;gap:12px;align-items:center;cursor:pointer;list-style:none"><b style="color:var(--bad)">${lista.length}</b><span>leads vencidos sin contactar<small>Reprogramarlos en masa: nueva fecha y hora límite, repartidos por día.</small></span></summary>
+    <div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap">
+      <div class="field" style="flex:1 1 130px"><label for="rp-desde">Desde</label><input type="date" id="rp-desde" value="${prev('desde', X5.hoyISO(man))}"></div>
+      <div class="field" style="flex:1 1 110px"><label for="rp-dia">Por día y asesor</label><input type="number" id="rp-dia" min="1" max="200" inputmode="numeric" value="${prev('dia', 20)}"></div>
+      <div class="field" style="flex:1 1 110px"><label for="rp-hora">Hora límite</label><input type="time" id="rp-hora" value="${prev('hora', '20:00')}"></div>
+    </div>
+    <div id="rp-prev" class="muted" style="font-size:.8rem;margin:8px 0"></div>
+    <button type="button" class="btn" id="rp-ok">Reprogramar ${lista.length} leads</button></details>`;
+  const resumen = () => {
+    const desde = $('rp-desde').value, n = Math.max(1, parseInt($('rp-dia').value, 10) || 20);
+    if (!desde) { $('rp-prev').textContent = 'Elegí desde qué día.'; return; }
+    const plan = planReprogramar(lista, desde, n, $('rp-hora').value || '20:00'), por = {};
+    plan.forEach(x => { const a = por[x.asesor] = por[x.asesor] || { n: 0, hasta: '' }; a.n++; if (x.fecha_asignacion > a.hasta) a.hasta = x.fecha_asignacion; });
+    $('rp-prev').innerHTML = Object.keys(por).sort().map(a => `${esc(a)}: <b>${por[a].n}</b> leads, hasta el ${X5.fechaCorta(por[a].hasta)}`).join('<br>') + '<br>Los domingos no se cuentan.';
+  };
+  ['rp-desde', 'rp-dia', 'rp-hora'].forEach(id => $(id).addEventListener('input', resumen)); resumen();
+  $('rp-ok').onclick = async (e) => {
+    const b = e.target, desde = $('rp-desde').value, n = Math.max(1, parseInt($('rp-dia').value, 10) || 20), hora = $('rp-hora').value || '20:00';
+    if (!desde) return X5.toast('Elegí desde qué día.', 'bad');
+    const plan = planReprogramar(lista, desde, n, hora);
+    b.disabled = true; b.textContent = 'Reprogramando…';
+    try {
+      let total = 0;
+      for (let i = 0; i < plan.length; i += 500) {
+        const parte = plan.slice(i, i + 500).map(({ id, fecha_asignacion, hora_limite }) => ({ id, fecha_asignacion, hora_limite }));
+        const res = await apiPost({ action: 'leads_reprogramar', token, plan: parte });
+        if (res && res.error === 'sesion_vencida') return sesionVencida();
+        if (!res || !res.ok) throw new Error((res && res.error) || 'error');
+        total += res.reprogramados;
+        const malos = new Set((res.saltados || []).map(x => String(x.id)));
+        parte.forEach(x => { if (malos.has(String(x.id))) return; const l = db.leads.find(y => String(y.id) === String(x.id)); if (l) { l.fecha_asignacion = x.fecha_asignacion; l.hora_limite = x.hora_limite; l.aviso_vencido = ''; } });
+      }
+      store.set('x5_db', db); renderLeads(); X5.toast(`Listo: ${total} leads reprogramados.`, 'ok', 4000);
+    } catch (x) { X5.toast(/sin_permiso/.test(x.message) ? 'No tenés permiso para reprogramar leads.' : 'No se pudo reprogramar. Revisá la conexión y probá de nuevo.', 'bad', 4500); b.disabled = false; b.textContent = `Reprogramar ${lista.length} leads`; }
   };
 }
 

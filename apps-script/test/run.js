@@ -404,4 +404,19 @@ T('mensajes del equipo: solo el gerente los guarda y llegan a todos en los datos
   assert.deepStrictEqual(m.post({ action: 'datos', token: tok(V1) }).plantillas, { primer_contacto: 'Hola {cliente}' });
 });
 
+T('reprogramar leads vencidos: el jefe cambia fecha y hora de los pendientes de su equipo; el asesor no puede', () => {
+  const m = nuevo(), tok = (u) => m.post({ action: 'login', nombre: u.nombre, clave: 'x' }).token;
+  const imp = m.post({ action: 'leads_importar', token: tok(JEF), fecha_asignacion: '2026-10-20', hora_limite: '18:00', avisar: false,
+    leads: [{ cliente: 'Uno', telefono: '2615550001', asignado_a: V1.nombre }, { cliente: 'Dos', telefono: '2615550002', asignado_a: V1.nombre }] });
+  assert(imp.ok && imp.creados === 2, JSON.stringify(imp));
+  const [a, b] = imp.ids;
+  assert.strictEqual(m.post({ action: 'leads_reprogramar', token: tok(V1), plan: [{ id: a, fecha_asignacion: '2026-10-28', hora_limite: '20:00' }] }).error, 'sin_permiso');
+  const r = m.post({ action: 'leads_reprogramar', token: tok(JEF), plan: [{ id: a, fecha_asignacion: '2026-10-28', hora_limite: '20:00' }, { id: b, fecha_asignacion: '2026-10-29', hora_limite: '9:30' }, { id: 'nada', fecha_asignacion: '2026-10-29', hora_limite: '20:00' }] });
+  assert(r.ok && r.reprogramados === 2 && r.saltados.length === 1, JSON.stringify(r));
+  const L = m.post({ action: 'datos', token: tok(V1) }).leads;
+  const la = L.find(l => String(l.id) === String(a)), lb = L.find(l => String(l.id) === String(b));
+  assert(la.fecha_asignacion.slice(0, 10) === '2026-10-28' && String(la.hora_limite).slice(0, 5) === '20:00', JSON.stringify(la));
+  assert(lb.fecha_asignacion.slice(0, 10) === '2026-10-29' && String(lb.hora_limite).slice(0, 5) === '09:30', JSON.stringify(lb));
+});
+
 console.log(`\n${ok} bien, ${fail} con error`); process.exit(fail ? 1 : 0);

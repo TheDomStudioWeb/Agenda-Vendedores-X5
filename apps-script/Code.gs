@@ -46,6 +46,7 @@
  * v2.21: la facturación de la venta es la cuota del plan; el aviso de venta sale al cargar el código del plan (sin exigir monto).
  * v2.28: módulo Gestoría (hoja «Gestoria», rol «Gestoría»): entregas y rescisiones de X5 y MotorPlan, documentos para firmar
  *       y legajo firmado en Drive («Titular-Auto-Sucursal»). Ven Gerencia, Gestoría, Dirección y Supervisión; editan Gerencia y Gestoría.
+ * v2.28: reprogramar leads vencidos en masa (leads_reprogramar: nueva fecha y hora límite, repartidos por día).
  * v2.27: mensaje del equipo «No vendemos por teléfono» (no_telefono).
  * v2.26: mensajes de WhatsApp del equipo editables por gerencia (propiedad PLANTILLAS) y resumen del día por Telegram a las 8 (lunes a sábado).
  * v2.25: saludo a los padrinos cada 60 días para pedir referidos (columnas «contactos» y «ultimo_contacto» en Padrinos).
@@ -225,6 +226,12 @@ function doPost(e) {
       try { r = legajoSubir_(body, usuario, avisos); } finally { lk.releaseLock(); }
       avisos.forEach(fn => { try { fn(); } catch (e) { console.warn('Aviso no enviado: ' + e); } });
       return json_(r);
+    }
+
+    // Reprogramar en masa leads vencidos (gerencia y jefes)
+    if (body.action === 'leads_reprogramar') {
+      const lk = LockService.getScriptLock(); lk.waitLock(30000);
+      try { return json_(leadsReprogramar_(body, usuario)); } finally { lk.releaseLock(); }
     }
 
     // Carga masiva de leads desde un Excel (gerencia y jefes)
@@ -2829,4 +2836,38 @@ function gestoriaLegajo_(body, u) {
   const put = (h, v) => sh.getRange(fila, headers.indexOf(h) + 1).setValue(v);
   put('legajo_url', url); put('legajo_fecha', cuando); put('legajo_por', u.nombre);
   return { ok: true, url, nombre, fecha: Utilities.formatDate(cuando, Session.getScriptTimeZone(), "yyyy-MM-dd'T'HH:mm:ss"), por: u.nombre, reemplazo: !!previo };
+}
+
+
+/* ══ Reprogramar leads vencidos (v2.28) ════════════════════════════════
+   Gerencia o el jefe le pone nueva fecha y hora límite a muchos leads pendientes de una vez
+   (el CRM los reparte de a N por día y por asesor). Se borra la marca de aviso para que,
+   si vuelven a vencer, avise otra vez por Telegram. */
+const REPROGRAMAR_MAX = 1500;
+function leadsReprogramar_(body, u) {
+  if (!esSupervision_(u)) return { ok: false, error: 'sin_permiso' };
+  const plan = Array.isArray(body.plan) ? body.plan.slice(0, REPROGRAMAR_MAX) : [];
+  if (!plan.length) return { ok: false, error: 'sin_filas' };
+  const personal = personalLimpio_().filter(p => !fueraDeVentas_(p.rol));
+  const puedeVer = visibilidad_(u, personal);
+  const sh = obtenerHoja_(HOJAS.leads), headers = asegurarColumnas_(sh, COLUMNAS[HOJAS.leads]);
+  const data = sh.getDataRange().getValues(), c = (h) => headers.indexOf(h);
+  const fila = {}; for (let i = 1; i < data.length; i++) fila[String(data[i][c('id')]).replace(/^'/, '')] = i;
+  let hechos = 0; const saltados = [];
+  plan.forEach(x => {
+    const id = String(x && x.id || ''), i = fila[id];
+    const f = String(x && x.fecha_asignacion || ''), h = String(x && x.hora_limite || '');
+    if (i == null) return saltados.push({ id, motivo: 'no_encontrado' });
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(f) || !/^\d{1,2}:\d{2}$/.test(h)) return saltados.push({ id, motivo: 'datos_invalidos' });
+    const row = data[i];
+    if (String(row[c('estado')]) !== 'pendiente') return saltados.push({ id, motivo: 'no_pendiente' });
+    if (!puedeVer(String(row[c('asignado_a')]))) return saltados.push({ id, motivo: 'sin_permiso' });
+    row[c('fecha_asignacion')] = valorParaCelda_('fecha_asignacion', f);
+    row[c('hora_limite')] = valorParaCelda_('hora_limite', h.padStart(5, '0'));
+    if (c('aviso_vencido') > -1) row[c('aviso_vencido')] = '';
+    if (c('actualizado') > -1) row[c('actualizado')] = new Date();
+    hechos++;
+  });
+  if (hechos) sh.getRange(1, 1, data.length, headers.length).setValues(data);
+  return { ok: true, reprogramados: hechos, saltados };
 }
