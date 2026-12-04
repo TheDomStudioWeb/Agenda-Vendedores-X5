@@ -509,9 +509,6 @@ class MainActivity : AppCompatActivity() {
             val bytes = decodificar(base64) ?: return
             runOnUiThread { compartir(bytes, limpiarNombre(nombre), mimeSeguro(mime)) }
         }
-
-        @JavascriptInterface
-        fun appVersion(): String = BuildConfig.VERSION_NAME
     }
 
     private fun decodificar(base64: String): ByteArray? = try {
