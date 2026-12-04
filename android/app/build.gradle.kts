@@ -16,8 +16,23 @@ android {
         versionName = "2.2"
     }
 
+    // Firma automática en GitHub (workflow «App Android»): la llave llega por variables de entorno
+    // desde los secretos del repo. En Android Studio se sigue firmando a mano como siempre.
+    val llave = System.getenv("X5_KEYSTORE_FILE")
+    if (!llave.isNullOrBlank()) {
+        signingConfigs {
+            create("x5") {
+                storeFile = file(llave)
+                storePassword = System.getenv("X5_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("X5_KEY_ALIAS")
+                keyPassword = System.getenv("X5_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            if (!llave.isNullOrBlank()) signingConfig = signingConfigs.getByName("x5")
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }

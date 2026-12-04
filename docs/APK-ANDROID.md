@@ -52,6 +52,27 @@ La web detecta la app por `window.X5Android` (lo usa `x5-core.js`) y por el agre
 
 > **Importante: la llave (`.jks`) y sus contraseñas no se pueden perder.** Cada actualización tiene que firmarse con la misma llave. Si se pierde, los vendedores van a tener que desinstalar la app vieja para poder instalar la nueva. Guardá una copia en Drive. El `.gitignore` impide que se suba a GitHub.
 
+## Compilar y publicar desde GitHub (automático, desde 04/12/2026)
+
+Ya no hace falta Android Studio. El workflow **App Android** (`.github/workflows/apk-android.yml`) compila la APK, la firma con la llave de X5 Cuyo y la publica en **Releases** como `apk-<versionCode>`. Los teléfonos con la app la reciben solos.
+
+**Una sola vez: cargar la llave en GitHub** (Settings → Secrets and variables → Actions → New repository secret):
+
+| Secreto | Qué va |
+| --- | --- |
+| `X5_KEYSTORE_B64` | el archivo `.jks` convertido a texto (base64) |
+| `X5_KEYSTORE_PASSWORD` | la contraseña del archivo (key store) |
+| `X5_KEY_ALIAS` | el alias de la llave (`x5cuyo`) |
+| `X5_KEY_PASSWORD` | la contraseña de la llave (si es la misma, repetirla) |
+
+Para convertir el `.jks` a texto en Windows: abrir **PowerShell** y escribir (con la ruta real del archivo):
+`[Convert]::ToBase64String([IO.File]::ReadAllBytes("C:\Users\...\x5cuyo.jks")) | Set-Clipboard`
+Queda copiado: pegarlo tal cual en `X5_KEYSTORE_B64`.
+
+**Para publicar una versión nueva:** subir `versionCode` en `android/app/build.gradle.kts` (eso lo hace Claude al cambiar la parte Android). Al publicarse en main, el workflow corre solo. También se puede correr a mano: Actions → **App Android** → **Run workflow** (con una nota de qué cambia). Si la versión `apk-<versionCode>` ya existe, no publica nada.
+
+**La firma tiene que ser la misma de la app instalada.** El workflow muestra en su registro la huella SHA-256 de la firma. Si los teléfonos no aceptan la actualización («App no instalada»), la llave cargada no es la misma con la que se firmó la versión que tienen.
+
 ## Publicar una actualización de la APK
 
 Solo hace falta cuando cambia algo de la parte Android. **Desde la versión 2.2 la app se actualiza sola:** cada 6 horas se fija en GitHub si hay una versión nueva, la ofrece, la descarga y abre el instalador. Las versiones anteriores (2.1 o menos) hay que pasarlas a mano una última vez.

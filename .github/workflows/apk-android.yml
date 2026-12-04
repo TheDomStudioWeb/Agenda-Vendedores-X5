@@ -1,0 +1,93 @@
+# App Android X5 Cuyo: compila, firma y publica la APK en Releases (etiqueta apk-<versionCode>).
+# La app instalada en los teléfonos se fija en Releases y ofrece actualizarse sola.
+# Corre al cambiar algo en android/ o a mano desde Actions → «App Android» → Run workflow.
+# Si la etiqueta apk-<versionCode> ya existe, no publica nada (hay que subir versionCode).
+name: App Android
+
+on:
+  workflow_dispatch:
+    inputs:
+      notas:
+        description: 'Qué cambia en esta versión (se ve en el aviso de actualización)'
+        required: false
+        default: ''
+  push:
+    branches: [main]
+    paths: ['android/**']
+
+permissions:
+  contents: write
+
+concurrency: { group: apk-android, cancel-in-progress: false }
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Versión de la app
+        id: v
+        run: |
+          CODE=$(grep -oP 'versionCode\s*=\s*\K\d+' android/app/build.gradle.kts)
+          NAME=$(grep -oP 'versionName\s*=\s*"\K[^"]+' android/app/build.gradle.kts)
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"; echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          if gh release view "apk-$CODE" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "existe=si" >> "$GITHUB_OUTPUT"
+            echo "::notice::La versión apk-$CODE ya está publicada. Para una nueva, subí versionCode en android/app/build.gradle.kts."
+          else
+            echo "existe=no" >> "$GITHUB_OUTPUT"
+          fi
+        env: { GH_TOKEN: '${{ github.token }}' }
+
+      - name: Revisar la llave
+        id: k
+        if: steps.v.outputs.existe == 'no'
+        run: |
+          for s in X5_KEYSTORE_B64 X5_KEYSTORE_PASSWORD X5_KEY_ALIAS X5_KEY_PASSWORD; do
+            if [ -z "${!s}" ]; then echo "::warning::Falta el secreto $s (Settings → Secrets and variables → Actions). No se publica la APK."; echo "ok=no" >> "$GITHUB_OUTPUT"; exit 0; fi
+          done
+          echo "$X5_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/x5cuyo.jks"
+          keytool -list -keystore "$RUNNER_TEMP/x5cuyo.jks" -storepass "$X5_KEYSTORE_PASSWORD" -alias "$X5_KEY_ALIAS" >/dev/null \
+            || { echo "::error::La llave, la contraseña o el alias no coinciden. Revisá los secretos."; exit 1; }
+          echo "ok=si" >> "$GITHUB_OUTPUT"
+        env:
+          X5_KEYSTORE_B64: '${{ secrets.X5_KEYSTORE_B64 }}'
+          X5_KEYSTORE_PASSWORD: '${{ secrets.X5_KEYSTORE_PASSWORD }}'
+          X5_KEY_ALIAS: '${{ secrets.X5_KEY_ALIAS }}'
+          X5_KEY_PASSWORD: '${{ secrets.X5_KEY_PASSWORD }}'
+
+      - uses: actions/setup-java@v5
+        if: steps.v.outputs.existe == 'no' && steps.k.outputs.ok == 'si'
+        with: { distribution: temurin, java-version: '17' }
+
+      - uses: android-actions/setup-android@v3
+        if: steps.v.outputs.existe == 'no' && steps.k.outputs.ok == 'si'
+
+      - name: Compilar y firmar
+        if: steps.v.outputs.existe == 'no' && steps.k.outputs.ok == 'si'
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/X5-Cuyo.apk"
+          # Huella de la firma: tiene que ser la misma de la app que ya está en los teléfonos
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)
+          "${BT}apksigner" verify --print-certs "$RUNNER_TEMP/X5-Cuyo.apk" | grep -i "SHA-256" | head -1 || true
+        env:
+          X5_KEYSTORE_FILE: '${{ runner.temp }}/x5cuyo.jks'
+          X5_KEYSTORE_PASSWORD: '${{ secrets.X5_KEYSTORE_PASSWORD }}'
+          X5_KEY_ALIAS: '${{ secrets.X5_KEY_ALIAS }}'
+          X5_KEY_PASSWORD: '${{ secrets.X5_KEY_PASSWORD }}'
+
+      - name: Publicar en Releases
+        if: steps.v.outputs.existe == 'no' && steps.k.outputs.ok == 'si'
+        run: |
+          NOTAS="${INPUT_NOTAS:-Versión ${{ steps.v.outputs.name }} de la app X5 Cuyo.}"
+          gh release create "apk-${{ steps.v.outputs.code }}" "$RUNNER_TEMP/X5-Cuyo.apk" \
+            -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+            --title "X5 Cuyo ${{ steps.v.outputs.name }}" --notes "$NOTAS"
+          rm -f "$RUNNER_TEMP/x5cuyo.jks"
+        env:
+          GH_TOKEN: '${{ github.token }}'
+          INPUT_NOTAS: '${{ github.event.inputs.notas }}'
