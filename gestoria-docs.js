@@ -90,6 +90,17 @@
     return ids;
   }
 
+  /** Quiénes firman los documentos elegidos: siempre el titular; el receptor si retira otra persona y va la constancia */
+  function firmantes(o, ids) {
+    const out = [{ id: 'titular', nombre: M(o.titular), dni: txt(o.dni) }];
+    const otro = txt(o.receptor) && M(o.receptor) !== M(o.titular);
+    if (otro && (ids || aplicables(o)).indexOf('constancia') >= 0) {
+      if ((ids || []).length === 1) out.length = 0;
+      out.push({ id: 'receptor', nombre: M(o.receptor), dni: txt(o.receptor_dni) });
+    }
+    return out;
+  }
+
   /** Nombre del legajo: Titular-Auto-Sucursal */
   function nombreLegajo(o) {
     const limpio = (s) => txt(s).replace(/[\\/:*?"<>|#%&{}$!'@`=+]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -113,7 +124,7 @@
       { t: 'unidades', cant: '1', lineas },
       { t: 'p', caja: true, runs: [T('RECIBÍ', true), T(' a mi entera conformidad de '), T(e.razon, true), T(' la unidad detallada más arriba en el estado actual en el que se encuentra, declarando liberada de toda responsabilidad por cualquier vicio o defecto a la firma '), T(e.razon, true),
         T(' y asumiendo a partir de la fecha y hora indicadas la exclusiva responsabilidad civil y penal por cualquier accidente, daño, perjuicio o infracción que pudiera ocasionar el referido ' + unidadPalabra(o) + '.')] },
-      { t: 'firmas', items: [{ l: 'Firma' }, { l: 'Aclaración', v: M(o.titular) }, { l: 'DNI', v: txt(o.dni) }] }
+      { t: 'firmas', firmante: 'titular', items: [{ l: 'Firma' }, { l: 'Aclaración', v: M(o.titular) }, { l: 'DNI', v: txt(o.dni) }] }
     ];
   }
 
@@ -128,7 +139,7 @@
       { t: 'p', runs: [T('Asimismo, manifiesto y acepto expresamente que me haré cargo de todas aquellas imposiciones, multas y traslados que pudiesen aplicarse en virtud del uso del vehículo mencionado, otorgando a Ud. un plazo de hasta '), V(e.plazo_docs, 4), T(' días para la entrega de toda la documentación relativa al mismo.')] },
       { t: 'p', runs: [T('Para todos los efectos legales, me someto a la jurisdicción de los Tribunales Ordinarios de la Ciudad de '), V(e.jurisdiccion, 14), T(', renunciando a cualquier otro fuero que pudiera corresponder.')] },
       { t: 'p', runs: [T('Sin otro particular, saludo a Ud. muy atentamente.')] },
-      { t: 'firmas', items: [{ l: 'Apellido y nombres', v: M(o.titular) }, { l: 'DNI', v: txt(o.dni) }, { l: 'Domicilio', v: txt(o.domicilio) }, { l: 'Firma' }] }
+      { t: 'firmas', firmante: 'titular', items: [{ l: 'Apellido y nombres', v: M(o.titular) }, { l: 'DNI', v: txt(o.dni) }, { l: 'Domicilio', v: txt(o.domicilio) }, { l: 'Firma' }] }
     ];
   }
 
@@ -168,7 +179,7 @@
       { t: 'p', runs: [T('Las reparaciones se limitarán exclusivamente a los sistemas o piezas afectadas por la falla cubierta.')] },
       { t: 'h', text: '7. Conformidad' },
       { t: 'p', runs: [T('El comprador firma en señal de conformidad, recibiendo un duplicado de la presente.')] },
-      { t: 'firmas', dos: true, items: [{ l: 'Firma del comprador' }, { l: 'DNI', v: txt(o.dni) }, { l: 'Aclaración', v: M(o.titular) }, { l: 'Fecha', v: fechaNum(o.fecha) }] }
+      { t: 'firmas', firmante: 'titular', dos: true, items: [{ l: 'Firma del comprador' }, { l: 'DNI', v: txt(o.dni) }, { l: 'Aclaración', v: M(o.titular) }, { l: 'Fecha', v: fechaNum(o.fecha) }] }
     ];
   }
 
@@ -189,7 +200,7 @@
       { t: 'lista', marca: 'ok', items },
       txt(o.docs_nota) ? { t: 'p', runs: [T('Observaciones: ', true), T(txt(o.docs_nota))] } : null,
       { t: 'p', runs: [T('Se deja constancia de que la documentación detallada se recibe a entera conformidad.')] },
-      { t: 'firmas', dos: true, items: [{ l: 'Firma del receptor' }, { l: 'DNI', v: txt(rdni) }, { l: 'Aclaración', v: M(receptor) }, { l: 'Fecha', v: fechaNum(o.fecha) }] }
+      { t: 'firmas', firmante: otro ? 'receptor' : 'titular', dos: true, items: [{ l: 'Firma del receptor' }, { l: 'DNI', v: txt(rdni) }, { l: 'Aclaración', v: M(receptor) }, { l: 'Fecha', v: fechaNum(o.fecha) }] }
     ].filter(Boolean);
   }
 
@@ -202,7 +213,7 @@
         T(' por un valor nominal de '), valor ? { text: valor, fill: true, b: true } : V('', 12), T(' suscripto con '), T(e.razon, true), T(', CUIT '), V(e.cuit, 14),
         T(', renuncia al título suscripto y solicita el reintegro del valor del rescate según lo dispuesto en el '), V(e.articulo, 14), T(' de las CONDICIONES GENERALES del contrato de '), V(e.producto_contrato, 16), T(' oportunamente celebrado.')] },
       { t: 'p', runs: [T('Queda debidamente notificado.')] },
-      { t: 'firmas', items: [{ l: 'Firma' }, { l: 'Aclaración', v: M(o.titular) }, { l: 'DNI', v: txt(o.dni) }] }
+      { t: 'firmas', firmante: 'titular', items: [{ l: 'Firma' }, { l: 'Aclaración', v: M(o.titular) }, { l: 'DNI', v: txt(o.dni) }] }
     ];
   }
 
@@ -236,7 +247,7 @@
     return '<header class="gd-mem gd-' + e.id + '"><img class="gd-logo" src="' + logo + '" alt="' + esc(e.nombre) + '"><div class="gd-mem-r">' + tag + der + '</div></header>' + linea;
   }
 
-  function bloqueHTML(b, doc, base, copia) {
+  function bloqueHTML(b, doc, base, copia, firmas) {
     const e = doc.empresa;
     switch (b.t) {
       case 'remitoCab': {
@@ -255,7 +266,14 @@
       case 'p': return '<p class="gd-p' + (b.caja ? ' gd-caja' : '') + '">' + runsHTML(b.runs) + '</p>';
       case 'lista': return '<ul class="gd-lst ' + b.marca + '">' + b.items.map(i => '<li>' + esc(i) + '</li>').join('') + '</ul>';
       case 'grilla': return '<div class="gd-grilla" style="grid-template-columns:' + b.celdas.map((c, i) => i === 1 ? '1.6fr' : '1fr').join(' ') + '">' + b.celdas.map(c => '<div><small>' + esc(c[0]) + '</small><b>' + valHTML(c[1]) + '</b></div>').join('') + '</div>';
-      case 'firmas': return '<div class="gd-firmas' + (b.dos ? ' dos' : '') + '">' + b.items.map(f => '<div class="gd-fl' + (/^Firma/.test(f.l) ? ' big' : '') + '"><span>' + esc(f.l.toUpperCase()) + '</span><b>' + esc(f.v || '') + '</b></div>').join('') + '</div>';
+      case 'firmas': {
+        const img = firmas && firmas[b.firmante || 'titular'];
+        return '<div class="gd-firmas' + (b.dos ? ' dos' : '') + '">' + b.items.map(f => {
+          const esFirma = /^Firma/.test(f.l);
+          const dentro = esFirma && img ? '<img class="gd-firma-img" src="' + img + '" alt="Firma"><i class="gd-fcap">Firmado en pantalla el ' + esc(firmas.cuando || '') + (firmas.ante ? ' · ante ' + esc(firmas.ante) : '') + '</i>' : esc(f.v || '');
+          return '<div class="gd-fl' + (esFirma ? ' big' : '') + '"><span>' + esc(f.l.toUpperCase()) + '</span><b>' + dentro + '</b></div>';
+        }).join('') + '</div>';
+      }
       default: return '';
     }
   }
@@ -267,11 +285,12 @@
   }
 
   /** HTML de todas las hojas del documento (una por copia). base: ruta a la raíz del Hub */
-  function hojas(doc, base) {
+  /* firmas (opcional): { titular: dataURL, receptor: dataURL, cuando: 'dd/mm/aaaa hh:mm', ante: 'usuario' } */
+  function hojas(doc, base, firmas) {
     base = base || '';
     const etiquetas = doc.copias > 1 ? ['ORIGINAL', 'DUPLICADO'] : [''];
     return etiquetas.map(et => '<article class="gd-hoja gd-' + doc.id + '" style="--emp:' + doc.empresa.color + '">' + membreteHTML(doc, base, et) +
-      '<div class="gd-cuerpo' + (doc.carta ? ' carta' : '') + '">' + doc.bloques.map(b => bloqueHTML(b, doc, base, et)).join('') + '</div>' + pieHTML(doc, base) + '</article>').join('');
+      '<div class="gd-cuerpo' + (doc.carta ? ' carta' : '') + '">' + doc.bloques.map(b => bloqueHTML(b, doc, base, et, firmas)).join('') + '</div>' + pieHTML(doc, base) + '</article>').join('');
   }
 
   /* ── Word (docx) ─────────────────────────────────────────────── */
@@ -365,6 +384,6 @@
     return new D.Document({ creator: 'X5 Cuyo · Hub Comercial', title: 'Gestoría', styles: { default: { document: { run: { font: FONT, size: 20, color: GRAF } } } }, sections: secciones });
   }
 
-  const GDocs = { EMPRESAS_BASE, CAMPOS_EMPRESA, COBERTURAS, DOCUMENTACION, DOCS, empresa, aplicables, documentos, hojas, word, nombreLegajo, fechaNum, fechaLarga, sumarDias, vehiculoTxt };
+  const GDocs = { firmantes, EMPRESAS_BASE, CAMPOS_EMPRESA, COBERTURAS, DOCUMENTACION, DOCS, empresa, aplicables, documentos, hojas, word, nombreLegajo, fechaNum, fechaLarga, sumarDias, vehiculoTxt };
   if (typeof module !== 'undefined' && module.exports) module.exports = GDocs; else root.GDocs = GDocs;
 })(typeof window !== 'undefined' ? window : this);

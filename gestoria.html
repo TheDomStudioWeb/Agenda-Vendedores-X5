@@ -132,6 +132,27 @@
   .gd-fl span { font-size: 7pt; font-weight: 800; letter-spacing: .1em; color: #5A5C60; white-space: nowrap; }
   .gd-fl b { flex: 1; border-bottom: .3mm solid #1B1B1D; font-size: 10.4pt; font-weight: 700; min-height: 6mm; padding: 0 1mm; }
   .gd-fl.big b { min-height: 13mm; }
+  .gd-fl b { position: relative; }
+  .gd-firma-img { position: absolute; left: 3mm; bottom: .4mm; height: 15mm; max-width: 80%; object-fit: contain; object-position: left bottom; }
+  .gd-fcap { position: absolute; left: 0; top: 100%; margin-top: .5mm; font-size: 5.6pt; font-style: normal; font-weight: 600; color: #7A7C80; white-space: nowrap; letter-spacing: 0; }
+  /* Firma en pantalla */
+  .firmar-bg { position: fixed; inset: 0; z-index: 950; background: rgba(0,0,0,.7); display: flex; align-items: flex-end; justify-content: center; }
+  @media (min-width: 700px) { .firmar-bg { align-items: center; } }
+  .firmar { width: 100%; max-width: 640px; max-height: 96vh; overflow: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 20px 20px 0 0; padding: 18px 16px calc(16px + var(--safe-bottom)); }
+  @media (min-width: 700px) { .firmar { border-radius: 20px; } }
+  .firmar h2 { margin: 0 0 6px; font-size: 1.05rem; }
+  .firmar p { margin: 0 0 12px; font-size: .84rem; color: var(--muted); line-height: 1.45; }
+  .pad { margin-bottom: 14px; }
+  .pad-h { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 8px; }
+  .pad-h b { font-size: .88rem; }
+  .pad-w { position: relative; border-radius: 14px; overflow: hidden; border: 1.5px dashed var(--line-strong); background: #fff; }
+  .pad-w canvas { display: block; width: 100%; height: 200px; touch-action: none; }
+  .pad-w span { position: absolute; left: 24px; right: 24px; bottom: 34px; border-top: 1px solid #d9dde2; padding-top: 4px; text-align: center; color: #a3a9b1; font-size: .74rem; pointer-events: none; }
+  .firmar .row { margin-top: 6px; }
+  .opc { display: grid; gap: 8px; margin: 10px 0 14px; }
+  .opc button { text-align: left; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); border-radius: 14px; padding: 12px 14px; font: inherit; cursor: pointer; }
+  .opc button b { display: block; font-size: .92rem; }
+  .opc button span { font-size: .78rem; color: var(--muted); }
   .gd-pie { border-top: .3mm solid #D6D8DB; padding-top: 2.4mm; display: flex; flex-direction: column; align-items: center; gap: 1.4mm; }
   .gd-pie img { height: 7mm; width: auto; max-width: 150mm; }
   .gd-pie span { font-size: 7.4pt; font-weight: 800; letter-spacing: .12em; color: var(--emp); }
@@ -214,7 +235,7 @@
     </div>
     <div id="t-gar" hidden><div class="ops" id="gars"></div></div>
     <div id="t-aj" hidden></div>
-    <div class="foot">Gestoría v4 · Desarrollado por <span class="dom-sign">The DOM Studio Web</span> · WhatsApp 261-3431216 · thedomstudioweb@gmail.com</div>
+    <div class="foot">Gestoría v5 · Desarrollado por <span class="dom-sign">The DOM Studio Web</span> · WhatsApp 261-3431216 · thedomstudioweb@gmail.com</div>
     <div class="fab" id="fab" hidden>
       <button class="btn btn-ghost" id="nueva-resc">+ Rescisión</button>
       <button class="btn" id="nueva-ent">+ Entrega</button>
@@ -488,7 +509,8 @@ function pintarOperacion() {
           <div class="docsel" id="docsel">${disponibles(o).map(id => `<label class="d"><input type="checkbox" value="${id}" ${seleccion.ids.includes(id) ? 'checked' : ''}><span>${esc(GDocs.DOCS[id].titulo)}</span><select data-copias="${id}"><option value="1" ${(seleccion.copias[id] || GDocs.DOCS[id].copias) == 1 ? 'selected' : ''}>1 copia</option><option value="2" ${(seleccion.copias[id] || GDocs.DOCS[id].copias) == 2 ? 'selected' : ''}>Original + duplicado</option></select></label>`).join('')}</div>
           ${falta.length ? `<div class="aviso">Faltan datos de ${esc(e.nombre)}: ${esc(falta.join(', '))}. Salen como línea para completar a mano.${edita() ? ' Cargalos en <b>Ajustes</b>.' : ''}</div>` : ''}
           <div class="acc">
-            <button class="btn ancho" id="o-pdf">Descargar PDF</button>
+            ${ro ? '' : '<button class="btn ancho" id="o-firmar">Firmar en pantalla</button>'}
+            <button class="btn ${ro ? '' : 'btn-ghost '}ancho" id="o-pdf">Descargar PDF</button>
             <button class="btn btn-ghost" id="o-word">Word</button>
             <button class="btn btn-ghost" id="o-print" ${app ? 'hidden' : ''}>Imprimir</button>
             ${app ? '<button class="btn btn-ghost" id="o-compartir">Compartir</button>' : ''}
@@ -515,8 +537,9 @@ function pintarOperacion() {
     else seleccion.ids = [...$('docsel').querySelectorAll('input:checked')].map(i => i.value);
     pintarVista();
   };
-  $('o-pdf').onclick = () => hacerPDF(false);
-  if ($('o-compartir')) $('o-compartir').onclick = () => hacerPDF(true);
+  $('o-pdf').onclick = () => elegirFirma(false);
+  if ($('o-compartir')) $('o-compartir').onclick = () => elegirFirma(true);
+  if ($('o-firmar')) $('o-firmar').onclick = () => firmarEnPantalla();
   $('o-word').onclick = hacerWord;
   $('o-print').onclick = imprimir;
   if ($('o-legajo')) $('o-legajo').onchange = (ev) => { const fs = [...ev.target.files]; ev.target.value = ''; if (fs.length) subirLegajo(fs); };
@@ -540,10 +563,10 @@ if (document.fonts) document.fonts.ready.then(escalar);
 const nombreArchivo = (ext) => GDocs.nombreLegajo(actual) + ' (para firmar).' + ext;
 function cargarScript(src, global) { return new Promise((ok, mal) => { if (window[global]) return ok(); const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => mal(new Error('No se pudo cargar ' + src)); document.head.appendChild(s); }); }
 
-async function hojasPDF(docs) {
+async function hojasPDF(docs, firmas) {
   await Promise.all([cargarScript('libs/html2canvas.min.js', 'html2canvas'), cargarScript('libs/pdf-lib.min.js', 'PDFLib')]);
   if (document.fonts) await document.fonts.ready;
-  const cont = document.createElement('div'); cont.className = 'captura'; cont.innerHTML = docs.map(d => GDocs.hojas(d)).join(''); document.body.appendChild(cont);
+  const cont = document.createElement('div'); cont.className = 'captura'; cont.innerHTML = docs.map(d => GDocs.hojas(d, '', firmas)).join(''); document.body.appendChild(cont);
   await Promise.all([...cont.querySelectorAll('img')].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; })));
   try {
     const pdf = await PDFLib.PDFDocument.create();
@@ -604,7 +627,10 @@ async function subirLegajo(files) {
       blob = new Blob([await out.save()], { type: 'application/pdf' });
     }
   } catch (e) { return X5.toast('No se pudo preparar el archivo.', 'bad', 4000); }
-  if (blob.size > 20 * 1048576) return X5.toast('El PDF supera los 20 MB.', 'bad', 5000);
+  await subirBlob(blob);
+}
+async function subirBlob(blob) {
+  if (blob.size > 20 * 1048576) { X5.toast('El PDF supera los 20 MB.', 'bad', 5000); return false; }
   const t = X5.toast('Guardando el legajo en Drive…', '', 90000);
   try {
     const b64 = await new Promise((ok, mal) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = mal; r.readAsDataURL(blob); });
@@ -613,7 +639,87 @@ async function subirLegajo(files) {
     if (!r.ok) throw new Error(r.error);
     Object.assign(actual, { legajo_url: r.url, legajo_fecha: r.fecha, legajo_por: r.por }); store.set('x5_gestoria', D);
     X5.toast(r.reemplazo ? 'Legajo reemplazado ✓' : 'Legajo guardado en Drive ✓', 'ok', 4000); pintarOperacion();
-  } catch (e) { X5.toast(ERR[e.message] || 'Se cortó la conexión: el legajo no se guardó.', 'bad', 5000); } finally { t.remove(); }
+    return true;
+  } catch (e) { X5.toast(ERR[e.message] || 'Se cortó la conexión: el legajo no se guardó.', 'bad', 5000); return false; } finally { t.remove(); }
+}
+
+/* ── Firma en pantalla ──────────────────────────────────────────
+   Una copia de cada documento elegido, con la firma dibujada en el celular.
+   El PDF firmado se guarda como legajo en Drive y se puede compartir o descargar. */
+function crearPad(canvas) {
+  const ctx = canvas.getContext('2d'); let dibujando = false, ult = null, medio = null, hay = false, caja = null, dpr = 1;
+  const ajustar = () => { dpr = Math.max(1, window.devicePixelRatio || 1); canvas.width = canvas.clientWidth * dpr; canvas.height = canvas.clientHeight * dpr; ctx.lineCap = ctx.lineJoin = 'round'; ctx.strokeStyle = '#0B1D51'; ctx.lineWidth = 2.4 * dpr; hay = false; caja = null; };
+  const pos = (e) => { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) * dpr, y: (e.clientY - r.top) * dpr }; };
+  const marcar = (p) => { const m = 6 * dpr; caja = caja ? { x0: Math.min(caja.x0, p.x - m), y0: Math.min(caja.y0, p.y - m), x1: Math.max(caja.x1, p.x + m), y1: Math.max(caja.y1, p.y + m) } : { x0: p.x - m, y0: p.y - m, x1: p.x + m, y1: p.y + m }; };
+  canvas.addEventListener('pointerdown', (e) => { e.preventDefault(); canvas.setPointerCapture(e.pointerId); dibujando = true; ult = medio = pos(e); ctx.beginPath(); ctx.arc(ult.x, ult.y, ctx.lineWidth / 2, 0, Math.PI * 2); ctx.fillStyle = ctx.strokeStyle; ctx.fill(); hay = true; marcar(ult); });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!dibujando) return; e.preventDefault();
+    const p = pos(e), m = { x: (ult.x + p.x) / 2, y: (ult.y + p.y) / 2 };
+    ctx.beginPath(); ctx.moveTo(medio.x, medio.y); ctx.quadraticCurveTo(ult.x, ult.y, m.x, m.y); ctx.stroke();
+    ult = p; medio = m; marcar(p);
+  });
+  const fin = () => { dibujando = false; };
+  canvas.addEventListener('pointerup', fin); canvas.addEventListener('pointercancel', fin);
+  ajustar();
+  return {
+    borrar: () => { ctx.clearRect(0, 0, canvas.width, canvas.height); hay = false; caja = null; },
+    vacia: () => !hay,
+    imagen: () => {
+      if (!hay || !caja) return null;
+      const x0 = Math.max(0, Math.floor(caja.x0)), y0 = Math.max(0, Math.floor(caja.y0)), x1 = Math.min(canvas.width, Math.ceil(caja.x1)), y1 = Math.min(canvas.height, Math.ceil(caja.y1));
+      const c = document.createElement('canvas'); c.width = x1 - x0; c.height = y1 - y0; c.getContext('2d').drawImage(canvas, x0, y0, c.width, c.height, 0, 0, c.width, c.height);
+      return c.toDataURL('image/png');
+    }
+  };
+}
+function cerrarCapa() { const c = document.getElementById('capa'); if (c) c.remove(); }
+function capa(html) { cerrarCapa(); const d = document.createElement('div'); d.id = 'capa'; d.className = 'firmar-bg'; d.innerHTML = '<div class="firmar">' + html + '</div>'; document.body.appendChild(d); return d; }
+
+/* Al descargar o compartir: ¿en papel (original + duplicado) o firmado en pantalla (1 copia, al legajo)? */
+function elegirFirma(compartir) {
+  if (!edita() || actual.anulada) return hacerPDF(compartir);
+  const d = capa(`<h2>¿Cómo se firma?</h2><div class="opc">
+      <button id="e-papel"><b>En papel</b><span>PDF para imprimir, con original y duplicado según lo elegido.</span></button>
+      <button id="e-pantalla"><b>En pantalla, ahora</b><span>Una copia de cada documento, firmada en el celular. Se guarda como legajo en Drive.</span></button></div>
+    <button class="btn btn-ghost" id="e-no">Cancelar</button>`);
+  d.querySelector('#e-no').onclick = cerrarCapa;
+  d.querySelector('#e-papel').onclick = () => { cerrarCapa(); hacerPDF(compartir); };
+  d.querySelector('#e-pantalla').onclick = () => { cerrarCapa(); firmarEnPantalla(); };
+}
+
+function firmarEnPantalla() {
+  const ids = seleccion.ids.slice(); if (!ids.length) return X5.toast('Elegí al menos un documento.', 'bad');
+  const copias = {}; ids.forEach(id => { copias[id] = 1; });
+  const docs = GDocs.documentos(actual, ajustes(), ids, copias), quienes = GDocs.firmantes(actual, ids);
+  const d = capa(`<h2>Firma en pantalla</h2>
+    <p>Se arma <b>una copia</b> de: ${esc(docs.map(x => x.titulo).join(', '))}. Al terminar se guarda como legajo en Drive.</p>
+    ${quienes.map(q => `<div class="pad" data-q="${q.id}"><div class="pad-h"><b>Firma de ${esc(q.nombre || (q.id === 'receptor' ? 'quien retira' : 'el titular'))}${q.dni ? ' · DNI ' + esc(q.dni) : ''}</b><button type="button" class="btn btn-ghost btn-sm" data-borrar>Borrar</button></div>
+      <div class="pad-w"><canvas></canvas><span>Firmá con el dedo dentro del recuadro</span></div></div>`).join('')}
+    ${actual.legajo_url ? '<p style="color:var(--warn)">Esta operación ya tiene legajo: el firmado lo reemplaza (el anterior queda 30 días en la papelera de Drive).</p>' : ''}
+    <div class="row"><button class="btn btn-ghost" id="f-no">Cancelar</button><button class="btn" id="f-si">Firmar y guardar</button></div>`);
+  const pads = {};
+  d.querySelectorAll('.pad').forEach(el => { const p = crearPad(el.querySelector('canvas')); pads[el.dataset.q] = p; el.querySelector('[data-borrar]').onclick = p.borrar; });
+  d.querySelector('#f-no').onclick = cerrarCapa;
+  d.querySelector('#f-si').onclick = async () => {
+    const falta = quienes.find(q => pads[q.id].vacia());
+    if (falta) return X5.toast('Falta la firma de ' + (falta.nombre || 'quien retira') + '.', 'bad', 3500);
+    const ahora = new Date(), z = (n) => String(n).padStart(2, '0');
+    const firmas = { cuando: `${z(ahora.getDate())}/${z(ahora.getMonth() + 1)}/${ahora.getFullYear()} ${z(ahora.getHours())}:${z(ahora.getMinutes())}`, ante: user.nombre };
+    quienes.forEach(q => { firmas[q.id] = pads[q.id].imagen(); });
+    const b = d.querySelector('#f-si'); b.disabled = true; b.textContent = 'Armando el PDF firmado…';
+    let blob;
+    try { blob = await hojasPDF(docs, firmas); }
+    catch (e) { b.disabled = false; b.textContent = 'Firmar y guardar'; return X5.toast('No se pudo armar el PDF firmado.', 'bad', 4000); }
+    b.textContent = 'Guardando en Drive…';
+    const nom = GDocs.nombreLegajo(actual) + ' (firmado).pdf';
+    const ok = await subirBlob(blob);
+    const r = capa(`<h2>${ok ? 'Legajo firmado guardado ✓' : 'Firmado, pero no se guardó en Drive'}</h2>
+      <p>${ok ? 'Quedó en Drive como <b>' + esc(GDocs.nombreLegajo(actual)) + '.pdf</b>.' : 'Se cortó la conexión. Descargalo ahora para no perderlo y subilo después con «Subir legajo firmado».'} También podés mandárselo al cliente.</p>
+      <div class="acc"><button class="btn" id="r-comp">Compartir</button><button class="btn btn-ghost" id="r-desc">Descargar</button><button class="btn btn-ghost ancho" id="r-listo">Listo</button></div>`);
+    r.querySelector('#r-comp').onclick = () => X5.compartirArchivo(blob, nom, 'Documentación firmada');
+    r.querySelector('#r-desc').onclick = () => X5.guardarArchivo(blob, nom);
+    r.querySelector('#r-listo').onclick = cerrarCapa;
+  };
 }
 
 function anular() {

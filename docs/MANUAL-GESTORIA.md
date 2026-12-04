@@ -36,7 +36,16 @@ Cada documento lleva el logo y el color de la empresa elegida: rojo X5 o naranja
 8. En una rescisión: N.º de título o contrato (opcional) y valor nominal.
 9. **Guardar**. Se abre la operación con la vista previa.
 10. **Descargar PDF**, **Word** o **Imprimir** (en la app de Android: **Compartir**).
-11. Hacer firmar y después tocar **Subir legajo firmado**: un PDF, o fotos de las hojas (pasan por el escáner, se enderezan y se unen en un solo PDF).
+11. Hacer firmar: **en pantalla** (ver más abajo; se guarda solo como legajo) o **en papel** y después **Subir legajo firmado**: un PDF, o fotos de las hojas (pasan por el escáner, se enderezan y se unen en un solo PDF).
+
+## Firma en pantalla
+- En cada operación, **Firmar en pantalla** (o, al tocar **Descargar PDF** o **Compartir**, la opción **En pantalla, ahora**).
+- Se arma **una sola copia** de cada documento tildado, sin duplicados. Firma el titular con el dedo en el celular. Si retira otra persona y va la constancia, firma también quien retira.
+- Cada firma queda puesta en su línea del documento, con la leyenda «Firmado en pantalla el día y hora · ante» el usuario del Hub que la tomó.
+- Al tocar **Firmar y guardar**, el PDF firmado se guarda como legajo en Drive (reemplaza al anterior si había). Después se puede **Compartir** (por ejemplo, mandárselo al cliente por WhatsApp) o **Descargar**.
+- Si se corta la conexión, el PDF firmado se puede descargar igual y subirlo después con «Subir legajo firmado».
+- La firma no se guarda aparte: queda solo dentro del PDF del legajo.
+- La firma del X5 Check no se reutiliza: queda en el checklist de la unidad, que es otro documento.
 
 ## Legajo en Drive
 - Carpeta: **Legajos Gestoría X5 Cuyo / X5 o MotorPlan / año-mes**.
