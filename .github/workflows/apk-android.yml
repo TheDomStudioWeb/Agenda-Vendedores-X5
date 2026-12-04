@@ -62,9 +62,7 @@ jobs:
         if: steps.v.outputs.existe == 'no' && steps.k.outputs.ok == 'si'
         with: { distribution: temurin, java-version: '17' }
 
-      - uses: android-actions/setup-android@v3
-        if: steps.v.outputs.existe == 'no' && steps.k.outputs.ok == 'si'
-
+      # El SDK de Android ya viene instalado en las máquinas de GitHub (ANDROID_HOME); Gradle baja lo que falte.
       - name: Compilar y firmar
         if: steps.v.outputs.existe == 'no' && steps.k.outputs.ok == 'si'
         working-directory: android
