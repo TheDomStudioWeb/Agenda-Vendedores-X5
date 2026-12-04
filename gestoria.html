@@ -54,7 +54,7 @@
   .guardar { position: sticky; bottom: calc(70px + var(--safe-bottom)); display: flex; gap: 8px; margin-top: 14px; padding: 10px; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); border-radius: 14px; border: 1px solid var(--line); z-index: 20; }
   @media (min-width: 900px) { .guardar { bottom: 12px; } }
   .emp-seg button[data-v="x5"].on { background: #E3182D; color: #fff; }
-  .emp-seg button[data-v="motorplan"].on { background: #FF6A00; color: #fff; }
+  .emp-seg button[data-v="motorplan"].on { background: #F58634; color: #fff; }
 
   /* Operación */
   .det { display: grid; gap: 14px; }
@@ -90,7 +90,7 @@
   .gd-hoja * { box-sizing: border-box; }
   .gd-mem { display: flex; justify-content: space-between; align-items: center; gap: 8mm; border-bottom: .7mm solid var(--emp); padding-bottom: 3mm; margin-bottom: 2.5mm; }
   .gd-logo { height: 17mm; width: auto; display: block; }
-  .gd-motorplan .gd-logo { height: 12mm; }
+  .gd-motorplan .gd-logo { height: 13mm; }
   .gd-mem-r { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 1.5mm; max-width: 112mm; }
   .gd-emp { font-size: 7.6pt; line-height: 1.4; color: #5A5C60; }
   .gd-emp b { display: block; color: #1B1B1D; font-size: 8.6pt; font-weight: 800; }
@@ -133,7 +133,7 @@
   .gd-fl b { flex: 1; border-bottom: .3mm solid #1B1B1D; font-size: 10.4pt; font-weight: 700; min-height: 6mm; padding: 0 1mm; }
   .gd-fl.big b { min-height: 13mm; }
   .gd-pie { border-top: .3mm solid #D6D8DB; padding-top: 2.4mm; display: flex; flex-direction: column; align-items: center; gap: 1.4mm; }
-  .gd-pie img { height: 6.5mm; width: auto; }
+  .gd-pie img { height: 7mm; width: auto; max-width: 150mm; }
   .gd-pie span { font-size: 7.4pt; font-weight: 800; letter-spacing: .12em; color: var(--emp); }
   /* Formulario de entrega (remito) */
   .gd-nofac { text-align: center; font-size: 7pt; font-weight: 800; letter-spacing: .16em; color: #5A5C60; margin-bottom: 1.5mm; }
@@ -244,7 +244,7 @@ const token = ses && ses.token, user = (ses && ses.user) || {};
 const VEN = ['Gerente Comercial', 'Gestoría', 'Supervisor', 'Director Comercial General'];
 const ERR = { sin_permiso: 'No tenés permiso para esto.', tipo_invalido: 'Elegí entrega o rescisión.', empresa_invalida: 'Elegí la empresa.', falta_titular: 'Falta el titular.', falta_fecha: 'Falta la fecha.', no_encontrado: 'No se encontró la operación. Actualizá la lista.',
   anulada: 'La operación está anulada.', falta_motivo: 'Escribí el motivo.', no_es_pdf: 'El archivo no es un PDF válido.', muy_grande: 'El PDF es demasiado grande (máximo 20 MB).', accion_invalida: 'Falta cargar el Code.gs nuevo en Apps Script.', archivo_invalido: 'No se pudo leer el archivo.' };
-const EMP = { x5: { n: 'X5', c: '#E3182D' }, motorplan: { n: 'MotorPlan', c: '#FF6A00' } };
+const EMP = { x5: { n: 'X5', c: '#E3182D' }, motorplan: { n: 'MotorPlan', c: '#F58634' } };
 let D = store.get('x5_gestoria', null), tab = 'ops', filtro = 'todas', actual = null, seleccion = null;
 
 const post = async (b) => { const r = await fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ token }, b)) }); return r.json(); };
@@ -549,7 +549,8 @@ async function hacerWord() {
   try {
     await cargarScript('libs/docx.min.js', 'docx');
     const bytes = async (u) => new Uint8Array(await (await fetch(u)).arrayBuffer());
-    const img = { x5: await bytes('brand/x5-logo-rojo.png'), motorplan: await bytes('brand/motorplan-logo.png'), marcas: await bytes('brand/x5-marcas.png') };
+    const img = { x5: await bytes('brand/x5-logo-rojo.png'), motorplan: await bytes('brand/motorplan-logo.png'), marcas: await bytes('brand/x5-marcas.png'), marcasAncho: 1400, marcasAlto: 0 };
+    img.marcasAlto = await new Promise(ok => { const i = new Image(); i.onload = () => { img.marcasAncho = i.naturalWidth; ok(i.naturalHeight); }; i.onerror = () => ok(0); i.src = 'brand/x5-marcas.png'; });
     const blob = await docx.Packer.toBlob(GDocs.word(docx, docs, img));
     await X5.guardarArchivo(blob, nombreArchivo('docx')); X5.toast('Word listo ✓', 'ok');
   } catch (e) { X5.toast('No se pudo armar el Word.', 'bad', 4000); console.error(e); } finally { t.remove(); }

@@ -27,7 +27,7 @@
     motorplan: {
       nombre: 'MotorPlan', razon: 'MOTORPLAN S.A.', domicilio: 'Av. Emilio Olmos 123', ciudad: 'Córdoba', cp: '5000', cuit: '30-71632502-0',
       leyenda: 'Estatutos inscriptos en la Inspección Gral. de Justicia el 21/01/2019, bajo el N° 1482, Libro 93 Tomo de Sociedades por Acciones, N° Correlativo I.G.J. 1931847. IVA Responsable Inscripto, CUIT 30-71632502-0. IIBB Convenio Multilateral 30-71632502-0. Organismo de control de Planes de Ahorro: Inspección General de Justicia (IGJ), Av. Paseo Colón 285, CABA, Tel. 0800-333-3445 opción 1. Planes aprobados por RES. IGJ N° 0000768/19-11-2021.',
-      domicilio_legal: 'Av. Córdoba 1584, 7° Piso C, (1055) CABA', tel: '351 4733144', web: 'www.motorplanargentina.com', color: '#FF6A00',
+      domicilio_legal: 'Av. Córdoba 1584, 7° Piso C, (1055) CABA', tel: '351 4733144', web: 'www.motorplanargentina.com', color: '#F58634',
       tel_reclamos: '351 4733144', mail_reclamos: 'consultas@motorplanargentina.com',
       producto: 'Título de Capitalización y Ahorro', producto_contrato: 'capitalización y ahorro', articulo: 'ARTÍCULO OCTAVO', jurisdiccion: 'Córdoba', plazo_docs: '25'
     }
@@ -288,7 +288,7 @@
     const tabla = (filas, cols, bordes) => new D.Table({ width: { size: W, type: D.WidthType.DXA }, columnWidths: cols, borders: bordes || sinBordes, rows: filas });
     const logoRun = (e, alto) => {
       const b = e.id === 'motorplan' ? img.motorplan : img.x5; if (!b) return [];
-      const r = e.id === 'motorplan' ? 603 / 181 : 608 / 636; return [new D.ImageRun({ type: 'png', data: b, transformation: { width: Math.round(alto * r), height: alto } })];
+      const r = e.id === 'motorplan' ? 881 / 257 : 608 / 636; return [new D.ImageRun({ type: 'png', data: b, transformation: { width: Math.round(alto * r), height: alto } })];
     };
     const etiquetaVal = (l, v, size) => [par([tr(String(l).toUpperCase(), { size: 13, bold: true, color: GRIS })]), par(v && !v.blank ? runs([v], size || 20) : [tr(' ')])];
 
@@ -348,7 +348,7 @@
 
     function pie(e) {
       const hijos = [];
-      if (e.id === 'x5' && img.marcas) hijos.push(par([new D.ImageRun({ type: 'png', data: img.marcas, transformation: { width: 360, height: 31 } })], { alignment: D.AlignmentType.CENTER }));
+      if (e.id === 'x5' && img.marcas) hijos.push(par([new D.ImageRun({ type: 'png', data: img.marcas, transformation: { width: 380, height: Math.round(380 * img.marcasAlto / img.marcasAncho) || 32 } })], { alignment: D.AlignmentType.CENTER }));
       hijos.push(par([tr(e.id === 'x5' ? String(e.web).toLowerCase() : [e.web, e.tel ? 'Tel. ' + e.tel : ''].filter(Boolean).join(' · '), { size: 15, bold: true, color: e.color.slice(1) })], { alignment: D.AlignmentType.CENTER, spacing: { before: 60 } }));
       return new D.Footer({ children: hijos });
     }
