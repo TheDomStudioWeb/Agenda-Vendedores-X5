@@ -214,7 +214,7 @@
     </div>
     <div id="t-gar" hidden><div class="ops" id="gars"></div></div>
     <div id="t-aj" hidden></div>
-    <div class="foot">Desarrollado por <span class="dom-sign">The DOM Studio Web</span> · WhatsApp 261-3431216 · thedomstudioweb@gmail.com</div>
+    <div class="foot">Gestoría v3 · Desarrollado por <span class="dom-sign">The DOM Studio Web</span> · WhatsApp 261-3431216 · thedomstudioweb@gmail.com</div>
     <div class="fab" id="fab" hidden>
       <button class="btn btn-ghost" id="nueva-resc">+ Rescisión</button>
       <button class="btn" id="nueva-ent">+ Entrega</button>
@@ -231,8 +231,16 @@
 <div id="imprimir"></div>
 <dialog id="dlg" class="card" style="max-width:420px;width:calc(100% - 32px);color:var(--text)"></dialog>
 
+<script>
+/* Diagnóstico: si algo falla en el teléfono, se muestra en pantalla en vez de quedar mudo */
+(function () {
+  var mostrar = function (m) { try { var d = document.getElementById('diag'); if (!d) { d = document.createElement('div'); d.id = 'diag'; d.style.cssText = 'position:fixed;left:8px;right:8px;top:70px;z-index:99999;background:#B80F22;color:#fff;font:600 13px/1.4 system-ui;padding:10px 12px;border-radius:10px;white-space:pre-wrap'; document.body.appendChild(d); } d.textContent += (d.textContent ? '\n' : '') + 'Error: ' + m; } catch (e) {} };
+  window.addEventListener('error', function (e) { mostrar((e.message || 'desconocido') + (e.filename ? ' · ' + String(e.filename).split('/').pop() + ':' + e.lineno : '')); });
+  window.addEventListener('unhandledrejection', function (e) { mostrar(e.reason && e.reason.message ? e.reason.message : String(e.reason)); });
+})();
+</script>
 <script src="x5-core.js"></script>
-<script src="gestoria-docs.js"></script>
+<script src="gestoria-docs.js?v=3"></script>
 <script>
 (() => {
 'use strict';
