@@ -6,6 +6,7 @@
 
 1. **El vendedor** abre la entrevista en el Mini CRM y toca **«📝 Enviar solicitud online»**. Completa:
    - cliente y WhatsApp (si la entrevista viene de un lead, el teléfono ya está);
+   - **n.º de contrato físico** que se le va a hacer (si la entrevista ya lo tiene, se completa solo): el cliente lo ve en su solicitud y queda en el PDF;
    - **sistema**: 10 anticipos, 5 anticipos o entrega programada (5 y programado suman el Anexo de Negociación Anticipada);
    - **código de plan** (con el código, el monto a transferir se calcula solo: anticipo + sellado);
    - **datos de la cuenta** para la transferencia (por ahora, la cuenta de cada vendedor; quedan guardados en su teléfono).
@@ -29,6 +30,7 @@
 - La firma con el dedo es una **conformidad**: autoriza al vendedor a armar el contrato. **No reemplaza** la firma digital del contrato.
 - **La declaración es un borrador** armado sobre las Condiciones Generales y el Anexo de Negociación Anticipada del contrato de PLAN X5 S.A. Tiene que revisarla la parte legal de X5 antes de usarla con clientes.
 - Supervisor y director ven las solicitudes, pero no las crean.
+- **Eliminar** (el vendedor de la solicitud o el gerente): la borra del todo, el registro de la hoja y el PDF (va a la papelera de Drive). Sirve para pruebas o errores. Para una prueba completa: crear una entrevista de prueba, mandarse la solicitud, completarla, revisarla, y después eliminar la solicitud y la entrevista. No marcar la entrevista como venta, así no se toca ningún contrato. (v2.30)
 
 ## Para responder por voz
 - «¿Cómo le mando la solicitud a un cliente?» → En el CRM, abrí la entrevista y tocá «Enviar solicitud online». Elegí el sistema, el código de plan y la cuenta, y se abre WhatsApp con el enlace.

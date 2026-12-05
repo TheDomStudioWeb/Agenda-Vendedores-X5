@@ -87,6 +87,7 @@
     <div class="card">
       <h2>Tu plan</h2>
       <div class="dato"><span>Sistema</span><b id="r-sistema"></b></div>
+      <div class="dato" id="r-nro-f"><span>Contrato N.º</span><b id="r-nro"></b></div>
       <div class="dato" id="r-codigo-f"><span>Plan</span><b id="r-codigo"></b></div>
       <div class="dato"><span>Asesor</span><b id="r-asesor"></b></div>
     </div>
@@ -223,7 +224,7 @@ const ANEXO = ['Se deja constancia en este Anexo que se aceptan las condiciones 
   'Acepto el presente acuerdo y libero de responsabilidad a X5 de todo reclamo, demanda y derecho de acción de cualquier naturaleza.'];
 function declaracion(d) {
   const nom = [d.nombres, d.apellido].filter(Boolean).join(' ') || '(nombre y apellido)', doc = d.documento || '(documento)';
-  const plan = SOL.sistema_texto + (SOL.codigo_plan ? `, plan ${SOL.codigo_plan}` : '');
+  const plan = SOL.sistema_texto + (SOL.codigo_plan ? `, plan ${SOL.codigo_plan}` : '') + (SOL.nro_contrato ? `, contrato N.º ${SOL.nro_contrato}` : '');
   return [
     `Yo, ${nom}, ${d.tipo_doc || 'DNI'} ${doc}, declaro que:`,
     `1. Los datos personales que cargué en esta solicitud son verdaderos y completos, y que la documentación adjunta es mía y está vigente.`,
@@ -256,6 +257,7 @@ async function cargar() {
   $('hola').textContent = `Hola ${String(r.cliente || '').split(' ')[0]}. ${r.asesor_corto} te envió esta solicitud para avanzar con tu plan. Completala en 4 pasos, desde el celular.`;
   $('r-sistema').textContent = r.sistema_texto; $('r-asesor').textContent = r.asesor;
   $('r-codigo').textContent = r.codigo_plan; $('r-codigo-f').hidden = !r.codigo_plan;
+  $('r-nro').textContent = r.nro_contrato || ''; $('r-nro-f').hidden = !r.nro_contrato;
   $('r-monto').textContent = money(r.monto); $('r-monto-f').hidden = !r.monto;
   $('r-transf').textContent = r.transferencia || 'Tu asesor te pasa los datos de la cuenta por WhatsApp.';
   $('b-copiar').hidden = !r.transferencia;
@@ -379,7 +381,7 @@ async function armarPDF(d, firmaPng, ahora) {
     pg = doc.addPage([W, H]); y = H - M;
     pg.drawRectangle({ x: M, y: y - 22, width: 6, height: 24, color: ROJO });
     pg.drawText(WIN(titulo), { x: M + 14, y: y - 16, size: 15, font: FB, color: NEGRO });
-    pg.drawText(WIN(`Solicitud online ${SOL.id} · ${fecha}`), { x: M + 14, y: y - 32, size: 8.5, font: F, color: GRIS });
+    pg.drawText(WIN(`Solicitud online ${SOL.id}${SOL.nro_contrato ? ' · contrato ' + SOL.nro_contrato : ''} · ${fecha}`), { x: M + 14, y: y - 32, size: 8.5, font: F, color: GRIS });
     pg.drawText('PLAN X5 S.A.', { x: W - M - FB.widthOfTextAtSize('PLAN X5 S.A.', 10), y: y - 14, size: 10, font: FB, color: ROJO });
     pg.drawText(WIN('Generado desde el Hub X5 Cuyo · desarrollado por The DOM Studio Web'), { x: M, y: 26, size: 7.5, font: F, color: GRIS });
     y -= 54;
@@ -411,7 +413,7 @@ async function armarPDF(d, firmaPng, ahora) {
   filas([['Teléfono celular', d.celular], ['Teléfono fijo / casa', d.fijo], ['Vivienda', d.vivienda], ['Tarjeta de crédito', d.tarjeta],
     ['Ocupación', d.ocupacion], ['Ingresos mensuales', d.ingresos], ['Teléfono del trabajo', d.tel_trabajo], ['Automóvil: marca y año', d.automovil]]);
   seccion('Plan');
-  filas([['Sistema', SOL.sistema_texto], ['Código de plan', SOL.codigo_plan || '-'], ['Suscripción (anticipo + sellado)', SOL.monto ? money(SOL.monto).replace(/ /g, ' ') : '-'], ['Asesor', SOL.asesor]]);
+  filas([['Sistema', SOL.sistema_texto], ['Contrato N.º', SOL.nro_contrato || '-'], ['Código de plan', SOL.codigo_plan || '-'], ['Suscripción (anticipo + sellado)', SOL.monto ? money(SOL.monto).replace(/ /g, ' ') : '-'], ['Asesor', SOL.asesor]]);
   // 2. Conformidad y firma
   nueva('Conformidad del solicitante');
   declaracion(d).forEach((p, i) => texto(p, { tam: 10, fuente: i ? F : FB, sep: 6 }));
@@ -428,7 +430,7 @@ async function armarPDF(d, firmaPng, ahora) {
   // 3. Condiciones generales (y anexo)
   nueva('Condiciones generales');
   CONDICIONES.forEach(([t, x]) => texto(`${t}: ${x}`, { tam: 8.6, sep: 5 }));
-  if (SOL.sistema !== '10') { nueva('Anexo negociación anticipada'); texto(`Solicitud N.º ${SOL.id} · Nombre: ${d.nombres} ${d.apellido} · DNI: ${d.documento}`, { fuente: FB }); ANEXO.forEach(x => texto(x, { sep: 6 })); }
+  if (SOL.sistema !== '10') { nueva('Anexo negociación anticipada'); texto(`Solicitud N.º ${SOL.nro_contrato || SOL.id} · Nombre: ${d.nombres} ${d.apellido} · DNI: ${d.documento}`, { fuente: FB }); ANEXO.forEach(x => texto(x, { sep: 6 })); }
   // 4. DNI
   nueva('Documento de identidad');
   for (const [k, t] of [['frente', 'Frente'], ['dorso', 'Dorso']]) {

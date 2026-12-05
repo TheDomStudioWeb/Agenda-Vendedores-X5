@@ -436,6 +436,9 @@ T('solicitud online: el vendedor crea el enlace, el cliente lo ve y lo envía un
   assert.strictEqual(m.post({ action: 'solicitud_detalle', token: tok(V2), id: s }).error, 'sin_permiso');
   const d = m.post({ action: 'solicitud_detalle', token: tok(V1), id: s }); assert(d.ok && d.datos.documento === '30111222');
   assert.strictEqual(m.post({ action: 'solicitud_crear', token: tok(V1), cliente: 'X', sistema: '7' }).error, 'falta_sistema');
+  assert.strictEqual(m.post({ action: 'solicitud_eliminar', token: tok(V2), id: s }).error, 'sin_permiso');
+  assert(m.post({ action: 'solicitud_eliminar', token: tok(V1), id: s }).ok);
+  assert.strictEqual(m.post({ action: 'datos', token: tok(V1) }).solicitudes.length, 0, 'queda borrada');
 });
 
 console.log(`\n${ok} bien, ${fail} con error`); process.exit(fail ? 1 : 0);

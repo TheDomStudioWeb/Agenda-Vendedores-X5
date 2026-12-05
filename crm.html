@@ -1191,11 +1191,13 @@ function solicitudDe(it) { return (db.solicitudes || []).filter(x => String(x.en
 function solicitudHTML(it) {
   const x = solicitudDe(it), mio = it.asesor === user.nombre && !SOLO_LECTURA();
   if (!x) return mio && it.resultado !== 'descartado' ? `<div class="actions"><button type="button" class="btn btn-ghost btn-sm full" data-sol-nueva="1">📝 Enviar solicitud online</button></div>` : '';
-  if (x.estado === 'enviada') return `<div class="sol ok"><b>✅ Solicitud online recibida</b>${esc(SISTEMAS[x.sistema] || '')}${x.enviada ? ' · ' + esc(X5.fechaCorta(String(x.enviada).slice(0, 10))) : ''}. Ya tenés los datos, el DNI, el comprobante y la conformidad firmada.
-    <div class="row"><button type="button" class="btn btn-sm" data-sol-ver="${esc(x.id)}">Ver datos</button><button type="button" class="btn btn-ghost btn-sm" data-sol-pdf="${esc(x.id)}">Descargar PDF</button></div></div>`;
+  const borrar = (x.asesor === user.nombre || user.rol === 'Gerente Comercial') && !SOLO_LECTURA() ? `<button type="button" class="btn btn-ghost btn-sm danger" data-sol-eliminar="${esc(x.id)}">Eliminar</button>` : '';
+  const nro = x.nro_contrato ? ` · contrato ${esc(x.nro_contrato)}` : '';
+  if (x.estado === 'enviada') return `<div class="sol ok"><b>✅ Solicitud online recibida</b>${esc(SISTEMAS[x.sistema] || '')}${nro}${x.enviada ? ' · ' + esc(X5.fechaCorta(String(x.enviada).slice(0, 10))) : ''}. Ya tenés los datos, el DNI, el comprobante y la conformidad firmada.
+    <div class="row"><button type="button" class="btn btn-sm" data-sol-ver="${esc(x.id)}">Ver datos</button><button type="button" class="btn btn-ghost btn-sm" data-sol-pdf="${esc(x.id)}">Descargar PDF</button>${borrar}</div></div>`;
   const venc = x.estado === 'vencida';
   return `<div class="sol"><b>${venc ? '⌛ Venció la solicitud online' : '📝 Solicitud online enviada al cliente'}</b>${venc ? 'El cliente no la completó a tiempo.' : 'Esperando que el cliente la complete' + (x.vence ? ` (vence ${esc(X5.fechaCorta(String(x.vence).slice(0, 10)))})` : '') + '.'}
-    ${mio ? `<div class="row">${!venc && x.llave ? `<button type="button" class="btn btn-ghost btn-sm" data-sol-reenviar="${esc(x.id)}">Reenviar por WhatsApp</button>` : ''}<button type="button" class="btn btn-ghost btn-sm" data-sol-nueva="1">${venc ? 'Mandar una nueva' : 'Generar otra'}</button><button type="button" class="btn btn-ghost btn-sm danger" data-sol-anular="${esc(x.id)}">Anular</button></div>` : ''}</div>`;
+    ${mio ? `<div class="row">${!venc && x.llave ? `<button type="button" class="btn btn-ghost btn-sm" data-sol-reenviar="${esc(x.id)}">Reenviar por WhatsApp</button>` : ''}<button type="button" class="btn btn-ghost btn-sm" data-sol-nueva="1">${venc ? 'Mandar una nueva' : 'Generar otra'}</button><button type="button" class="btn btn-ghost btn-sm danger" data-sol-anular="${esc(x.id)}">Anular</button>${borrar}</div>` : ''}</div>`;
 }
 function telCliente(it) { return telDeEntrevista(it) || ''; }
 function mensajeSolicitud(x, it) {
@@ -1213,6 +1215,7 @@ function nuevaSolicitud(it) {
     <div class="field"><label>WhatsApp del cliente</label><input id="so-tel" type="tel" value="${esc(tel ? String(tel).replace(/^549/, '') : '')}" placeholder="261 555 1234"></div>
     <div class="field"><label>Sistema</label><div class="seg" id="so-sis">${Object.keys(SISTEMAS).map((k, i) => `<button type="button" data-v="${k}" class="${i === 0 ? 'active' : ''}">${SISTEMAS[k]}</button>`).join('')}</div>
       <small class="muted" style="font-size:.74rem">5 anticipos y entrega programada suman el Anexo de Negociación Anticipada.</small></div>
+    <div class="field"><label>N.º de contrato físico</label><input id="so-nro" inputmode="numeric" value="${esc(String(it.nro_contrato || '').replace(/^'/, ''))}" placeholder="El que le vas a hacer"></div>
     <div class="row"><div class="field" style="flex:1"><label>Código de plan</label><input id="so-cod" list="so-cods" value="${esc(it.codigo_plan || '')}" autocapitalize="characters"><datalist id="so-cods">${precios.map(p => `<option value="${esc(p.codigo)}">${esc(p.vehiculo || '')}</option>`).join('')}</datalist></div>
       <div class="field" style="flex:1"><label>Monto a transferir</label><input id="so-monto" inputmode="numeric" placeholder="anticipo + sellado"></div></div>
     <div class="field"><label>Datos de la cuenta para transferir</label><textarea id="so-tr" rows="3" placeholder="Titular, CBU o alias, banco">${esc(tr)}</textarea><small class="muted" style="font-size:.74rem">Quedan guardados en este teléfono para la próxima.</small></div>
@@ -1227,7 +1230,7 @@ function nuevaSolicitud(it) {
     if (!transferencia) return X5.toast('Cargá los datos de la cuenta para la transferencia.', 'bad');
     store.set('x5_transferencia', transferencia); b.disabled = true; b.textContent = 'Creando…';
     try {
-      const r = await apiPost({ action: 'solicitud_crear', token, entrevista_id: it.id, cliente, telefono: $('so-tel').value.trim(), sistema: sis, codigo_plan: $('so-cod').value.trim(), monto: $('so-monto').value, transferencia });
+      const r = await apiPost({ action: 'solicitud_crear', token, entrevista_id: it.id, cliente, telefono: $('so-tel').value.trim(), sistema: sis, nro_contrato: $('so-nro').value.trim(), codigo_plan: $('so-cod').value.trim(), monto: $('so-monto').value, transferencia });
       if (r && r.error === 'sesion_vencida') return sesionVencida();
       if (!r || !r.ok) throw new Error((r && r.error) || 'error');
       db.solicitudes = (db.solicitudes || []).concat(r.solicitud); store.set('x5_db', db);
@@ -1244,9 +1247,9 @@ async function verSolicitud(id) {
     const r = await apiPost({ action: 'solicitud_detalle', token, id }); if (!r || !r.ok) throw new Error(r && r.error);
     const d = r.datos || {}, x = r.solicitud;
     if (d.nacimiento && /^\d{4}-/.test(d.nacimiento)) d.nacimiento = d.nacimiento.split('-').reverse().join('/');
-    const txt = ROT.filter(([k]) => d[k]).map(([k, t]) => `${t}: ${d[k]}`).join('\n') + `\nSistema: ${SISTEMAS[x.sistema] || ''}` + (x.codigo_plan ? `\nPlan: ${x.codigo_plan}` : '') + (x.monto ? `\nSuscripción: ${X5.money(x.monto)}` : '');
+    const txt = ROT.filter(([k]) => d[k]).map(([k, t]) => `${t}: ${d[k]}`).join('\n') + `\nSistema: ${SISTEMAS[x.sistema] || ''}` + (x.nro_contrato ? `\nContrato: ${x.nro_contrato}` : '') + (x.codigo_plan ? `\nPlan: ${x.codigo_plan}` : '') + (x.monto ? `\nSuscripción: ${X5.money(x.monto)}` : '');
     dlgX.querySelector('.dx-b').innerHTML = `<div class="sol-datos">${ROT.filter(([k]) => d[k]).map(([k, t]) => `<div><span>${t}</span><b>${esc(d[k])}</b></div>`).join('')}
-      <div><span>Sistema</span><b>${esc(SISTEMAS[x.sistema] || '')}${x.codigo_plan ? ' · ' + esc(x.codigo_plan) : ''}</b></div></div>
+      <div><span>Sistema</span><b>${esc(SISTEMAS[x.sistema] || '')}${x.codigo_plan ? ' · ' + esc(x.codigo_plan) : ''}</b></div>${x.nro_contrato ? `<div><span>Contrato</span><b>${esc(x.nro_contrato)}</b></div>` : ''}</div>
       <div class="row" style="margin-top:12px"><button type="button" class="btn" id="sv-copiar">Copiar datos</button><button type="button" class="btn btn-ghost" data-sol-pdf="${esc(id)}">Descargar PDF</button></div>
       <p class="muted" style="font-size:.76rem;margin:10px 0 0">El PDF trae la nota de pedido, la conformidad firmada, las condiciones, el DNI y el comprobante. Sumalo al legajo en el Gestor Documental junto con el contrato escaneado.</p>`;
     $('sv-copiar').onclick = async () => { try { await navigator.clipboard.writeText(txt); X5.toast('Datos copiados', 'ok'); } catch (e) { X5.toast('No se pudo copiar', 'bad'); } };
@@ -1267,6 +1270,14 @@ document.addEventListener('click', async (e) => {
   const rv = t.closest('[data-sol-reenviar]'); if (rv) { const x = (db.solicitudes || []).find(y => y.id === rv.dataset.solReenviar), r = registro(t); if (x && r) abrirWhatsSolicitud(x, r.item, x.telefono || telCliente(r.item)); return; }
   const ver = t.closest('[data-sol-ver]'); if (ver) return verSolicitud(ver.dataset.solVer);
   const pdf = t.closest('[data-sol-pdf]'); if (pdf) return pdfSolicitud(pdf.dataset.solPdf, pdf);
+  const el = t.closest('[data-sol-eliminar]');
+  if (el) {
+    if (!confirm('¿Eliminar esta solicitud del todo? Se borra el registro y el PDF va a la papelera de Drive. Usalo para pruebas o errores.')) return;
+    try { const r = await apiPost({ action: 'solicitud_eliminar', token, id: el.dataset.solEliminar }); if (!r || !r.ok) throw new Error(r && r.error);
+      db.solicitudes = (db.solicitudes || []).filter(y => y.id !== el.dataset.solEliminar); store.set('x5_db', db); render(); X5.toast('Solicitud eliminada', 'ok'); }
+    catch (x) { X5.toast('No se pudo eliminar. Revisá la conexión.', 'bad', 4000); }
+    return;
+  }
   const an = t.closest('[data-sol-anular]');
   if (an) {
     if (!confirm('¿Anular esta solicitud online? El enlace deja de funcionar.')) return;

@@ -46,6 +46,7 @@
  * v2.21: la facturación de la venta es la cuota del plan; el aviso de venta sale al cargar el código del plan (sin exigir monto).
  * v2.28: módulo Gestoría (hoja «Gestoria», rol «Gestoría»): entregas y rescisiones de X5 y MotorPlan, documentos para firmar
  *       y legajo firmado en Drive («Titular-Auto-Sucursal»). Ven Gerencia, Gestoría, Dirección y Supervisión; editan Gerencia y Gestoría.
+ * v2.30: solicitud online con n.º de contrato físico y eliminación (gerencia o el vendedor; borra el registro y manda el PDF a la papelera de Drive).
  * v2.29: solicitud online: el vendedor manda un enlace, el cliente carga sus datos, DNI, comprobante y firma la conformidad; queda un PDF en Drive y el vendedor arma el contrato.
  * v2.28: reprogramar leads vencidos en masa (leads_reprogramar: nueva fecha y hora límite, repartidos por día).
  * v2.27: mensaje del equipo «No vendemos por teléfono» (no_telefono).
@@ -2890,12 +2891,12 @@ function leadsReprogramar_(body, u) {
    transferencia y firma la conformidad. La página arma el PDF y lo sube: queda en Drive (carpeta de
    legajos → «Solicitudes online») y el vendedor recibe el aviso para armar el contrato. */
 const HOJA_SOL = 'Solicitudes online', SOL_HORAS = 72, SOL_MAX_MB = 15;
-const COL_SOL = ['id', 'llave', 'creado', 'vence', 'asesor', 'entrevista_id', 'cliente', 'telefono', 'sistema', 'codigo_plan', 'monto', 'transferencia', 'estado', 'enviada', 'archivo_id', 'archivo_url', 'datos', 'por', 'actualizado'];
+const COL_SOL = ['id', 'llave', 'creado', 'vence', 'asesor', 'entrevista_id', 'cliente', 'telefono', 'sistema', 'nro_contrato', 'codigo_plan', 'monto', 'transferencia', 'estado', 'enviada', 'archivo_id', 'archivo_url', 'datos', 'por', 'actualizado'];
 const SISTEMAS_SOL = { '10': '10 anticipos', '5': '5 anticipos (negociación anticipada)', 'programado': 'Entrega programada' };
 function hojaSol_() { return hojaContratos_(HOJA_SOL, COL_SOL); }
 function solPublica_(x, conLlave) {
   const o = { id: x.id, creado: x.creado, vence: x.vence, asesor: x.asesor, entrevista_id: x.entrevista_id, cliente: x.cliente, telefono: x.telefono,
-    sistema: x.sistema, codigo_plan: x.codigo_plan, monto: Number(x.monto) || 0, transferencia: x.transferencia, estado: solEstado_(x), enviada: x.enviada, tiene_pdf: !!x.archivo_id };
+    sistema: x.sistema, nro_contrato: x.nro_contrato, codigo_plan: x.codigo_plan, monto: Number(x.monto) || 0, transferencia: x.transferencia, estado: solEstado_(x), enviada: x.enviada, tiene_pdf: !!x.archivo_id };
   if (conLlave) o.llave = x.llave;
   return o;
 }
@@ -2925,7 +2926,7 @@ function despacharSolicitudes_(body, u) {
       id: 'S' + Utilities.formatDate(ahora, Session.getScriptTimeZone(), 'yyMMddHHmmss') + Math.floor(Math.random() * 90 + 10),
       llave: Utilities.getUuid().replace(/-/g, ''), creado: ahora, vence: new Date(ahora.getTime() + SOL_HORAS * 3600000),
       asesor: u.nombre, entrevista_id: txtP_(body.entrevista_id).slice(0, 40), cliente, telefono: txtP_(body.telefono).slice(0, 25),
-      sistema, codigo_plan: codigo, monto, transferencia: txtP_(body.transferencia).slice(0, 400), estado: 'pendiente', por: u.nombre };
+      sistema, nro_contrato: txtP_(body.nro_contrato).replace(/[^\w\/ -]/g, '').slice(0, 20), codigo_plan: codigo, monto, transferencia: txtP_(body.transferencia).slice(0, 400), estado: 'pendiente', por: u.nombre };
     escribirP_(sh, COL_SOL, 0, x);
     return { ok: true, solicitud: solPublica_(x, true) };
   }
@@ -2940,6 +2941,13 @@ function despacharSolicitudes_(body, u) {
     if (!x.archivo_id) return { ok: false, error: 'sin_pdf' };
     const f = DriveApp.getFileById(x.archivo_id);
     return { ok: true, nombre: f.getName(), pdf: Utilities.base64Encode(f.getBlob().getBytes()) };
+  }
+  if (a === 'solicitud_eliminar') {
+    // Para pruebas o errores: la borra del todo (registro + PDF a la papelera de Drive)
+    if (x.asesor !== u.nombre && !esGerente_(u)) return { ok: false, error: 'sin_permiso' };
+    if (x.archivo_id) { try { DriveApp.getFileById(x.archivo_id).setTrashed(true); } catch (e) {} }
+    sh.deleteRow(x._fila);
+    return { ok: true };
   }
   if (a === 'solicitud_anular') {
     if (x.asesor !== u.nombre && !esSupervision_(u)) return { ok: false, error: 'sin_permiso' };
@@ -2962,7 +2970,7 @@ function solicitudVer_(s, k) {
   if (r.error) return { ok: false, error: r.error, asesor: r.x ? String(r.x.asesor).split(' ')[0] : '' };
   const x = r.x;
   return { ok: true, id: x.id, cliente: x.cliente, asesor: x.asesor, asesor_corto: String(x.asesor).split(' ')[0], sistema: x.sistema, sistema_texto: SISTEMAS_SOL[x.sistema] || '',
-    codigo_plan: x.codigo_plan, monto: Number(x.monto) || 0, transferencia: x.transferencia, vence: x.vence };
+    nro_contrato: x.nro_contrato, codigo_plan: x.codigo_plan, monto: Number(x.monto) || 0, transferencia: x.transferencia, vence: x.vence };
 }
 function solicitudEnviar_(body, avisos) {
   const r = solPorEnlace_(body.s, body.k);
