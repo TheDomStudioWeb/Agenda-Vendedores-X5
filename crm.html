@@ -1190,7 +1190,7 @@ const urlSolicitud = (x) => new URL(`solicitud.html?s=${encodeURIComponent(x.id)
 function solicitudDe(it) { return (db.solicitudes || []).filter(x => String(x.entrevista_id) === String(it.id) && x.estado !== 'anulada').sort((a, b) => String(b.creado).localeCompare(String(a.creado)))[0]; }
 function solicitudHTML(it) {
   const x = solicitudDe(it), mio = it.asesor === user.nombre && !SOLO_LECTURA();
-  if (!x) return mio && it.resultado !== 'descartado' ? `<div class="actions"><button type="button" class="btn btn-ghost btn-sm full" data-sol-nueva="1">📝 Enviar solicitud online</button></div>` : '';
+  if (!x) return mio && it.lugar === 'Virtual' && it.resultado !== 'descartado' ? `<div class="actions"><button type="button" class="btn btn-ghost btn-sm full" data-sol-nueva="1">📝 Enviar solicitud online</button></div>` : '';
   const borrar = (x.asesor === user.nombre || user.rol === 'Gerente Comercial') && !SOLO_LECTURA() ? `<button type="button" class="btn btn-ghost btn-sm danger" data-sol-eliminar="${esc(x.id)}">Eliminar</button>` : '';
   const nro = x.nro_contrato ? ` · contrato ${esc(x.nro_contrato)}` : '';
   if (x.estado === 'enviada') return `<div class="sol ok"><b>✅ Solicitud online recibida</b>${esc(SISTEMAS[x.sistema] || '')}${nro}${x.enviada ? ' · ' + esc(X5.fechaCorta(String(x.enviada).slice(0, 10))) : ''}. Ya tenés los datos, el DNI, el comprobante y la conformidad firmada.

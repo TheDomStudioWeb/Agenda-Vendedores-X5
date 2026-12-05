@@ -202,6 +202,7 @@ const $ = (id) => document.getElementById(id);
 const P = new URLSearchParams(location.search), S = P.get('s') || '', K = P.get('k') || '';
 const money = (n) => new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(Number(n) || 0);
 const BORRADOR = 'x5_solicitud_' + S;
+const conAnexo = () => SOL && (SOL.sistema === '5' || SOL.sistema === 'programado');
 let SOL = null, paso = 1;
 const DOCS = { frente: null, dorso: null, comprobante: null }; // { tipo: 'img'|'pdf', bytes, url }
 
@@ -229,7 +230,7 @@ function declaracion(d) {
     `Yo, ${nom}, ${d.tipo_doc || 'DNI'} ${doc}, declaro que:`,
     `1. Los datos personales que cargué en esta solicitud son verdaderos y completos, y que la documentación adjunta es mía y está vigente.`,
     `2. Solicito suscribirme al sistema de PLAN X5 S.A. (${plan}) y autorizo a mi asesor/a ${SOL.asesor} a confeccionar con estos datos la Nota de Pedido y el contrato final.`,
-    `3. Leí y acepto las Condiciones Generales del contrato (cláusulas primera a novena), que forman parte de esta solicitud.` + (SOL.sistema !== '10' ? ` También leí y acepto el Anexo de Negociación Anticipada.` : ''),
+    `3. Leí y acepto las Condiciones Generales del contrato (cláusulas primera a novena), que forman parte de esta solicitud.` + (conAnexo() ? ` También leí y acepto el Anexo de Negociación Anticipada.` : ''),
     `4. Adjunto el comprobante de la transferencia del pago de suscripción (anticipo y sellado de la solicitud)` + (SOL.monto ? ` por ${money(SOL.monto)}` : '') + `. Sé que el pago del anticipo solo queda probado con el recibo emitido por la EMPRESA (cláusula segunda).`,
     `5. Entiendo que esta conformidad no reemplaza la firma del contrato: el contrato final me será enviado para firmarlo de forma digital.`,
     `6. Autorizo a PLAN X5 S.A. y a su red comercial a tratar mis datos personales y la imagen de mi documento solo para esta contratación (Ley 25.326 de Protección de Datos Personales).`
@@ -253,7 +254,7 @@ async function cargar() {
     const m = { enviada: ['✅', 'Esta solicitud ya fue enviada', `Ya la recibió ${a}. Te va a contactar para seguir.`], vencida: ['⌛', 'El enlace venció', `Pedile a ${a} que te mande uno nuevo.`], anulada: ['🚫', 'Esta solicitud fue anulada', `Consultá con ${a}.`] }[r && r.error] || ['🔗', 'No encontramos la solicitud', 'Revisá el enlace o pedile a tu asesor que te lo vuelva a enviar.'];
     return estado(...m);
   }
-  SOL = r;
+  SOL = r; SOL.sistema = String(r.sistema == null ? '' : r.sistema).trim();
   $('hola').textContent = `Hola ${String(r.cliente || '').split(' ')[0]}. ${r.asesor_corto} te envió esta solicitud para avanzar con tu plan. Completala en 4 pasos, desde el celular.`;
   $('r-sistema').textContent = r.sistema_texto; $('r-asesor').textContent = r.asesor;
   $('r-codigo').textContent = r.codigo_plan; $('r-codigo-f').hidden = !r.codigo_plan;
@@ -263,7 +264,7 @@ async function cargar() {
   $('b-copiar').hidden = !r.transferencia;
   $('t-condiciones').innerHTML = CONDICIONES.map(([t, x]) => `<p><b>${t}:</b> ${x}</p>`).join('');
   $('t-anexo').innerHTML = '<p><b>ANEXO NEGOCIACIÓN ANTICIPADA</b></p>' + ANEXO.map(x => `<p>${x}</p>`).join('');
-  $('anexo-f').hidden = r.sistema === '10';
+  $('anexo-f').hidden = !conAnexo();
   restaurar();
   ir(1);
 }
@@ -422,7 +423,7 @@ async function armarPDF(d, firmaPng, ahora) {
   declaracion(d).forEach((p, i) => texto(p, { tam: 10, fuente: i ? F : FB, sep: 6 }));
   seccion('Aceptaciones');
   texto('[X] Leí y acepto las Condiciones Generales del contrato de PLAN X5 S.A. (se transcriben a continuación).', { sep: 2 });
-  if (SOL.sistema !== '10') texto('[X] Leí y acepto el Anexo de Negociación Anticipada.', { sep: 2 });
+  if (conAnexo()) texto('[X] Leí y acepto el Anexo de Negociación Anticipada.', { sep: 2 });
   texto('[X] Autorizo el uso de mis datos personales y de mi documento para esta contratación (Ley 25.326).');
   if (y < 220) nueva('Conformidad del solicitante');
   const fi = await doc.embedPng(firmaPng), esc2 = Math.min(240 / fi.width, 100 / fi.height);
@@ -433,7 +434,7 @@ async function armarPDF(d, firmaPng, ahora) {
   // 3. Condiciones generales (y anexo)
   nueva('Condiciones generales');
   CONDICIONES.forEach(([t, x]) => texto(`${t}: ${x}`, { tam: 8.6, sep: 5 }));
-  if (SOL.sistema !== '10') { nueva('Anexo negociación anticipada'); texto(`Solicitud N.º ${SOL.nro_contrato || SOL.id} · Nombre: ${d.nombres} ${d.apellido} · DNI: ${d.documento}`, { fuente: FB }); ANEXO.forEach(x => texto(x, { sep: 6 })); }
+  if (conAnexo()) { nueva('Anexo negociación anticipada'); texto(`Solicitud N.º ${SOL.nro_contrato || SOL.id} · Nombre: ${d.nombres} ${d.apellido} · DNI: ${d.documento}`, { fuente: FB }); ANEXO.forEach(x => texto(x, { sep: 6 })); }
   // 4. DNI
   nueva('Documento de identidad');
   for (const [k, t] of [['frente', 'Frente'], ['dorso', 'Dorso']]) {
@@ -457,7 +458,7 @@ function b64(bytes) { let s = ''; const n = 0x8000; for (let i = 0; i < bytes.le
 /* ── Enviar ── */
 async function enviar() {
   const d = leer();
-  const ac = { acepta_condiciones: $('acepta_condiciones').checked, acepta_anexo: SOL.sistema === '10' ? true : $('acepta_anexo').checked, acepta_datos: $('acepta_datos').checked };
+  const ac = { acepta_condiciones: $('acepta_condiciones').checked, acepta_anexo: !conAnexo() ? true : $('acepta_anexo').checked, acepta_datos: $('acepta_datos').checked };
   if (!ac.acepta_condiciones || !ac.acepta_anexo || !ac.acepta_datos) return error('Para enviar tenés que marcar todas las casillas.');
   if (trazos < 2) return error('Falta tu firma: firmá con el dedo en el recuadro.');
   // firma recortada sobre fondo transparente

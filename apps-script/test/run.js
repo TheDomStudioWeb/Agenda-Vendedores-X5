@@ -436,9 +436,13 @@ T('solicitud online: el vendedor crea el enlace, el cliente lo ve y lo envía un
   assert.strictEqual(m.post({ action: 'solicitud_detalle', token: tok(V2), id: s }).error, 'sin_permiso');
   const d = m.post({ action: 'solicitud_detalle', token: tok(V1), id: s }); assert(d.ok && d.datos.documento === '30111222');
   assert.strictEqual(m.post({ action: 'solicitud_crear', token: tok(V1), cliente: 'X', sistema: '7' }).error, 'falta_sistema');
+  // 10 anticipos: la hoja puede devolver el sistema como número; no lleva anexo
+  const c10 = m.post({ action: 'solicitud_crear', token: tok(V1), cliente: 'Beto Diez', sistema: '10' }).solicitud;
+  const v10 = m.post({ action: 'solicitud_ver', s: c10.id, k: c10.llave }); assert.strictEqual(v10.sistema, '10');
+  assert(m.post({ action: 'solicitud_enviar', s: c10.id, k: c10.llave, datos: { apellido: 'Diez', nombres: 'Beto', documento: '1', acepta_condiciones: true, acepta_datos: true }, pdf: 'JVBERi0x' }).ok, 'en 10 anticipos no se pide el anexo');
   assert.strictEqual(m.post({ action: 'solicitud_eliminar', token: tok(V2), id: s }).error, 'sin_permiso');
   assert(m.post({ action: 'solicitud_eliminar', token: tok(V1), id: s }).ok);
-  assert.strictEqual(m.post({ action: 'datos', token: tok(V1) }).solicitudes.length, 0, 'queda borrada');
+  assert.strictEqual(m.post({ action: 'datos', token: tok(V1) }).solicitudes.filter(x => x.id === s).length, 0, 'queda borrada');
 });
 
 console.log(`\n${ok} bien, ${fail} con error`); process.exit(fail ? 1 : 0);
