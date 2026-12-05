@@ -419,4 +419,23 @@ T('reprogramar leads vencidos: el jefe cambia fecha y hora de los pendientes de 
   assert(lb.fecha_asignacion.slice(0, 10) === '2026-10-29' && String(lb.hora_limite).slice(0, 5) === '09:30', JSON.stringify(lb));
 });
 
+T('solicitud online: el vendedor crea el enlace, el cliente lo ve y lo envía una sola vez; queda el PDF y el aviso', () => {
+  const m = nuevo(), tok = (u) => m.post({ action: 'login', nombre: u.nombre, clave: 'x' }).token;
+  const c = m.post({ action: 'solicitud_crear', token: tok(V1), cliente: 'Ana Paz', telefono: '2615551234', sistema: '5', monto: '450.000', transferencia: 'Alias: gonzalo.x5' });
+  assert(c.ok && c.solicitud.llave && c.solicitud.monto === 450000, JSON.stringify(c));
+  const s = c.solicitud.id, k = c.solicitud.llave;
+  assert.strictEqual(m.post({ action: 'solicitud_ver', s, k: 'mala' }).error, 'no_encontrada');
+  const v = m.post({ action: 'solicitud_ver', s, k }); assert(v.ok && v.cliente === 'Ana Paz' && v.transferencia === 'Alias: gonzalo.x5', JSON.stringify(v));
+  const datos = { apellido: 'Paz', nombres: 'Ana', documento: '30111222', acepta_condiciones: true, acepta_datos: true };
+  assert.strictEqual(m.post({ action: 'solicitud_enviar', s, k, datos, pdf: 'JVBERi0x' }).error, 'falta_aceptar', 'en 5 anticipos tiene que aceptar el anexo');
+  datos.acepta_anexo = true;
+  const antes = m.enviados.length;
+  assert(m.post({ action: 'solicitud_enviar', s, k, datos, pdf: 'JVBERi0x' }).ok);
+  assert.strictEqual(m.post({ action: 'solicitud_enviar', s, k, datos, pdf: 'JVBERi0x' }).error, 'enviada', 'no se envía dos veces');
+  const l = m.post({ action: 'datos', token: tok(V1) }).solicitudes; assert(l.length === 1 && l[0].estado === 'enviada' && l[0].tiene_pdf);
+  assert.strictEqual(m.post({ action: 'solicitud_detalle', token: tok(V2), id: s }).error, 'sin_permiso');
+  const d = m.post({ action: 'solicitud_detalle', token: tok(V1), id: s }); assert(d.ok && d.datos.documento === '30111222');
+  assert.strictEqual(m.post({ action: 'solicitud_crear', token: tok(V1), cliente: 'X', sistema: '7' }).error, 'falta_sistema');
+});
+
 console.log(`\n${ok} bien, ${fail} con error`); process.exit(fail ? 1 : 0);

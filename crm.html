@@ -182,6 +182,11 @@
   .recup b { font-size: 1.4rem; font-variant-numeric: tabular-nums; } .recup span { flex: 1; font-size: .86rem; line-height: 1.35; } .recup small { display: block; color: var(--muted); font-size: .76rem; }
   .recup[aria-pressed="true"] { border-color: var(--x5); background: var(--x5-soft); }
   .recup-msg { margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); border: 1px dashed var(--line-strong); font-size: .82rem; color: var(--muted); white-space: pre-line; }
+  /* Solicitud online */
+  .sol { margin-top: 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); font-size: .82rem; }
+  .sol b { display: block; font-size: .86rem; } .sol.ok { border-color: var(--ok); }
+  .sol .row { margin-top: 8px; gap: 6px; flex-wrap: wrap; }
+  .sol-datos { font-size: .84rem; } .sol-datos div { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); } .sol-datos span { color: var(--muted); }
   .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
   .kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
   .kpi span { font-size: .66rem; letter-spacing: .8px; text-transform: uppercase; color: var(--muted); font-weight: 700; }
@@ -595,7 +600,7 @@ async function sincronizar(manual = false) {
     if (r && r.error === 'sin_permiso' && user && (user.rol === 'Personal' || user.rol === 'RRHH')) { location.href = 'asistencia.html'; return false; } // solo usan Ingreso y egreso
     if (!r || !Array.isArray(r.agenda)) throw new Error('respuesta');
     if (r.token_nuevo && token) { token = r.token_nuevo; store.set('x5_session', { user, token }); } // la sesión se renueva sola
-    db = aplicarPendientes({ agenda: r.agenda || [], leads: r.leads || [], personal: r.personal || [], flota: r.flota || [], metas: r.metas || [], padrinos_saludar: r.padrinos_saludar || 0, plantillas: r.plantillas || null });
+    db = aplicarPendientes({ agenda: r.agenda || [], leads: r.leads || [], personal: r.personal || [], flota: r.flota || [], metas: r.metas || [], padrinos_saludar: r.padrinos_saludar || 0, plantillas: r.plantillas || null, solicitudes: r.solicitudes || [] });
     store.set('x5_db', db);
     if (user) render();
     if (manual) X5.toast('Datos actualizados', 'ok');
@@ -992,6 +997,7 @@ function renderAgenda() {
       </div>
       <textarea data-campo="notas" rows="2" placeholder="Observaciones de la entrevista…" style="margin-top:8px">${esc(it.notas)}</textarea>
       <div class="note-state"></div>
+      ${solicitudHTML(it)}
       ${mensajeAgendaHTML(it)}
       ${accionesItem('agenda', it)}
     </article>`;
@@ -1175,6 +1181,100 @@ function renderPlantillas() {
     finally { b.disabled = false; }
   };
 }
+
+/* ── Solicitud online ────────────────────────────────────────
+   El vendedor manda un enlace; el cliente carga datos, DNI, comprobante y firma la conformidad (solicitud.html).
+   Cuando llega, el vendedor ve los datos para armar el contrato y descarga el PDF para sumarlo al legajo. */
+const SISTEMAS = { '10': '10 anticipos', '5': '5 anticipos', 'programado': 'Entrega programada' };
+const urlSolicitud = (x) => new URL(`solicitud.html?s=${encodeURIComponent(x.id)}&k=${encodeURIComponent(x.llave)}`, location.href).href;
+function solicitudDe(it) { return (db.solicitudes || []).filter(x => String(x.entrevista_id) === String(it.id) && x.estado !== 'anulada').sort((a, b) => String(b.creado).localeCompare(String(a.creado)))[0]; }
+function solicitudHTML(it) {
+  const x = solicitudDe(it), mio = it.asesor === user.nombre && !SOLO_LECTURA();
+  if (!x) return mio && it.resultado !== 'descartado' ? `<div class="actions"><button type="button" class="btn btn-ghost btn-sm full" data-sol-nueva="1">📝 Enviar solicitud online</button></div>` : '';
+  if (x.estado === 'enviada') return `<div class="sol ok"><b>✅ Solicitud online recibida</b>${esc(SISTEMAS[x.sistema] || '')}${x.enviada ? ' · ' + esc(X5.fechaCorta(String(x.enviada).slice(0, 10))) : ''}. Ya tenés los datos, el DNI, el comprobante y la conformidad firmada.
+    <div class="row"><button type="button" class="btn btn-sm" data-sol-ver="${esc(x.id)}">Ver datos</button><button type="button" class="btn btn-ghost btn-sm" data-sol-pdf="${esc(x.id)}">Descargar PDF</button></div></div>`;
+  const venc = x.estado === 'vencida';
+  return `<div class="sol"><b>${venc ? '⌛ Venció la solicitud online' : '📝 Solicitud online enviada al cliente'}</b>${venc ? 'El cliente no la completó a tiempo.' : 'Esperando que el cliente la complete' + (x.vence ? ` (vence ${esc(X5.fechaCorta(String(x.vence).slice(0, 10)))})` : '') + '.'}
+    ${mio ? `<div class="row">${!venc && x.llave ? `<button type="button" class="btn btn-ghost btn-sm" data-sol-reenviar="${esc(x.id)}">Reenviar por WhatsApp</button>` : ''}<button type="button" class="btn btn-ghost btn-sm" data-sol-nueva="1">${venc ? 'Mandar una nueva' : 'Generar otra'}</button><button type="button" class="btn btn-ghost btn-sm danger" data-sol-anular="${esc(x.id)}">Anular</button></div>` : ''}</div>`;
+}
+function telCliente(it) { return telDeEntrevista(it) || ''; }
+function mensajeSolicitud(x, it) {
+  return `Hola ${String(it.cliente || '').split(' ')[0]}, soy ${String(user.nombre).split(' ')[0]}, de X5 Argentina. Te paso el enlace para completar tu solicitud: tus datos, la foto del DNI de los dos lados, el comprobante de la transferencia y tu conformidad. Te lleva unos minutos desde el celular y vence en 72 horas:\n${urlSolicitud(x)}`;
+}
+function abrirWhatsSolicitud(x, it, tel) {
+  const txt = mensajeSolicitud(x, it), wa = telAR(tel || '');
+  if (wa) window.open(`https://wa.me/${wa}?text=${encodeURIComponent(txt)}`, '_blank', 'noopener');
+  else { try { navigator.clipboard.writeText(txt); } catch (e) {} X5.toast('Enlace copiado: pegalo en el chat con el cliente.', 'ok', 4000); }
+}
+function nuevaSolicitud(it) {
+  const tr = store.get('x5_transferencia', ''), tel = telCliente(it);
+  dialogo('Solicitud online', `<p class="muted" style="margin:0 0 12px;font-size:.84rem">El cliente recibe un enlace por WhatsApp para cargar sus datos, el DNI, el comprobante y firmar la conformidad. Vence en 72 horas.</p>
+    <div class="field"><label>Cliente</label><input id="so-cli" value="${esc(it.cliente || '')}"></div>
+    <div class="field"><label>WhatsApp del cliente</label><input id="so-tel" type="tel" value="${esc(tel ? String(tel).replace(/^549/, '') : '')}" placeholder="261 555 1234"></div>
+    <div class="field"><label>Sistema</label><div class="seg" id="so-sis">${Object.keys(SISTEMAS).map((k, i) => `<button type="button" data-v="${k}" class="${i === 0 ? 'active' : ''}">${SISTEMAS[k]}</button>`).join('')}</div>
+      <small class="muted" style="font-size:.74rem">5 anticipos y entrega programada suman el Anexo de Negociación Anticipada.</small></div>
+    <div class="row"><div class="field" style="flex:1"><label>Código de plan</label><input id="so-cod" list="so-cods" value="${esc(it.codigo_plan || '')}" autocapitalize="characters"><datalist id="so-cods">${precios.map(p => `<option value="${esc(p.codigo)}">${esc(p.vehiculo || '')}</option>`).join('')}</datalist></div>
+      <div class="field" style="flex:1"><label>Monto a transferir</label><input id="so-monto" inputmode="numeric" placeholder="anticipo + sellado"></div></div>
+    <div class="field"><label>Datos de la cuenta para transferir</label><textarea id="so-tr" rows="3" placeholder="Titular, CBU o alias, banco">${esc(tr)}</textarea><small class="muted" style="font-size:.74rem">Quedan guardados en este teléfono para la próxima.</small></div>
+    <button type="button" class="btn full" id="so-ok" style="margin-top:6px">Crear y enviar por WhatsApp</button>`);
+  let sis = '10';
+  const monto = () => { const p = planDe($('so-cod').value); if (p) $('so-monto').value = X5.money((Number(p.cuota) || 0) + (Number(p.sellado) || 0)); };
+  $('so-cod').addEventListener('input', monto); monto();
+  $('so-sis').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; sis = b.dataset.v; $('so-sis').querySelectorAll('button').forEach(x => x.classList.toggle('active', x === b)); };
+  $('so-ok').onclick = async (e) => {
+    const b = e.target, cliente = $('so-cli').value.trim(), transferencia = $('so-tr').value.trim();
+    if (!cliente) return X5.toast('Falta el nombre del cliente.', 'bad');
+    if (!transferencia) return X5.toast('Cargá los datos de la cuenta para la transferencia.', 'bad');
+    store.set('x5_transferencia', transferencia); b.disabled = true; b.textContent = 'Creando…';
+    try {
+      const r = await apiPost({ action: 'solicitud_crear', token, entrevista_id: it.id, cliente, telefono: $('so-tel').value.trim(), sistema: sis, codigo_plan: $('so-cod').value.trim(), monto: $('so-monto').value, transferencia });
+      if (r && r.error === 'sesion_vencida') return sesionVencida();
+      if (!r || !r.ok) throw new Error((r && r.error) || 'error');
+      db.solicitudes = (db.solicitudes || []).concat(r.solicitud); store.set('x5_db', db);
+      dlgX.close(); render(); abrirWhatsSolicitud(r.solicitud, it, $('so-tel') ? $('so-tel').value : r.solicitud.telefono);
+    } catch (x) { X5.toast('No se pudo crear la solicitud. Revisá la conexión.', 'bad', 4000); b.disabled = false; b.textContent = 'Crear y enviar por WhatsApp'; }
+  };
+}
+const ROT = [['apellido', 'Apellido'], ['nombres', 'Nombres'], ['tipo_doc', 'Tipo doc.'], ['documento', 'N.º de documento'], ['nacimiento', 'Fecha de nacimiento'], ['nacionalidad', 'Nacionalidad'], ['sexo', 'Sexo'], ['estado_civil', 'Estado civil'],
+  ['calle', 'Calle'], ['numero', 'Número'], ['piso', 'Piso'], ['dpto', 'Dpto.'], ['block', 'Block'], ['acceso', 'Acceso'], ['barrio', 'Barrio'], ['localidad', 'Localidad'], ['cp', 'Código postal'], ['provincia', 'Provincia'],
+  ['celular', 'Teléfono celular'], ['fijo', 'Teléfono fijo'], ['vivienda', 'Vivienda'], ['tarjeta', 'Tarjeta de crédito'], ['ocupacion', 'Ocupación'], ['ingresos', 'Ingresos mensuales'], ['tel_trabajo', 'Teléfono del trabajo'], ['automovil', 'Automóvil: marca y año'], ['email', 'E-mail'], ['recibida', 'Recibida']];
+async function verSolicitud(id) {
+  dialogo('Datos de la solicitud', '<p class="muted">Cargando…</p>');
+  try {
+    const r = await apiPost({ action: 'solicitud_detalle', token, id }); if (!r || !r.ok) throw new Error(r && r.error);
+    const d = r.datos || {}, x = r.solicitud;
+    if (d.nacimiento && /^\d{4}-/.test(d.nacimiento)) d.nacimiento = d.nacimiento.split('-').reverse().join('/');
+    const txt = ROT.filter(([k]) => d[k]).map(([k, t]) => `${t}: ${d[k]}`).join('\n') + `\nSistema: ${SISTEMAS[x.sistema] || ''}` + (x.codigo_plan ? `\nPlan: ${x.codigo_plan}` : '') + (x.monto ? `\nSuscripción: ${X5.money(x.monto)}` : '');
+    dlgX.querySelector('.dx-b').innerHTML = `<div class="sol-datos">${ROT.filter(([k]) => d[k]).map(([k, t]) => `<div><span>${t}</span><b>${esc(d[k])}</b></div>`).join('')}
+      <div><span>Sistema</span><b>${esc(SISTEMAS[x.sistema] || '')}${x.codigo_plan ? ' · ' + esc(x.codigo_plan) : ''}</b></div></div>
+      <div class="row" style="margin-top:12px"><button type="button" class="btn" id="sv-copiar">Copiar datos</button><button type="button" class="btn btn-ghost" data-sol-pdf="${esc(id)}">Descargar PDF</button></div>
+      <p class="muted" style="font-size:.76rem;margin:10px 0 0">El PDF trae la nota de pedido, la conformidad firmada, las condiciones, el DNI y el comprobante. Sumalo al legajo en el Gestor Documental junto con el contrato escaneado.</p>`;
+    $('sv-copiar').onclick = async () => { try { await navigator.clipboard.writeText(txt); X5.toast('Datos copiados', 'ok'); } catch (e) { X5.toast('No se pudo copiar', 'bad'); } };
+  } catch (e) { dlgX.querySelector('.dx-b').innerHTML = '<p>No se pudieron traer los datos. Revisá la conexión.</p>'; }
+}
+async function pdfSolicitud(id, b) {
+  if (b) { b.disabled = true; b.textContent = 'Descargando…'; }
+  try {
+    const r = await apiPost({ action: 'solicitud_pdf', token, id }); if (!r || !r.ok) throw new Error(r && r.error);
+    const bin = atob(r.pdf), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    await X5.guardarArchivo(new Blob([u], { type: 'application/pdf' }), r.nombre || `Solicitud ${id}.pdf`);
+  } catch (e) { X5.toast('No se pudo descargar el PDF. Revisá la conexión.', 'bad', 4000); }
+  finally { if (b) { b.disabled = false; b.textContent = 'Descargar PDF'; } }
+}
+document.addEventListener('click', async (e) => {
+  const t = e.target;
+  if (t.closest('[data-sol-nueva]')) { const r = registro(t); if (r) nuevaSolicitud(r.item); return; }
+  const rv = t.closest('[data-sol-reenviar]'); if (rv) { const x = (db.solicitudes || []).find(y => y.id === rv.dataset.solReenviar), r = registro(t); if (x && r) abrirWhatsSolicitud(x, r.item, x.telefono || telCliente(r.item)); return; }
+  const ver = t.closest('[data-sol-ver]'); if (ver) return verSolicitud(ver.dataset.solVer);
+  const pdf = t.closest('[data-sol-pdf]'); if (pdf) return pdfSolicitud(pdf.dataset.solPdf, pdf);
+  const an = t.closest('[data-sol-anular]');
+  if (an) {
+    if (!confirm('¿Anular esta solicitud online? El enlace deja de funcionar.')) return;
+    try { const r = await apiPost({ action: 'solicitud_anular', token, id: an.dataset.solAnular }); if (!r || !r.ok) throw new Error(r && r.error);
+      const x = (db.solicitudes || []).find(y => y.id === an.dataset.solAnular); if (x) x.estado = 'anulada'; store.set('x5_db', db); render(); X5.toast('Solicitud anulada', 'ok'); }
+    catch (x) { X5.toast(x.message === 'ya_enviada' ? 'El cliente ya la envió: no se puede anular.' : 'No se pudo anular. Revisá la conexión.', 'bad', 4000); }
+  }
+});
 
 /* ── Reprogramar leads vencidos en masa (gerencia y jefes) ─────
    Reparte los vencidos pendientes de a N por día y por asesor desde una fecha, con una hora límite.

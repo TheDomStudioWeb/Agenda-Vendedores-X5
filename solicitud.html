@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#E3182D">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="icon-192.png">
+<title>Solicitud online · X5 Argentina</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --red: #E3182D; --red-dark: #B5101F; --graphite: #1B1B1D; --steel: #55595F; --silver: #D6D8DB; --smoke: #F2F2F3; --coal: #161618; --ok: #1B7A43; --bad: #B5101F;
+    --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px); }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { overflow-x: hidden; margin: 0; background: var(--smoke); color: var(--graphite); font-family: 'Montserrat', 'Helvetica Neue', Arial, sans-serif; font-size: 16px; line-height: 1.5; }
+  .app { max-width: 560px; margin: 0 auto; min-height: 100vh; background: #fff; padding: calc(16px + var(--safe-top)) 20px calc(110px + var(--safe-bottom)); }
+  .top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  .top img { width: 60px; height: auto; display: block; }
+  .chip { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--steel); border: 1px solid var(--silver); border-radius: 999px; padding: 4px 10px; letter-spacing: .4px; }
+  .ttl { display: flex; align-items: center; gap: 12px; margin: 16px 0 4px; }
+  .ttl::before { content: ""; width: 8px; height: 30px; background: var(--red); transform: skewX(-20deg); border-radius: 1px; flex: none; }
+  .ttl h1 { margin: 0; font-size: 22px; line-height: 1.15; font-weight: 800; text-transform: uppercase; }
+  .lead { color: var(--steel); font-size: 14px; margin: 4px 0 16px; }
+  .pasos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 12px 0 18px; }
+  .pasos span { height: 5px; border-radius: 99px; background: var(--silver); }
+  .pasos span.on { background: var(--red); }
+  .card { border: 1px solid var(--silver); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+  .card h2 { margin: 0 0 10px; font-size: 14px; font-weight: 800; text-transform: uppercase; letter-spacing: .3px; }
+  .dato { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--smoke); font-size: 14px; }
+  .dato:last-child { border-bottom: 0; } .dato span { color: var(--steel); } .dato b { text-align: right; }
+  .monto { font-size: 30px; font-weight: 800; color: var(--red); line-height: 1.1; margin: 4px 0; font-variant-numeric: tabular-nums; }
+  .transf { white-space: pre-line; background: var(--smoke); border-radius: 12px; padding: 12px; font-size: 14px; font-weight: 600; margin: 8px 0; word-break: break-word; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+  .grid .full { grid-column: 1 / -1; }
+  .f label { display: block; font-size: 12px; font-weight: 700; color: var(--steel); margin: 0 0 4px; text-transform: uppercase; letter-spacing: .2px; }
+  .f label i { font-style: normal; color: var(--red); }
+  .f input, .f select { width: 100%; min-height: 48px; padding: 10px 12px; border: 1px solid var(--silver); border-radius: 12px; font: 500 16px 'Montserrat', Arial, sans-serif; color: var(--graphite); background: #fff; }
+  .f input:focus, .f select:focus { outline: 2px solid var(--red); outline-offset: 1px; border-color: transparent; }
+  .f.err input, .f.err select { border-color: var(--bad); background: #fff5f6; }
+  .seg { display: flex; gap: 6px; }
+  .seg label { position: relative; flex: 1; display: flex; align-items: center; justify-content: center; min-height: 48px; border: 1px solid var(--silver); border-radius: 12px; font-weight: 700; font-size: 14px; color: var(--graphite); text-transform: none; letter-spacing: 0; cursor: pointer; margin: 0; }
+  .seg input { position: absolute; opacity: 0; pointer-events: none; }
+  .seg input:checked + span { color: #fff; } .seg label:has(input:checked) { background: var(--graphite); border-color: var(--graphite); color: #fff; }
+  .foto { display: flex; gap: 12px; align-items: center; border: 1px dashed var(--silver); border-radius: 14px; padding: 12px; margin-bottom: 10px; cursor: pointer; min-height: 84px; }
+  .foto.ok { border-style: solid; border-color: var(--ok); background: #f2faf5; }
+  .foto .miniatura { width: 64px; height: 64px; border-radius: 10px; background: var(--smoke) center/cover no-repeat; flex: none; display: grid; place-items: center; font-size: 26px; }
+  .foto b { display: block; font-size: 15px; } .foto small { color: var(--steel); font-size: 12px; }
+  .foto input { display: none; }
+  .texto-legal { max-height: 260px; overflow-y: auto; font-size: 12.5px; line-height: 1.5; color: #333; background: var(--smoke); border-radius: 12px; padding: 12px 14px; }
+  .texto-legal p { margin: 0 0 8px; }
+  .check { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; font-size: 14px; cursor: pointer; }
+  .check input { width: 22px; height: 22px; flex: none; margin-top: 1px; accent-color: var(--red); }
+  .firma-box { position: relative; border: 1px solid var(--silver); border-radius: 14px; background: #fff; touch-action: none; }
+  .firma-box canvas { display: block; width: 100%; height: 180px; border-radius: 14px; }
+  .firma-box .linea { position: absolute; left: 18px; right: 18px; bottom: 38px; border-top: 1px dashed var(--silver); pointer-events: none; }
+  .firma-box .ph { position: absolute; inset: 0; display: grid; place-items: center; color: #9a9da2; font-size: 14px; pointer-events: none; }
+  .link { background: none; border: 0; color: var(--red-dark); font: 700 13px 'Montserrat', Arial, sans-serif; padding: 8px 0; cursor: pointer; text-decoration: underline; }
+  .barra { position: fixed; left: 0; right: 0; bottom: 0; background: rgba(255,255,255,.96); border-top: 1px solid var(--silver); padding: 12px 20px calc(12px + var(--safe-bottom)); backdrop-filter: blur(8px); }
+  .barra .in { max-width: 520px; margin: 0 auto; display: flex; gap: 10px; }
+  .btn { flex: 1; min-height: 52px; border: 0; border-radius: 999px; font: 800 15px 'Montserrat', Arial, sans-serif; text-transform: uppercase; letter-spacing: .3px; cursor: pointer; background: var(--red); color: #fff; }
+  .btn.sec { flex: 0 0 auto; padding: 0 18px; background: #fff; color: var(--graphite); border: 1px solid var(--silver); }
+  .btn:disabled { opacity: .55; cursor: default; }
+  .btn:focus-visible, .link:focus-visible, .foto:focus-visible { outline: 3px solid var(--graphite); outline-offset: 2px; }
+  .aviso { background: #fff5f6; color: var(--bad); border-radius: 12px; padding: 10px 12px; font-size: 13px; font-weight: 600; margin: 10px 0; }
+  .estado { text-align: center; padding: 40px 10px; }
+  .estado .ic { font-size: 48px; } .estado h1 { font-size: 22px; margin: 10px 0 6px; } .estado p { color: var(--steel); font-size: 15px; }
+  .prog { height: 8px; border-radius: 99px; background: var(--smoke); overflow: hidden; margin: 18px 0 8px; } .prog i { display: block; height: 100%; width: 0; background: var(--red); transition: width .3s; }
+  .pie { text-align: center; color: #8a8d92; font-size: 11px; margin-top: 26px; line-height: 1.6; }
+  .pie a { color: inherit; }
+  @media (max-width: 380px) { .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top"><img src="brand/x5-logo-rojo.png" alt="X5 Argentina"><span class="chip">Solicitud online</span></div>
+
+  <!-- Cargando / estados -->
+  <section id="v-estado" class="estado"><div class="ic">⏳</div><h1>Cargando tu solicitud…</h1></section>
+
+  <!-- 1. Bienvenida -->
+  <section id="v-1" hidden>
+    <div class="ttl"><h1>Tu solicitud</h1></div>
+    <p class="lead" id="hola"></p>
+    <div class="pasos" aria-hidden="true"><span class="on"></span><span></span><span></span><span></span></div>
+    <div class="card">
+      <h2>Tu plan</h2>
+      <div class="dato"><span>Sistema</span><b id="r-sistema"></b></div>
+      <div class="dato" id="r-codigo-f"><span>Plan</span><b id="r-codigo"></b></div>
+      <div class="dato"><span>Asesor</span><b id="r-asesor"></b></div>
+    </div>
+    <div class="card">
+      <h2>Pago de suscripción</h2>
+      <div id="r-monto-f"><div class="lead" style="margin:0">Anticipo + sellado de la solicitud</div><div class="monto" id="r-monto"></div></div>
+      <div class="lead" style="margin:8px 0 0">Transferí a esta cuenta y guardá el comprobante: te lo vamos a pedir en el paso 3.</div>
+      <div class="transf" id="r-transf"></div>
+      <button type="button" class="link" id="b-copiar">Copiar los datos de la cuenta</button>
+    </div>
+    <div class="card">
+      <h2>Qué vas a necesitar</h2>
+      <div class="dato"><span>1. Tus datos personales</span><b>2 min</b></div>
+      <div class="dato"><span>2. Foto del DNI, de los dos lados</span><b>📷</b></div>
+      <div class="dato"><span>3. Comprobante de la transferencia</span><b>🧾</b></div>
+      <div class="dato"><span>4. Tu conformidad y firma</span><b>✍️</b></div>
+    </div>
+  </section>
+
+  <!-- 2. Datos personales (Nota de Pedido) -->
+  <section id="v-2" hidden>
+    <div class="ttl"><h1>Tus datos</h1></div>
+    <p class="lead">Son los datos de la Nota de Pedido de tu contrato. Los marcados con <b style="color:var(--red)">*</b> son obligatorios.</p>
+    <div class="pasos" aria-hidden="true"><span class="on"></span><span class="on"></span><span></span><span></span></div>
+    <form id="form" novalidate autocomplete="on">
+      <div class="card"><h2>Datos personales</h2><div class="grid">
+        <div class="f"><label for="apellido">Apellido <i>*</i></label><input id="apellido" autocomplete="family-name" required></div>
+        <div class="f"><label for="nombres">Nombres <i>*</i></label><input id="nombres" autocomplete="given-name" required></div>
+        <div class="f"><label for="tipo_doc">Tipo de doc.</label><select id="tipo_doc"><option>DNI</option><option>LC</option><option>LE</option><option>Pasaporte</option></select></div>
+        <div class="f"><label for="documento">N.º de documento <i>*</i></label><input id="documento" inputmode="numeric" required></div>
+        <div class="f"><label for="nacimiento">Fecha de nacimiento <i>*</i></label><input id="nacimiento" type="date" autocomplete="bday" required></div>
+        <div class="f"><label for="nacionalidad">Nacionalidad <i>*</i></label><input id="nacionalidad" value="Argentina" required></div>
+        <div class="f"><label>Sexo <i>*</i></label><div class="seg"><label><input type="radio" name="sexo" value="M"><span>M</span></label><label><input type="radio" name="sexo" value="F"><span>F</span></label></div></div>
+        <div class="f"><label for="estado_civil">Estado civil <i>*</i></label><select id="estado_civil" required><option value="">Elegí…</option><option>Soltero/a</option><option>Casado/a</option><option>Unión convivencial</option><option>Divorciado/a</option><option>Viudo/a</option></select></div>
+      </div></div>
+      <div class="card"><h2>Domicilio</h2><div class="grid">
+        <div class="f full"><label for="calle">Calle <i>*</i></label><input id="calle" autocomplete="address-line1" required></div>
+        <div class="f"><label for="numero">Número <i>*</i></label><input id="numero" inputmode="numeric" required></div>
+        <div class="f"><label for="piso">Piso</label><input id="piso"></div>
+        <div class="f"><label for="dpto">Dpto.</label><input id="dpto"></div>
+        <div class="f"><label for="block">Block</label><input id="block"></div>
+        <div class="f"><label for="acceso">Acceso</label><input id="acceso"></div>
+        <div class="f"><label for="barrio">Barrio</label><input id="barrio"></div>
+        <div class="f"><label for="localidad">Localidad <i>*</i></label><input id="localidad" autocomplete="address-level2" required></div>
+        <div class="f"><label for="cp">Código postal <i>*</i></label><input id="cp" inputmode="numeric" autocomplete="postal-code" required></div>
+        <div class="f full"><label for="provincia">Provincia <i>*</i></label><input id="provincia" value="Mendoza" autocomplete="address-level1" required></div>
+      </div></div>
+      <div class="card"><h2>Contacto</h2><div class="grid">
+        <div class="f"><label for="celular">Celular <i>*</i></label><input id="celular" type="tel" autocomplete="tel" required></div>
+        <div class="f"><label for="fijo">Teléfono fijo</label><input id="fijo" type="tel"></div>
+        <div class="f full"><label for="email">E-mail <i>*</i></label><input id="email" type="email" autocomplete="email" required></div>
+      </div></div>
+      <div class="card"><h2>Situación</h2><div class="grid">
+        <div class="f"><label>Vivienda <i>*</i></label><div class="seg"><label><input type="radio" name="vivienda" value="Propia"><span>Propia</span></label><label><input type="radio" name="vivienda" value="Alquilada"><span>Alquilada</span></label></div></div>
+        <div class="f"><label>Tarjeta de crédito <i>*</i></label><div class="seg"><label><input type="radio" name="tarjeta" value="Sí"><span>Sí</span></label><label><input type="radio" name="tarjeta" value="No"><span>No</span></label></div></div>
+        <div class="f full"><label for="ocupacion">Ocupación <i>*</i></label><input id="ocupacion" required></div>
+        <div class="f"><label for="ingresos">Ingresos mensuales</label><input id="ingresos" inputmode="numeric"></div>
+        <div class="f"><label for="tel_trabajo">Teléfono del trabajo</label><input id="tel_trabajo" type="tel"></div>
+        <div class="f full"><label for="automovil">Automóvil actual (marca y año)</label><input id="automovil" placeholder="Si tenés"></div>
+      </div></div>
+    </form>
+  </section>
+
+  <!-- 3. Documentación -->
+  <section id="v-3" hidden>
+    <div class="ttl"><h1>Documentación</h1></div>
+    <p class="lead">Sacá las fotos con buena luz, sobre una mesa, que se lean todos los datos.</p>
+    <div class="pasos" aria-hidden="true"><span class="on"></span><span class="on"></span><span class="on"></span><span></span></div>
+    <label class="foto" id="c-frente" tabindex="0"><div class="miniatura">🪪</div><div><b>DNI · frente</b><small>Tocá para sacar la foto o elegirla</small></div><input type="file" accept="image/*" data-doc="frente"></label>
+    <label class="foto" id="c-dorso" tabindex="0"><div class="miniatura">🪪</div><div><b>DNI · dorso</b><small>Tocá para sacar la foto o elegirla</small></div><input type="file" accept="image/*" data-doc="dorso"></label>
+    <label class="foto" id="c-comprobante" tabindex="0"><div class="miniatura">🧾</div><div><b>Comprobante de transferencia</b><small>Foto, captura o PDF del banco</small></div><input type="file" accept="image/*,application/pdf" data-doc="comprobante"></label>
+  </section>
+
+  <!-- 4. Conformidad y firma -->
+  <section id="v-4" hidden>
+    <div class="ttl"><h1>Conformidad</h1></div>
+    <p class="lead">Leé el texto, marcá las casillas y firmá con el dedo.</p>
+    <div class="pasos" aria-hidden="true"><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span></div>
+    <div class="card"><h2>Declaración</h2><div class="texto-legal" id="t-conformidad"></div></div>
+    <div class="card">
+      <h2>Condiciones generales</h2>
+      <div class="texto-legal" id="t-condiciones" hidden></div>
+      <button type="button" class="link" id="b-ver-cond">Leer las condiciones generales del contrato</button>
+      <label class="check"><input type="checkbox" id="acepta_condiciones"><span>Leí y acepto las <b>Condiciones Generales</b> del contrato de PLAN X5 S.A.</span></label>
+      <div id="anexo-f" hidden>
+        <div class="texto-legal" id="t-anexo" style="margin-top:6px"></div>
+        <label class="check"><input type="checkbox" id="acepta_anexo"><span>Leí y acepto el <b>Anexo de Negociación Anticipada</b>.</span></label>
+      </div>
+      <label class="check"><input type="checkbox" id="acepta_datos"><span>Autorizo el uso de mis datos personales y de mi documento para esta contratación (Ley 25.326).</span></label>
+    </div>
+    <div class="card">
+      <h2>Tu firma</h2>
+      <div class="firma-box"><canvas id="firma" aria-label="Espacio para firmar con el dedo"></canvas><div class="linea"></div><div class="ph" id="firma-ph">Firmá acá con el dedo</div></div>
+      <button type="button" class="link" id="b-borrar">Borrar y volver a firmar</button>
+    </div>
+  </section>
+
+  <!-- Enviando / listo -->
+  <section id="v-enviando" class="estado" hidden><div class="ic">📤</div><h1>Enviando tu solicitud…</h1><p id="env-txt">Armando el documento</p><div class="prog"><i id="env-bar"></i></div><p style="font-size:13px">No cierres esta página.</p></section>
+
+  <div id="error" class="aviso" hidden></div>
+  <div class="pie">X5 Argentina · <a href="https://www.x5argentina.com" target="_blank" rel="noopener">www.x5argentina.com</a><br>Tus datos viajan cifrados y solo los ve tu asesor y X5.<br>Desarrollado por The DOM Studio Web</div>
+</div>
+
+<div class="barra" id="barra" hidden><div class="in"><button type="button" class="btn sec" id="b-atras">Atrás</button><button type="button" class="btn" id="b-sig">Empezar</button></div></div>
+
+<script src="libs/pdf-lib.min.js"></script>
+<script>
+'use strict';
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwd9HUXBTCrmuZKglXS7cvPa56RHW3LcQQuXz-OgaMzYVQvcTnUZDA-QOukvf0bWqTu/exec';
+const $ = (id) => document.getElementById(id);
+const P = new URLSearchParams(location.search), S = P.get('s') || '', K = P.get('k') || '';
+const money = (n) => new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(Number(n) || 0);
+const BORRADOR = 'x5_solicitud_' + S;
+let SOL = null, paso = 1;
+const DOCS = { frente: null, dorso: null, comprobante: null }; // { tipo: 'img'|'pdf', bytes, url }
+
+/* ── Textos legales ─────────────────────────────────────────────
+   Base tomada del contrato de PLAN X5 S.A. (Condiciones Generales y Anexo de Negociación Anticipada).
+   La DECLARACIÓN es un borrador para revisar por la parte legal de X5. */
+const CONDICIONES = [
+  ['PRIMERA', 'a) El objeto del presente es alcanzar la adquisición del bien descripto en la Nota de Pedido adjunta a este contrato y formando parte del mismo, mediante anticipos periódicos pactados, los cuales se detallan en la misma. b) El presente es un contrato entre PLAN X5 S.A., en adelante la EMPRESA, y el Señor/a cuyos datos se consignan en la Nota de Pedido adjunta, en adelante el ADQUIRENTE.'],
+  ['SEGUNDA', 'a) El ADQUIRENTE asume la obligación de abonar los anticipos de modo mensual, venciendo a los 15 días del mes al que corresponda el vencimiento del anticipo. El pago del anticipo sólo será probado por medio de recibos emitidos y reconocidos por la EMPRESA; así, se establece como lugar de pago la sede de la EMPRESA. b) No obstante fijado el lugar de pago, para el supuesto de que el ADQUIRENTE lo requiera de modo fehaciente, la EMPRESA arbitrará los medios necesarios para que el mismo pueda abonar sus anticipos en jurisdicción de su domicilio por personal designado por la empresa, el que será comunicado de manera anticipada. c) A los primeros diez (10) anticipos periódicos pactados, se les incluye el importe correspondiente a los gastos de admisión, que equivale al 4% del valor del bien elegido, el cual se encuentra descripto en la Nota de Pedido, y que será prorrateado en los cuatro pagos antes mencionados. d) Como paso previo e ineludible al momento de producirse la entrega del bien, el ADQUIRENTE deberá abonar en su totalidad los gastos de Administración, que se estipulan en un 4% del valor del bien elegido, constando dicha cancelación en recibo emitido por la EMPRESA. Se deja expresa constancia que en los mencionados gastos no están incluidos los correspondientes a la entrega y registración del bien, los cuales serán exclusivamente a cargo del ADQUIRENTE.'],
+  ['TERCERA', 'a) En la entrega pre-acordada del bien peticionado, el adquirente deberá tener buena conducta en el pago de los anticipos, esto es estar al día sin antecedentes de retraso o mora, ser titular original del sistema, y a más deberá: a.1) Tener abonado, en tiempo y forma como mínimo 10 anticipos e integrar el 35% del precio final del bien vigente al momento de negociar, en el caso que el mismo fuese nuevo y/o el 50% en caso que el bien fuese usado; siendo este último el mismo porcentaje mínimo de integración cuando el bien en cuestión sea motovehículo, sin importar si éste fuese nuevo o usado. a.2) Las partes acuerdan que el saldo adeudado se cancelará en un plazo a convenirse en negociación directa, que no podrá ser mayor a 60 pagos mensuales y consecutivos, financiado por LA EMPRESA y/o por terceros, siempre y cuando el ADQUIRENTE reúna los requisitos crediticios exigidos para el sistema financiero. a.3) En las operaciones financiadas el ADQUIRENTE deberá gravar la unidad adquirida con garantía prendaria (en los casos que corresponda) y asegurar la unidad contra todo riesgo, con endoso de póliza a favor de PLAN X5 S.A., o de quien ésta indique, en su carácter de acreedor prendario, estando a cargo del ADQUIRENTE el costo del mismo como también los gastos de prenda, sellados, y toda otra erogación que esto implique. a.4) La entrega del bien se efectuará en la sede de la EMPRESA o en los comercios, concesionarios, donde se efectuó la gestión correspondiente, según lo decida la EMPRESA, una vez que además de los requisitos mencionados anteriormente, exista disponibilidad por parte del fabricante.'],
+  ['CUARTA', 'El precio final del bien elegido será aquel que figure en el mercado al momento de la entrega y/o retiro. De esta manera el bien elegido deberá individualizarse al momento de la inscripción de la Nota de Pedido, de manera tal que permita la identificación exacta del precio. Cuando el ADQUIRENTE solicite un cambio de bien, la EMPRESA podrá confeccionar un nuevo contrato, sea por cambio de bien o modelo. a) Los bienes por los que hubiere optado, en caso de ser nuevos contarán con garantía original de fábrica y con todos los implementos y accesorios necesarios para su correcto y normal funcionamiento y/o instalación, como así de corresponder, contará con los certificados de autoridad competente sobre seguridad y aprobación. b) En el precio final establecido para cada uno de los bienes, no estará incluido el impuesto al valor agregado. c) En caso de que se dejare de fabricar el bien elegido o se produzca un aumento del precio, la EMPRESA podrá sustituirlo por otros de igual valor.'],
+  ['QUINTA', 'El no pago de dos anticipos producirá la caducidad automática y de pleno derecho del presente contrato, como también si el ADQUIRENTE renuncia; en tales casos, y dentro de los Treinta y seis (36) meses de producida la caducidad, la EMPRESA procederá a la devolución de lo abonado por el ADQUIRENTE en concepto de anticipos, previa deducción de los gastos administrativos, que incluyen tanto éstos propiamente dichos, como también los generados por la gestión de cobranza. Se descontará también el 20% de todo lo abonado a modo de cláusula penal, por ser responsable del incumplimiento de contrato, a lo que habrá que agregar el 20% en concepto de indemnización por los daños y perjuicios ocasionados por la no realización de la operación por la exclusiva responsabilidad del ADQUIRENTE. De esta manera, el reintegro del saldo previa deducciones, se hará efectivo siempre y cuando el ADQUIRENTE haya integrado como mínimo el 10% de los anticipos, caso contrario las sumas entregadas se tomarán en concepto de seña, conforme a lo previsto por el art. 1202 de Código Civil. Si los pagos dejaran de abonarse con posterioridad a la entrega de la cosa, se procederá sin más a la ejecución de la prenda que grava el bien registrable sin que deba mediar emplazamiento previo alguno; en el caso de cosas no registrables el ADQUIRENTE deberá restituir a la EMPRESA el bien en cuestión, en el plazo de 48 horas de haberse efectuado la intimación pertinente. Para el caso de incumplimiento o mora en la restitución, la EMPRESA procederá a iniciar de manera inmediata las acciones legales que correspondan, ya sean civiles o penales, tendientes al recupero del bien en cuestión.'],
+  ['SEXTA', 'La Empresa queda expresamente autorizada para comercializar por su cuenta, y/o a través de una red especial en virtud de acuerdos que celebre con terceros y/o por medio de Red de Concesionarios de fábrica, a los fines de la obtención del bien elegido.'],
+  ['SÉPTIMA', 'Sorteos. Al acto de adjudicación por negociación directa descripto en la cláusula Tercera, se agrega el de SORTEO, para aquél Adquirente que se encuentre al día con el pago de los anticipos, el mismo participará de un sorteo extraordinario, cada vez que la posibilidad financiera de la EMPRESA lo permita, a realizarse mediante Bolillero y/o Lotería Nacional. El favorecido será notificado por la EMPRESA para que en el plazo de 5 días acepte esta forma de adjudicación, caso contrario quedará sin efecto el mismo.'],
+  ['OCTAVA', 'Para todos los efectos legales, la EMPRESA constituye domicilio en calle Castro Barros N° 425, de la ciudad de Córdoba; y el ADQUIRENTE en el domicilio declarado en la Nota de Pedido. Los cambios de domicilio no tendrán efecto alguno mientras no sean comunicados fehacientemente a la otra parte.'],
+  ['NOVENA', 'Para el caso de divergencias sobre la interpretación o ejecución del presente, se someterán las partes a los Tribunales Ordinarios del fuero civil de la ciudad de Córdoba, con exclusión y renuncia a toda otra competencia y jurisdicción que pudiera corresponder, inclusive el fuero federal.']
+];
+const ANEXO = ['Se deja constancia en este Anexo que se aceptan las condiciones estipuladas para realizar una Negociación Anticipada.',
+  'En caso de no llegar a ningún acuerdo para retirar desde cuota 5 NO HAY POSIBILIDAD DE SOLICITAR REINTEGRO ALGUNO como lo establece lo expuesto en el artículo número 5 de la solicitud de adhesión, en el cual se establece que solo se puede requerir reintegro teniendo 10 anticipos abonados.',
+  'Acepto el presente acuerdo y libero de responsabilidad a X5 de todo reclamo, demanda y derecho de acción de cualquier naturaleza.'];
+function declaracion(d) {
+  const nom = [d.nombres, d.apellido].filter(Boolean).join(' ') || '(nombre y apellido)', doc = d.documento || '(documento)';
+  const plan = SOL.sistema_texto + (SOL.codigo_plan ? `, plan ${SOL.codigo_plan}` : '');
+  return [
+    `Yo, ${nom}, ${d.tipo_doc || 'DNI'} ${doc}, declaro que:`,
+    `1. Los datos personales que cargué en esta solicitud son verdaderos y completos, y que la documentación adjunta es mía y está vigente.`,
+    `2. Solicito suscribirme al sistema de PLAN X5 S.A. (${plan}) y autorizo a mi asesor/a ${SOL.asesor} a confeccionar con estos datos la Nota de Pedido y el contrato final.`,
+    `3. Leí y acepto las Condiciones Generales del contrato (cláusulas primera a novena), que forman parte de esta solicitud.` + (SOL.sistema !== '10' ? ` También leí y acepto el Anexo de Negociación Anticipada.` : ''),
+    `4. Adjunto el comprobante de la transferencia del pago de suscripción (anticipo y sellado de la solicitud)` + (SOL.monto ? ` por ${money(SOL.monto)}` : '') + `. Sé que el pago del anticipo solo queda probado con el recibo emitido por la EMPRESA (cláusula segunda).`,
+    `5. Entiendo que esta conformidad no reemplaza la firma del contrato: el contrato final me será enviado para firmarlo de forma digital.`,
+    `6. Autorizo a PLAN X5 S.A. y a su red comercial a tratar mis datos personales y la imagen de mi documento solo para esta contratación (Ley 25.326 de Protección de Datos Personales).`
+  ];
+}
+
+/* ── Carga ── */
+async function post(body) {
+  const r = await fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
+  return r.json();
+}
+function estado(ic, titulo, texto) {
+  ['v-1', 'v-2', 'v-3', 'v-4', 'v-enviando'].forEach(v => $(v).hidden = true); $('barra').hidden = true;
+  $('v-estado').hidden = false; $('v-estado').innerHTML = `<div class="ic">${ic}</div><h1>${titulo}</h1><p>${texto}</p>`;
+}
+async function cargar() {
+  if (!S || !K) return estado('🔗', 'Enlace incompleto', 'Pedile a tu asesor que te lo vuelva a enviar.');
+  let r; try { r = await post({ action: 'solicitud_ver', s: S, k: K }); } catch (e) { return estado('📶', 'Sin conexión', 'Revisá tu conexión y volvé a abrir el enlace.'); }
+  if (!r || !r.ok) {
+    const a = r && r.asesor ? r.asesor : 'tu asesor';
+    const m = { enviada: ['✅', 'Esta solicitud ya fue enviada', `Ya la recibió ${a}. Te va a contactar para seguir.`], vencida: ['⌛', 'El enlace venció', `Pedile a ${a} que te mande uno nuevo.`], anulada: ['🚫', 'Esta solicitud fue anulada', `Consultá con ${a}.`] }[r && r.error] || ['🔗', 'No encontramos la solicitud', 'Revisá el enlace o pedile a tu asesor que te lo vuelva a enviar.'];
+    return estado(...m);
+  }
+  SOL = r;
+  $('hola').textContent = `Hola ${String(r.cliente || '').split(' ')[0]}. ${r.asesor_corto} te envió esta solicitud para avanzar con tu plan. Completala en 4 pasos, desde el celular.`;
+  $('r-sistema').textContent = r.sistema_texto; $('r-asesor').textContent = r.asesor;
+  $('r-codigo').textContent = r.codigo_plan; $('r-codigo-f').hidden = !r.codigo_plan;
+  $('r-monto').textContent = money(r.monto); $('r-monto-f').hidden = !r.monto;
+  $('r-transf').textContent = r.transferencia || 'Tu asesor te pasa los datos de la cuenta por WhatsApp.';
+  $('b-copiar').hidden = !r.transferencia;
+  $('t-condiciones').innerHTML = CONDICIONES.map(([t, x]) => `<p><b>${t}:</b> ${x}</p>`).join('');
+  $('t-anexo').innerHTML = '<p><b>ANEXO NEGOCIACIÓN ANTICIPADA</b></p>' + ANEXO.map(x => `<p>${x}</p>`).join('');
+  $('anexo-f').hidden = r.sistema === '10';
+  restaurar();
+  ir(1);
+}
+
+/* ── Navegación ── */
+function ir(n) {
+  paso = n;
+  $('v-estado').hidden = true; ['v-1', 'v-2', 'v-3', 'v-4'].forEach((v, i) => $(v).hidden = i + 1 !== n);
+  $('barra').hidden = false; $('b-atras').hidden = n === 1;
+  $('b-sig').textContent = n === 1 ? 'Empezar' : n === 4 ? 'Enviar solicitud' : 'Siguiente';
+  $('error').hidden = true;
+  if (n === 4) { $('t-conformidad').innerHTML = declaracion(leer()).map(x => `<p>${esc(x)}</p>`).join(''); setTimeout(ajustarFirma, 30); }
+  window.scrollTo({ top: 0 });
+}
+function error(msg) { $('error').textContent = msg; $('error').hidden = false; $('error').scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/* ── Datos ── */
+const CAMPOS = ['apellido', 'nombres', 'tipo_doc', 'documento', 'nacimiento', 'nacionalidad', 'estado_civil', 'calle', 'numero', 'piso', 'dpto', 'block', 'acceso', 'barrio', 'localidad', 'cp', 'provincia', 'celular', 'fijo', 'email', 'ocupacion', 'ingresos', 'tel_trabajo', 'automovil'];
+const RADIOS = ['sexo', 'vivienda', 'tarjeta'];
+function leer() {
+  const d = {}; CAMPOS.forEach(c => d[c] = $(c).value.trim());
+  RADIOS.forEach(r => { const x = document.querySelector(`input[name="${r}"]:checked`); d[r] = x ? x.value : ''; });
+  return d;
+}
+function guardarBorrador() { try { localStorage.setItem(BORRADOR, JSON.stringify(leer())); } catch (e) {} }
+function restaurar() {
+  let d = null; try { d = JSON.parse(localStorage.getItem(BORRADOR) || 'null'); } catch (e) {}
+  if (!d) { const p = String(SOL.cliente || '').trim().split(/\s+/); if (p.length > 1) { $('nombres').value = p.slice(0, -1).join(' '); $('apellido').value = p[p.length - 1]; } return; }
+  CAMPOS.forEach(c => { if (d[c] != null && d[c] !== '') $(c).value = d[c]; });
+  RADIOS.forEach(r => { const x = document.querySelector(`input[name="${r}"][value="${d[r]}"]`); if (x) x.checked = true; });
+}
+$('form').addEventListener('input', guardarBorrador); $('form').addEventListener('change', guardarBorrador);
+['input', 'change'].forEach(t => $('form').addEventListener(t, (e) => { const f = e.target.closest('.f'); if (f) f.classList.remove('err'); if (!document.querySelector('.f.err')) $('error').hidden = true; }));
+function validarDatos() {
+  document.querySelectorAll('.f.err').forEach(f => f.classList.remove('err'));
+  const d = leer(), malos = [];
+  ['apellido', 'nombres', 'documento', 'nacimiento', 'nacionalidad', 'estado_civil', 'calle', 'numero', 'localidad', 'cp', 'provincia', 'celular', 'email', 'ocupacion'].forEach(c => { if (!d[c]) malos.push($(c)); });
+  if (d.documento && !/^\d{6,9}$/.test(d.documento.replace(/\D/g, '')) && d.tipo_doc === 'DNI') malos.push($('documento'));
+  if (d.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email)) malos.push($('email'));
+  RADIOS.forEach(r => { if (!d[r]) malos.push(document.querySelector(`input[name="${r}"]`)); });
+  malos.forEach(el => el.closest('.f').classList.add('err'));
+  if (malos.length) { error('Revisá los datos marcados en rojo.'); malos[0].focus({ preventScroll: true }); malos[0].closest('.f').scrollIntoView({ block: 'center', behavior: 'smooth' }); return false; }
+  return true;
+}
+
+/* ── Fotos y comprobante ── */
+function comprimir(file, max = 1600, q = 0.82) {
+  return new Promise((ok, mal) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+      c.toBlob(b => { URL.revokeObjectURL(url); b ? b.arrayBuffer().then(buf => ok({ tipo: 'img', bytes: new Uint8Array(buf), url: c.toDataURL('image/jpeg', 0.5) })) : mal(new Error('foto')); }, 'image/jpeg', q);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); mal(new Error('foto')); };
+    img.src = url;
+  });
+}
+document.querySelectorAll('.foto input').forEach(inp => inp.addEventListener('change', async () => {
+  const f = inp.files && inp.files[0], k = inp.dataset.doc, caja = inp.closest('.foto'); if (!f) return;
+  try {
+    if (f.type === 'application/pdf') {
+      if (f.size > 8 * 1048576) return error('El PDF es muy grande (máximo 8 MB). Probá con una captura de pantalla.');
+      DOCS[k] = { tipo: 'pdf', bytes: new Uint8Array(await f.arrayBuffer()) };
+      caja.querySelector('.miniatura').style.backgroundImage = ''; caja.querySelector('.miniatura').textContent = '📄';
+    } else {
+      DOCS[k] = await comprimir(f);
+      caja.querySelector('.miniatura').style.backgroundImage = `url(${DOCS[k].url})`; caja.querySelector('.miniatura').textContent = '';
+    }
+    caja.classList.add('ok'); caja.querySelector('small').textContent = 'Listo. Tocá para cambiarla.'; $('error').hidden = true;
+  } catch (e) { error('No se pudo leer el archivo. Probá con otra foto.'); }
+}));
+document.querySelectorAll('.foto').forEach(c => c.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); c.querySelector('input').click(); } }));
+
+/* ── Firma ── */
+const cv = $('firma'), ctx = cv.getContext('2d'); let trazos = 0, dibujando = false;
+function ajustarFirma() {
+  const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1; if (!r.width) return;
+  const img = trazos ? cv.toDataURL() : null;
+  cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); ctx.scale(dpr, dpr);
+  ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#111';
+  if (img) { const i = new Image(); i.onload = () => ctx.drawImage(i, 0, 0, r.width, r.height); i.src = img; }
+}
+const pos = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+cv.addEventListener('pointerdown', e => { dibujando = true; cv.setPointerCapture(e.pointerId); const [x, y] = pos(e); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 0.1, y + 0.1); ctx.stroke(); trazos++; $('firma-ph').hidden = true; });
+cv.addEventListener('pointermove', e => { if (!dibujando) return; const [x, y] = pos(e); ctx.lineTo(x, y); ctx.stroke(); trazos++; });
+['pointerup', 'pointercancel', 'pointerleave'].forEach(t => cv.addEventListener(t, () => { dibujando = false; }));
+$('b-borrar').onclick = () => { ctx.clearRect(0, 0, cv.width, cv.height); trazos = 0; $('firma-ph').hidden = false; };
+window.addEventListener('resize', () => { if (paso === 4) ajustarFirma(); });
+$('b-ver-cond').onclick = () => { const t = $('t-condiciones'); t.hidden = !t.hidden; $('b-ver-cond').textContent = t.hidden ? 'Leer las condiciones generales del contrato' : 'Ocultar las condiciones generales'; };
+$('b-copiar').onclick = async () => { try { await navigator.clipboard.writeText(SOL.transferencia); $('b-copiar').textContent = 'Copiado ✓'; } catch (e) {} };
+
+/* ── PDF ── */
+const WIN = (t) => String(t == null ? '' : t).replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-').replace(/…/g, '...').replace(/[^\x20-\x7E\xA0-\xFF\n]/g, '');
+function partir(texto, fuente, tam, ancho) {
+  const out = [];
+  WIN(texto).split('\n').forEach(par => {
+    let linea = '';
+    par.split(' ').forEach(w => { const prueba = linea ? linea + ' ' + w : w; if (fuente.widthOfTextAtSize(prueba, tam) > ancho && linea) { out.push(linea); linea = w; } else linea = prueba; });
+    out.push(linea);
+  });
+  return out;
+}
+async function armarPDF(d, firmaPng, ahora) {
+  const { PDFDocument, StandardFonts, rgb } = PDFLib;
+  const doc = await PDFDocument.create();
+  doc.setTitle(`Solicitud ${SOL.id} - ${d.apellido} ${d.nombres}`); doc.setAuthor('Hub X5 Cuyo'); doc.setCreator('Hub X5 Cuyo · The DOM Studio Web');
+  const F = await doc.embedFont(StandardFonts.Helvetica), FB = await doc.embedFont(StandardFonts.HelveticaBold);
+  const ROJO = rgb(0.89, 0.094, 0.176), GRIS = rgb(0.33, 0.35, 0.37), NEGRO = rgb(0.1, 0.1, 0.11), W = 595.28, H = 841.89, M = 44;
+  let pg, y;
+  const fecha = ahora.toLocaleString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
+  const nueva = (titulo) => {
+    pg = doc.addPage([W, H]); y = H - M;
+    pg.drawRectangle({ x: M, y: y - 22, width: 6, height: 24, color: ROJO });
+    pg.drawText(WIN(titulo), { x: M + 14, y: y - 16, size: 15, font: FB, color: NEGRO });
+    pg.drawText(WIN(`Solicitud online ${SOL.id} · ${fecha}`), { x: M + 14, y: y - 32, size: 8.5, font: F, color: GRIS });
+    pg.drawText('PLAN X5 S.A.', { x: W - M - FB.widthOfTextAtSize('PLAN X5 S.A.', 10), y: y - 14, size: 10, font: FB, color: ROJO });
+    pg.drawText(WIN('Generado desde el Hub X5 Cuyo · desarrollado por The DOM Studio Web'), { x: M, y: 26, size: 7.5, font: F, color: GRIS });
+    y -= 54;
+  };
+  const texto = (t, { tam = 10, fuente = F, color = NEGRO, sep = 4 } = {}) => {
+    partir(t, fuente, tam, W - 2 * M).forEach(l => { if (y < 60) nueva('Continuación'); pg.drawText(l, { x: M, y, size: tam, font: fuente, color }); y -= tam + 3; });
+    y -= sep;
+  };
+  const seccion = (t) => { if (y < 110) nueva('Continuación'); y -= 6; pg.drawText(WIN(t.toUpperCase()), { x: M, y, size: 9.5, font: FB, color: ROJO }); y -= 6; pg.drawLine({ start: { x: M, y }, end: { x: W - M, y }, thickness: 0.6, color: rgb(0.84, 0.85, 0.86) }); y -= 14; };
+  const filas = (pares) => {
+    const col = (W - 2 * M) / 2;
+    for (let i = 0; i < pares.length; i += 2) {
+      if (y < 70) nueva('Continuación');
+      [pares[i], pares[i + 1]].forEach((p, j) => { if (!p) return; const x = M + j * col;
+        pg.drawText(WIN(p[0]).toUpperCase(), { x, y, size: 7, font: F, color: GRIS });
+        partir(p[1] || '-', FB, 10, col - 12).slice(0, 2).forEach((l, k) => pg.drawText(l, { x, y: y - 12 - k * 12, size: 10, font: FB, color: NEGRO })); });
+      y -= 34;
+    }
+  };
+  // 1. Nota de pedido
+  nueva('Solicitud · Nota de pedido');
+  seccion('Datos personales');
+  filas([['Apellido', d.apellido], ['Nombres', d.nombres], ['Tipo y n.º de documento', `${d.tipo_doc} ${d.documento}`], ['Fecha de nacimiento', d.nacimiento.split('-').reverse().join('/')],
+    ['Nacionalidad', d.nacionalidad], ['Sexo', d.sexo], ['Estado civil', d.estado_civil], ['E-mail', d.email]]);
+  seccion('Domicilio');
+  filas([['Calle y número', `${d.calle} ${d.numero}`], ['Piso / Dpto. / Block / Acceso', [d.piso, d.dpto, d.block, d.acceso].filter(Boolean).join(' / ') || '-'],
+    ['Barrio', d.barrio], ['Localidad', d.localidad], ['Código postal', d.cp], ['Provincia', d.provincia]]);
+  seccion('Contacto y situación');
+  filas([['Teléfono celular', d.celular], ['Teléfono fijo / casa', d.fijo], ['Vivienda', d.vivienda], ['Tarjeta de crédito', d.tarjeta],
+    ['Ocupación', d.ocupacion], ['Ingresos mensuales', d.ingresos], ['Teléfono del trabajo', d.tel_trabajo], ['Automóvil: marca y año', d.automovil]]);
+  seccion('Plan');
+  filas([['Sistema', SOL.sistema_texto], ['Código de plan', SOL.codigo_plan || '-'], ['Suscripción (anticipo + sellado)', SOL.monto ? money(SOL.monto).replace(/ /g, ' ') : '-'], ['Asesor', SOL.asesor]]);
+  // 2. Conformidad y firma
+  nueva('Conformidad del solicitante');
+  declaracion(d).forEach((p, i) => texto(p, { tam: 10, fuente: i ? F : FB, sep: 6 }));
+  seccion('Aceptaciones');
+  texto('[X] Leí y acepto las Condiciones Generales del contrato de PLAN X5 S.A. (se transcriben a continuación).', { sep: 2 });
+  if (SOL.sistema !== '10') texto('[X] Leí y acepto el Anexo de Negociación Anticipada.', { sep: 2 });
+  texto('[X] Autorizo el uso de mis datos personales y de mi documento para esta contratación (Ley 25.326).');
+  if (y < 220) nueva('Conformidad del solicitante');
+  const fi = await doc.embedPng(firmaPng), esc2 = Math.min(240 / fi.width, 100 / fi.height);
+  y -= 8; pg.drawImage(fi, { x: M, y: y - fi.height * esc2, width: fi.width * esc2, height: fi.height * esc2 }); y -= fi.height * esc2 + 6;
+  pg.drawLine({ start: { x: M, y }, end: { x: M + 250, y }, thickness: 0.8, color: NEGRO }); y -= 14;
+  texto(`Firma del solicitante · Aclaración: ${d.nombres} ${d.apellido} · ${d.tipo_doc} ${d.documento}`, { tam: 9, fuente: FB, sep: 2 });
+  texto(`Firmado en línea el ${fecha} desde el enlace personal enviado por ${SOL.asesor} (solicitud ${SOL.id}).`, { tam: 8.5, color: GRIS });
+  // 3. Condiciones generales (y anexo)
+  nueva('Condiciones generales');
+  CONDICIONES.forEach(([t, x]) => texto(`${t}: ${x}`, { tam: 8.6, sep: 5 }));
+  if (SOL.sistema !== '10') { nueva('Anexo negociación anticipada'); texto(`Solicitud N.º ${SOL.id} · Nombre: ${d.nombres} ${d.apellido} · DNI: ${d.documento}`, { fuente: FB }); ANEXO.forEach(x => texto(x, { sep: 6 })); }
+  // 4. DNI
+  nueva('Documento de identidad');
+  for (const [k, t] of [['frente', 'Frente'], ['dorso', 'Dorso']]) {
+    const im = await doc.embedJpg(DOCS[k].bytes), maxW = W - 2 * M, maxH = (H - 2 * M - 110) / 2, e = Math.min(maxW / im.width, maxH / im.height);
+    pg.drawText(t.toUpperCase(), { x: M, y, size: 9, font: FB, color: GRIS }); y -= 8;
+    pg.drawImage(im, { x: M, y: y - im.height * e, width: im.width * e, height: im.height * e }); y -= im.height * e + 22;
+  }
+  // 5. Comprobante
+  if (DOCS.comprobante.tipo === 'pdf') {
+    const otro = await PDFDocument.load(DOCS.comprobante.bytes, { ignoreEncryption: true });
+    const pags = await doc.copyPages(otro, otro.getPageIndices().slice(0, 3)); pags.forEach(p => doc.addPage(p));
+  } else {
+    nueva('Comprobante de transferencia');
+    const im = await doc.embedJpg(DOCS.comprobante.bytes), e = Math.min((W - 2 * M) / im.width, (H - 2 * M - 70) / im.height);
+    pg.drawImage(im, { x: M, y: y - im.height * e, width: im.width * e, height: im.height * e });
+  }
+  return doc.save();
+}
+function b64(bytes) { let s = ''; const n = 0x8000; for (let i = 0; i < bytes.length; i += n) s += String.fromCharCode.apply(null, bytes.subarray(i, i + n)); return btoa(s); }
+
+/* ── Enviar ── */
+async function enviar() {
+  const d = leer();
+  const ac = { acepta_condiciones: $('acepta_condiciones').checked, acepta_anexo: SOL.sistema === '10' ? true : $('acepta_anexo').checked, acepta_datos: $('acepta_datos').checked };
+  if (!ac.acepta_condiciones || !ac.acepta_anexo || !ac.acepta_datos) return error('Para enviar tenés que marcar todas las casillas.');
+  if (trazos < 2) return error('Falta tu firma: firmá con el dedo en el recuadro.');
+  // firma recortada sobre fondo transparente
+  const firmaPng = await new Promise(ok => cv.toBlob(b => b.arrayBuffer().then(x => ok(new Uint8Array(x))), 'image/png'));
+  ['v-1', 'v-2', 'v-3', 'v-4'].forEach(v => $(v).hidden = true); $('barra').hidden = true; $('v-enviando').hidden = false; $('error').hidden = true;
+  const barra = (p, t) => { $('env-bar').style.width = p + '%'; if (t) $('env-txt').textContent = t; };
+  try {
+    barra(20, 'Armando el documento');
+    const pdf = await armarPDF(d, firmaPng, new Date());
+    barra(55, 'Enviando a tu asesor');
+    const r = await post({ action: 'solicitud_enviar', s: S, k: K, datos: Object.assign({}, d, ac), pdf: b64(pdf) });
+    if (!r || !r.ok) throw new Error((r && r.error) || 'error');
+    barra(100);
+    try { localStorage.removeItem(BORRADOR); } catch (e) {}
+    estado('✅', '¡Listo! Recibimos tu solicitud', `${SOL.asesor_corto} ya tiene tus datos, tu documento y el comprobante. Con eso arma tu contrato y te lo envía para la firma digital.`);
+  } catch (e) {
+    $('v-enviando').hidden = true; ir(4);
+    const m = { vencida: 'El enlace venció mientras completabas. Pedile a tu asesor uno nuevo.', enviada: 'Esta solicitud ya había sido enviada.', muy_grande: 'Los archivos son muy pesados. Probá con fotos más livianas o una captura del comprobante.' }[e.message];
+    error(m || 'No se pudo enviar. Revisá tu conexión y tocá «Enviar solicitud» de nuevo: tus datos no se perdieron.');
+  }
+}
+
+$('b-sig').onclick = () => {
+  if (paso === 1) return ir(2);
+  if (paso === 2) { if (validarDatos()) ir(3); return; }
+  if (paso === 3) { const f = ['frente', 'dorso', 'comprobante'].filter(k => !DOCS[k]); if (f.length) return error('Falta: ' + f.map(k => ({ frente: 'DNI frente', dorso: 'DNI dorso', comprobante: 'comprobante de transferencia' })[k]).join(', ') + '.'); return ir(4); }
+  if (paso === 4) enviar();
+};
+$('b-atras').onclick = () => { if (paso > 1) ir(paso - 1); };
+cargar();
+</script>
+</body>
+</html>

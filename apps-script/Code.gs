@@ -46,6 +46,7 @@
  * v2.21: la facturación de la venta es la cuota del plan; el aviso de venta sale al cargar el código del plan (sin exigir monto).
  * v2.28: módulo Gestoría (hoja «Gestoria», rol «Gestoría»): entregas y rescisiones de X5 y MotorPlan, documentos para firmar
  *       y legajo firmado en Drive («Titular-Auto-Sucursal»). Ven Gerencia, Gestoría, Dirección y Supervisión; editan Gerencia y Gestoría.
+ * v2.29: solicitud online: el vendedor manda un enlace, el cliente carga sus datos, DNI, comprobante y firma la conformidad; queda un PDF en Drive y el vendedor arma el contrato.
  * v2.28: reprogramar leads vencidos en masa (leads_reprogramar: nueva fecha y hora límite, repartidos por día).
  * v2.27: mensaje del equipo «No vendemos por teléfono» (no_telefono).
  * v2.26: mensajes de WhatsApp del equipo editables por gerencia (propiedad PLANTILLAS) y resumen del día por Telegram a las 8 (lunes a sábado).
@@ -155,6 +156,14 @@ function doPost(e) {
       const lk = LockService.getScriptLock(); lk.waitLock(15000);
       try { return json_(paseCanje_(body)); } finally { lk.releaseLock(); }
     }
+    // Solicitud online del cliente (sin sesión: solo con el número y la llave secreta del enlace)
+    if (body.action === 'solicitud_ver') return json_(solicitudVer_(body.s, body.k));
+    if (body.action === 'solicitud_enviar') {
+      const avisos = [], lk = LockService.getScriptLock(); lk.waitLock(30000); let r;
+      try { r = solicitudEnviar_(body, avisos); } finally { lk.releaseLock(); }
+      avisos.forEach(fn => { try { fn(); } catch (e) { console.warn('Aviso no enviado: ' + e); } });
+      return json_(r);
+    }
     if (body.action === 'pase_referido') {
       const avisos = [], lk = LockService.getScriptLock(); lk.waitLock(15000); let r;
       try { r = paseReferido_(body, avisos); } finally { lk.releaseLock(); }
@@ -181,7 +190,7 @@ function doPost(e) {
     // Rol «Control»: únicamente mira el gestor de contratos (ver todo, sin modificar nada ni entrar al CRM)
     if (esControl_(usuario) && ['contratos_datos', 'contratos_precios'].indexOf(String(body.action)) < 0) return json_({ ok: false, error: 'sin_permiso' });
     // Rol «Supervisor»: mira todo (CRM completo y contratos) y nada más. Solo se aceptan pedidos de lectura; cualquier otra acción se rechaza acá, antes de tocar la planilla
-    if (esSupervisor_(usuario) && !(esDirector_(usuario) && String(body.action).indexOf('radar_') === 0) && ['datos', 'contratos_datos', 'contratos_precios', 'asistencia_datos', 'padrinos_datos', 'radar_datos', 'entreno_datos', 'gestoria_datos'].indexOf(String(body.action)) < 0) return json_({ ok: false, error: 'sin_permiso' });
+    if (esSupervisor_(usuario) && !(esDirector_(usuario) && String(body.action).indexOf('radar_') === 0) && ['datos', 'contratos_datos', 'contratos_precios', 'asistencia_datos', 'padrinos_datos', 'radar_datos', 'entreno_datos', 'gestoria_datos', 'solicitudes_datos', 'solicitud_detalle', 'solicitud_pdf'].indexOf(String(body.action)) < 0) return json_({ ok: false, error: 'sin_permiso' });
 
     // Lectura de datos y enlace de Telegram (la sesión viaja en el cuerpo, no en la dirección)
     if (body.action === 'datos') { if (!usuario) return json_({ ok: false, error: 'sesion_vencida' }); return json_(armarDatos_(usuario)); }
@@ -193,6 +202,7 @@ function doPost(e) {
     // Entrenador de objeciones: prácticas y evaluaciones en vivo
     if (String(body.action).indexOf('entreno_') === 0) return json_(despacharEntreno_(body, usuario));
     if (body.action === 'metas_guardar') return json_(guardarMetas_(body, usuario));
+    if (String(body.action).indexOf('solicitud_') === 0 || body.action === 'solicitudes_datos') return json_(despacharSolicitudes_(body, usuario));
     if (body.action === 'plantillas_guardar') return json_(guardarPlantillas_(body, usuario));
 
     // Padrinos X5: club de referidos
@@ -607,6 +617,7 @@ function armarDatos_(usuario) {
     leads = leads.filter(l => puedeVer(l.asignado_a));
   }
   const out = { ok: true, agenda: agenda, leads: leads, personal: personal, flota: flota, usuario: usuario || undefined, servidor: new Date().toISOString() };
+  try { out.solicitudes = usuario ? listarSolicitudes_(usuario) : []; } catch (e) { out.solicitudes = []; }
   try { out.plantillas = JSON.parse(PropertiesService.getScriptProperties().getProperty('PLANTILLAS') || 'null'); } catch (e) { out.plantillas = null; }
   try { out.padrinos_saludar = padrinosParaSaludar_(usuario).length; } catch (e) { out.padrinos_saludar = 0; }
   try { out.metas = leerMetas_(usuario ? visibilidad_(usuario, personal) : () => true); } catch (e) { out.metas = []; }
@@ -2870,4 +2881,109 @@ function leadsReprogramar_(body, u) {
   });
   if (hechos) sh.getRange(1, 1, data.length, headers.length).setValues(data);
   return { ok: true, reprogramados: hechos, saltados };
+}
+
+
+/* ══ Solicitud online (v2.29) ══════════════════════════════════════════
+   El vendedor genera un enlace único (vence a las SOL_HORAS horas) y se lo manda al cliente.
+   El cliente carga sus datos (los de la Nota de Pedido), el DNI de los dos lados, el comprobante de la
+   transferencia y firma la conformidad. La página arma el PDF y lo sube: queda en Drive (carpeta de
+   legajos → «Solicitudes online») y el vendedor recibe el aviso para armar el contrato. */
+const HOJA_SOL = 'Solicitudes online', SOL_HORAS = 72, SOL_MAX_MB = 15;
+const COL_SOL = ['id', 'llave', 'creado', 'vence', 'asesor', 'entrevista_id', 'cliente', 'telefono', 'sistema', 'codigo_plan', 'monto', 'transferencia', 'estado', 'enviada', 'archivo_id', 'archivo_url', 'datos', 'por', 'actualizado'];
+const SISTEMAS_SOL = { '10': '10 anticipos', '5': '5 anticipos (negociación anticipada)', 'programado': 'Entrega programada' };
+function hojaSol_() { return hojaContratos_(HOJA_SOL, COL_SOL); }
+function solPublica_(x, conLlave) {
+  const o = { id: x.id, creado: x.creado, vence: x.vence, asesor: x.asesor, entrevista_id: x.entrevista_id, cliente: x.cliente, telefono: x.telefono,
+    sistema: x.sistema, codigo_plan: x.codigo_plan, monto: Number(x.monto) || 0, transferencia: x.transferencia, estado: solEstado_(x), enviada: x.enviada, tiene_pdf: !!x.archivo_id };
+  if (conLlave) o.llave = x.llave;
+  return o;
+}
+function solEstado_(x) {
+  if (x.estado === 'pendiente' && x.vence && new Date(x.vence) < new Date()) return 'vencida';
+  return x.estado || 'pendiente';
+}
+function listarSolicitudes_(u) {
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(HOJA_SOL); if (!sh) return [];
+  const ve = visibilidad_(u, personalLimpio_());
+  return leerP_(sh, COL_SOL).filter(x => ve(x.asesor)).map(x => solPublica_(x, x.asesor === u.nombre)).slice(-300);
+}
+function despacharSolicitudes_(body, u) {
+  if (esPersonal_(u) || esRRHH_(u) || esControl_(u)) return { ok: false, error: 'sin_permiso' };
+  const a = body.action;
+  if (a === 'solicitudes_datos') return { ok: true, solicitudes: listarSolicitudes_(u) };
+  const sh = hojaSol_(), todas = leerP_(sh, COL_SOL), ve = visibilidad_(u, personalLimpio_());
+  if (a === 'solicitud_crear') {
+    if (esSupervisor_(u) && !esDirector_(u)) return { ok: false, error: 'solo_lectura' };
+    const cliente = txtP_(body.cliente).slice(0, 80), sistema = String(body.sistema || '');
+    if (!cliente) return { ok: false, error: 'falta_cliente' };
+    if (!SISTEMAS_SOL[sistema]) return { ok: false, error: 'falta_sistema' };
+    const codigo = txtP_(body.codigo_plan).toUpperCase().slice(0, 20);
+    const plan = codigo ? leerPrecios_().filter(p => String(p.codigo).toUpperCase() === codigo)[0] : null;
+    const monto = plan ? (Number(plan.cuota) || 0) + (Number(plan.sellado) || 0) : (montoPrecio_(body.monto) || 0);
+    const ahora = new Date(), x = {
+      id: 'S' + Utilities.formatDate(ahora, Session.getScriptTimeZone(), 'yyMMddHHmmss') + Math.floor(Math.random() * 90 + 10),
+      llave: Utilities.getUuid().replace(/-/g, ''), creado: ahora, vence: new Date(ahora.getTime() + SOL_HORAS * 3600000),
+      asesor: u.nombre, entrevista_id: txtP_(body.entrevista_id).slice(0, 40), cliente, telefono: txtP_(body.telefono).slice(0, 25),
+      sistema, codigo_plan: codigo, monto, transferencia: txtP_(body.transferencia).slice(0, 400), estado: 'pendiente', por: u.nombre };
+    escribirP_(sh, COL_SOL, 0, x);
+    return { ok: true, solicitud: solPublica_(x, true) };
+  }
+  const x = todas.find(y => String(y.id) === String(body.id));
+  if (!x) return { ok: false, error: 'no_encontrada' };
+  if (!ve(x.asesor)) return { ok: false, error: 'sin_permiso' };
+  if (a === 'solicitud_detalle') {
+    let datos = {}; try { datos = JSON.parse(x.datos || '{}'); } catch (e) {}
+    return { ok: true, solicitud: solPublica_(x, x.asesor === u.nombre), datos };
+  }
+  if (a === 'solicitud_pdf') {
+    if (!x.archivo_id) return { ok: false, error: 'sin_pdf' };
+    const f = DriveApp.getFileById(x.archivo_id);
+    return { ok: true, nombre: f.getName(), pdf: Utilities.base64Encode(f.getBlob().getBytes()) };
+  }
+  if (a === 'solicitud_anular') {
+    if (x.asesor !== u.nombre && !esSupervision_(u)) return { ok: false, error: 'sin_permiso' };
+    if (x.estado === 'enviada') return { ok: false, error: 'ya_enviada' };
+    x.estado = 'anulada'; escribirP_(sh, COL_SOL, x._fila, x);
+    return { ok: true };
+  }
+  return { ok: false, error: 'accion_invalida' };
+}
+function solPorEnlace_(s, k) {
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(HOJA_SOL); if (!sh) return { error: 'no_encontrada' };
+  const x = leerP_(sh, COL_SOL).find(y => String(y.id) === String(s || ''));
+  if (!x || !k || String(x.llave) !== String(k)) return { error: 'no_encontrada' };
+  const est = solEstado_(x);
+  if (est !== 'pendiente') return { error: est, x };
+  return { x, sh };
+}
+function solicitudVer_(s, k) {
+  const r = solPorEnlace_(s, k);
+  if (r.error) return { ok: false, error: r.error, asesor: r.x ? String(r.x.asesor).split(' ')[0] : '' };
+  const x = r.x;
+  return { ok: true, id: x.id, cliente: x.cliente, asesor: x.asesor, asesor_corto: String(x.asesor).split(' ')[0], sistema: x.sistema, sistema_texto: SISTEMAS_SOL[x.sistema] || '',
+    codigo_plan: x.codigo_plan, monto: Number(x.monto) || 0, transferencia: x.transferencia, vence: x.vence };
+}
+function solicitudEnviar_(body, avisos) {
+  const r = solPorEnlace_(body.s, body.k);
+  if (r.error) return { ok: false, error: r.error };
+  const x = r.x, d = body.datos && typeof body.datos === 'object' ? body.datos : null;
+  if (!d || !txtP_(d.apellido) || !txtP_(d.nombres) || !txtP_(d.documento)) return { ok: false, error: 'faltan_datos' };
+  if (!d.acepta_condiciones || !d.acepta_datos || (x.sistema !== '10' && !d.acepta_anexo)) return { ok: false, error: 'falta_aceptar' };
+  let bytes; try { bytes = Utilities.base64Decode(String(body.pdf || '').replace(/^data:[^,]*,/, '')); } catch (e) { return { ok: false, error: 'archivo_invalido' }; }
+  if (!bytes.length) return { ok: false, error: 'archivo_invalido' };
+  if (bytes.length > SOL_MAX_MB * 1048576) return { ok: false, error: 'muy_grande', max_mb: SOL_MAX_MB };
+  const tz = Session.getScriptTimeZone(), ahora = new Date();
+  const nombre = `Solicitud ${x.id} - ${txtP_(d.apellido)} ${txtP_(d.nombres)} - DNI ${txtP_(d.documento)} - ${Utilities.formatDate(ahora, tz, 'yyyy-MM-dd')}.pdf`.replace(/[\\/:*?"<>|]/g, ' ');
+  const carpeta = subcarpeta_(carpetaLegajos_(), 'Solicitudes online');
+  const f = carpeta.createFile(Utilities.newBlob(bytes, 'application/pdf', nombre));
+  const limpio = {}; Object.keys(d).slice(0, 60).forEach(k => { const v = d[k]; limpio[k] = typeof v === 'boolean' ? v : txtP_(v).slice(0, 200); });
+  limpio.recibida = Utilities.formatDate(ahora, tz, 'dd/MM/yyyy HH:mm');
+  x.estado = 'enviada'; x.enviada = ahora; x.archivo_id = f.getId(); x.archivo_url = f.getUrl(); x.datos = JSON.stringify(limpio);
+  escribirP_(r.sh, COL_SOL, x._fila, x);
+  const html = `📝 <b>Solicitud online recibida</b>\n\n👤 <b>${esc_(limpio.apellido)}, ${esc_(limpio.nombres)}</b> · DNI ${esc_(limpio.documento)}\n📦 ${esc_(SISTEMAS_SOL[x.sistema] || '')}` +
+    (x.codigo_plan ? ` · plan ${esc_(x.codigo_plan)}` : '') + `\n🧾 Con DNI, comprobante de transferencia y conformidad firmada.\n\nArmá el contrato con estos datos.`;
+  avisos.push(() => enviarA_([x.asesor], html, HUB_URL + 'crm.html?tab=agenda', 'Ver la solicitud'));
+  avisos.push(() => enviarA_(supervisoresDe_(x.asesor), html + `\n👤 Asesor: <b>${esc_(x.asesor)}</b>`, HUB_URL + 'crm.html?tab=agenda', 'Ver la solicitud'));
+  return { ok: true };
 }

@@ -495,3 +495,6 @@ Además de Semanal, Quincenal y Mensual, el informe se puede sacar **de un día 
 - «Reprogramar» les pone la nueva fecha y hora; vuelven a aparecer como leads a contactar de cada día, y si vuelven a vencer, avisa otra vez por Telegram.
 - Solo cambia leads pendientes; los contactados, en seguimiento o descartados no se tocan. Necesita conexión.
 - **Para responder por voz:** «¿Cómo le doy más días a los leads vencidos?» → En Leads, abrí «leads vencidos sin contactar», elegí desde qué día, cuántos por día a cada asesor y la hora límite, y tocá Reprogramar.
+
+## Solicitud online (05/12/2026, Code.gs v2.29)
+- El cliente completa datos, DNI, comprobante y conformidad desde un enlace que le manda el vendedor desde la entrevista. Detalle en MANUAL-SOLICITUD-ONLINE.md.
