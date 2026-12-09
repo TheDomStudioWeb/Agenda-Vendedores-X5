@@ -350,6 +350,18 @@ T('archivo de legajos: por mes; gerente todo, jefe solo su equipo, supervisor ve
   assert.strictEqual(m.post({ action: 'legajo_archivo', token: tg, id: 'nada' }).error, 'no_encontrado');
 });
 
+T('gestoría: el legajo firmado se abre en el visor; gerente descarga, supervisor solo mira, asesor no entra', () => {
+  const m = nuevo(); m.libro.Personal.filas.push(['Super Visor', 'Supervisor', 'Activo', '', 'x', '']);
+  const tok = (n) => m.post({ action: 'login', nombre: n, clave: 'x' }).token, tg = tok('Gerente Uno'), ts = tok('Super Visor'), tv = tok('Vendedor Carlos');
+  const op = m.post({ action: 'gestoria_guardar', token: tg, op: { tipo: 'entrega', empresa: 'x5', titular: 'Ana Paz', fecha: '2026-12-09', marca: 'Renault', modelo: 'Kwid' } });
+  assert(op.ok, JSON.stringify(op)); const id = op.operacion.id;
+  assert.strictEqual(m.post({ action: 'gestoria_legajo_ver', token: tg, id }).error, 'sin_legajo');
+  assert(m.post({ action: 'gestoria_legajo', token: tg, id, pdf: Buffer.from('%PDF-1.4 firmado').toString('base64') }).ok);
+  const g = m.post({ action: 'gestoria_legajo_ver', token: tg, id }); assert(g.ok && g.descarga === true && Buffer.from(g.pdf, 'base64').toString().startsWith('%PDF'), JSON.stringify(g).slice(0, 200));
+  const sv = m.post({ action: 'gestoria_legajo_ver', token: ts, id }); assert(sv.ok && sv.descarga === false);
+  assert.strictEqual(m.post({ action: 'gestoria_legajo_ver', token: tv, id }).error, 'sin_permiso');
+});
+
 T('entrenador: practicar a nombre propio, en vivo lo carga el jefe sobre su equipo, datos solo para supervisión', () => {
   const m = nuevo(); const tok = (n) => m.post({ action: 'login', nombre: n, clave: 'x' }).token;
   const tv = tok('Vendedor Carlos'), tj = tok('Jefe Ana'), tg = tok('Gerente Uno');

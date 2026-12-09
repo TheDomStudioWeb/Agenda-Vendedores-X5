@@ -72,7 +72,8 @@
   .acc .btn { padding: 12px 10px; font-size: .86rem; }
   .acc .ancho { grid-column: 1 / -1; }
   .legajo-ok { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 12px; background: var(--ok-soft); border: 1px solid color-mix(in srgb, var(--ok) 35%, transparent); font-size: .84rem; }
-  .legajo-ok a { color: var(--ok); font-weight: 700; }
+  .legajo-ok a, .legajo-ok .link-btn { color: var(--ok); font-weight: 700; }
+  .legajo-ok .link-btn { background: none; border: 0; padding: 6px 0; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; min-height: 32px; }
   .legajo-falta { padding: 10px 12px; border-radius: 12px; background: var(--warn-soft); color: var(--warn); font-size: .84rem; font-weight: 600; margin-bottom: 10px; }
   .prev-h { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px; }
   .prev-h b { font-size: .74rem; letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted); }
@@ -262,6 +263,7 @@
 </script>
 <script src="x5-core.js"></script>
 <script src="gestoria-docs.js?v=3"></script>
+<script src="x5-visor.js"></script>
 <script>
 (() => {
 'use strict';
@@ -517,7 +519,7 @@ function pintarOperacion() {
           </div>
         </div>
         <div class="card"><div class="card-title"><span><span class="dot"></span>Legajo firmado</span></div>
-          ${o.legajo_url ? `<div class="legajo-ok"><span>✓</span><div><b>${esc(GDocs.nombreLegajo(o))}.pdf</b><br><span class="muted">${esc(o.legajo_por)} · ${esc(GDocs.fechaNum(o.legajo_fecha))}</span><br><a href="${esc(o.legajo_url)}" target="_blank" rel="noopener">Abrir en Drive</a></div></div>` : '<div class="legajo-falta">Todavía no se subió el legajo firmado.</div>'}
+          ${o.legajo_url ? `<div class="legajo-ok"><span>✓</span><div><b>${esc(GDocs.nombreLegajo(o))}.pdf</b><br><span class="muted">${esc(o.legajo_por)} · ${esc(GDocs.fechaNum(o.legajo_fecha))}</span><br><button type="button" class="link-btn" id="o-legajo-ver">Abrir legajo</button></div></div>` : '<div class="legajo-falta">Todavía no se subió el legajo firmado.</div>'}
           ${ro ? '' : `<label class="btn ${o.legajo_url ? 'btn-ghost' : ''}" style="margin-top:10px">${o.legajo_url ? 'Reemplazar legajo' : 'Subir legajo firmado'}<input type="file" id="o-legajo" accept="application/pdf,image/*" multiple hidden></label>
           <span class="hint">Un PDF o fotos de las hojas firmadas (se enderezan con el escáner y se unen en un PDF). Se guarda en Drive como <b>Titular-Auto-Sucursal</b>.</span>`}
           ${o.tipo === 'entrega' ? '<a class="btn btn-ghost" href="x5check.html" style="margin-top:10px">Checklist de la unidad (X5 Check)</a>' : ''}
@@ -542,6 +544,14 @@ function pintarOperacion() {
   if ($('o-firmar')) $('o-firmar').onclick = () => firmarEnPantalla();
   $('o-word').onclick = hacerWord;
   $('o-print').onclick = imprimir;
+  if ($('o-legajo-ver')) $('o-legajo-ver').onclick = () => {
+    const o = actual, MSG = { sin_permiso: 'No tenés acceso a este legajo.', no_encontrado: 'El legajo ya no está en Drive.', sin_legajo: 'Esta operación no tiene legajo.', accion_invalida: 'Falta publicar el Code.gs nuevo (v2.33).', sesion_vencida: 'Tu sesión venció: volvé a ingresar al Hub.' };
+    X5Visor.abrir(GDocs.nombreLegajo(o), async () => {
+      let r; try { r = await post({ action: 'gestoria_legajo_ver', id: o.id }, 90000); } catch (e) { return { ok: false, mensaje: e.message === 'demora' ? 'Tardó demasiado. Probá de nuevo con mejor señal.' : 'Sin conexión.' }; }
+      if (r && !r.ok) r.mensaje = MSG[r.error] || 'No se pudo abrir el legajo.';
+      return r;
+    });
+  };
   if ($('o-legajo')) $('o-legajo').onchange = (ev) => { const fs = [...ev.target.files]; ev.target.value = ''; if (fs.length) subirLegajo(fs); };
   if ($('o-anular')) $('o-anular').onclick = anular;
   pintarVista();

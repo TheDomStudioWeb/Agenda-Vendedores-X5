@@ -46,6 +46,7 @@
  * v2.21: la facturación de la venta es la cuota del plan; el aviso de venta sale al cargar el código del plan (sin exigir monto).
  * v2.28: módulo Gestoría (hoja «Gestoria», rol «Gestoría»): entregas y rescisiones de X5 y MotorPlan, documentos para firmar
  *       y legajo firmado en Drive («Titular-Auto-Sucursal»). Ven Gerencia, Gestoría, Dirección y Supervisión; editan Gerencia y Gestoría.
+ * v2.33: Gestoría: el legajo firmado se abre en el visor del Hub (gerente y gestoría descargan; supervisor y director solo miran).
  * v2.32: archivo de legajos en el Hub (Legajos): lista por año y mes; gerente y jefes abren y descargan (jefes, solo su equipo); supervisor y director solo ven.
  * v2.31: solicitud online: el sistema se lee siempre como texto (la hoja convertía «10» en número y pedía el anexo en contratos de 10 anticipos).
  * v2.30: solicitud online con n.º de contrato físico y eliminación (gerencia o el vendedor; borra el registro y manda el PDF a la papelera de Drive).
@@ -193,7 +194,7 @@ function doPost(e) {
     // Rol «Control»: únicamente mira el gestor de contratos (ver todo, sin modificar nada ni entrar al CRM)
     if (esControl_(usuario) && ['contratos_datos', 'contratos_precios'].indexOf(String(body.action)) < 0) return json_({ ok: false, error: 'sin_permiso' });
     // Rol «Supervisor»: mira todo (CRM completo y contratos) y nada más. Solo se aceptan pedidos de lectura; cualquier otra acción se rechaza acá, antes de tocar la planilla
-    if (esSupervisor_(usuario) && !(esDirector_(usuario) && String(body.action).indexOf('radar_') === 0) && ['datos', 'contratos_datos', 'contratos_precios', 'asistencia_datos', 'padrinos_datos', 'radar_datos', 'entreno_datos', 'gestoria_datos', 'solicitudes_datos', 'solicitud_detalle', 'solicitud_pdf', 'legajos_lista', 'legajo_archivo'].indexOf(String(body.action)) < 0) return json_({ ok: false, error: 'sin_permiso' });
+    if (esSupervisor_(usuario) && !(esDirector_(usuario) && String(body.action).indexOf('radar_') === 0) && ['datos', 'contratos_datos', 'contratos_precios', 'asistencia_datos', 'padrinos_datos', 'radar_datos', 'entreno_datos', 'gestoria_datos', 'solicitudes_datos', 'solicitud_detalle', 'solicitud_pdf', 'legajos_lista', 'legajo_archivo', 'gestoria_legajo_ver'].indexOf(String(body.action)) < 0) return json_({ ok: false, error: 'sin_permiso' });
 
     // Lectura de datos y enlace de Telegram (la sesión viaja en el cuerpo, no en la dirección)
     if (body.action === 'datos') { if (!usuario) return json_({ ok: false, error: 'sesion_vencida' }); return json_(armarDatos_(usuario)); }
@@ -2758,6 +2759,7 @@ function despacharGestoria_(body, u) {
   if (!gestoriaVe_(u)) return { ok: false, error: 'sin_permiso' };
   const a = String(body.action);
   if (a === 'gestoria_datos') return gestoriaDatos_(u);
+  if (a === 'gestoria_legajo_ver') return gestoriaLegajoVer_(body, u);
   if (!gestoriaEdita_(u)) return { ok: false, error: 'sin_permiso' };
   const lock = LockService.getScriptLock(); lock.waitLock(30000);
   try {
@@ -2872,6 +2874,16 @@ function carpetaGestoria_() {
   const f = DriveApp.createFolder('Legajos Gestoría X5 Cuyo');
   props.setProperty('GESTORIA_CARPETA', f.getId());
   return f;
+}
+
+// Abre el PDF del legajo para el visor del Hub (sin pasar por Drive)
+function gestoriaLegajoVer_(body, u) {
+  const sh = hojaGestoria_(), headers = asegurarColumnas_(sh, COL_GESTORIA), fila = buscarFila_(sh, String(body.id || '').trim());
+  if (fila < 0) return { ok: false, error: 'no_encontrado' };
+  const url = txtP_(sh.getRange(fila, headers.indexOf('legajo_url') + 1).getValues()[0][0]), m = url.match(/\/d\/([\w-]{20,})/);
+  if (!m) return { ok: false, error: 'sin_legajo' };
+  let f; try { f = DriveApp.getFileById(m[1]); if (f.isTrashed()) throw new Error('papelera'); } catch (e) { return { ok: false, error: 'no_encontrado' }; }
+  return { ok: true, nombre: f.getName(), descarga: gestoriaEdita_(u), pdf: Utilities.base64Encode(f.getBlob().getBytes()) };
 }
 
 function gestoriaLegajo_(body, u) {

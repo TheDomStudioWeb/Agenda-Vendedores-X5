@@ -51,6 +51,7 @@ Cada documento lleva el logo y el color de la empresa elegida: rojo X5 o naranja
 - Carpeta: **Legajos Gestoría X5 Cuyo / X5 o MotorPlan / año-mes**.
 - Nombre del archivo: **TITULAR-AUTO-Sucursal.pdf**, por ejemplo `VARGAS GUILLERMO ALEJANDRO-GILERA VC 150CC-Mendoza.pdf`. En una rescisión: `TITULAR-RESCISIÓN N.º-Sucursal.pdf`.
 - Si se sube otro legajo, el anterior va a la papelera de Drive y se recupera durante 30 días.
+- **Abrir legajo** lo muestra dentro del Hub, a pantalla completa, sin ir a Drive. Gerencia y Gestoría tienen el botón **Descargar**; Supervisor y Director Comercial solo lo miran. Hace falta conexión. (v2.33)
 - En la lista, cada operación muestra **Legajo en Drive** o **Falta legajo firmado**. El filtro **Sin legajo** muestra las pendientes.
 
 ## Otras pestañas

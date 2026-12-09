@@ -30,6 +30,8 @@
 - «¿Por qué no puedo descargar?» → Supervisor y director solo pueden mirar los legajos; la descarga es para gerencia y jefes.
 - «No me aparece un mes» → Los meses aparecen recién cuando se carga el primer legajo de ese mes.
 
+El mismo visor se usa en Gestoría para el legajo firmado de cada operación (v2.33).
+
 **Dirección de arte usada:** misma tarjeta del Gestor Documental, con desplegables año → mes y visor oscuro a pantalla completa.
 
 ---

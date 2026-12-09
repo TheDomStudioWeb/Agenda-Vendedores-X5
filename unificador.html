@@ -40,15 +40,6 @@
   .arch-it { display: block; width: 100%; text-align: left; padding: 10px 12px; margin: 0 0 6px 8px; width: calc(100% - 8px); border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); font: inherit; cursor: pointer; }
   .arch-it:hover, .arch-it:focus-visible { border-color: var(--x5); outline: none; }
   .arch-it b { display: block; font-size: .9rem; } .arch-it span { display: block; font-size: .76rem; color: var(--muted); margin-top: 2px; }
-  .visor { position: fixed; inset: 0; z-index: 900; background: #0d0d0e; display: flex; flex-direction: column; }
-  .visor[hidden] { display: none; }
-  .visor-h { display: flex; align-items: center; gap: 8px; padding: calc(10px + var(--safe-top)) 12px 10px; background: #161618; color: #F2F2F3; border-bottom: 1px solid rgba(255,255,255,.1); }
-  .visor-h b { flex: 1; min-width: 0; font-size: .86rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .visor-h button { height: 40px; padding: 0 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,.18); background: #232326; color: #F2F2F3; font: 600 .84rem var(--font); cursor: pointer; }
-  .visor-h button.prim { background: var(--x5); border-color: var(--x5); color: #fff; }
-  .visor-c { flex: 1; overflow: auto; padding: 12px; display: flex; flex-direction: column; align-items: center; gap: 12px; -webkit-user-select: none; user-select: none; }
-  .visor-c canvas { max-width: 100%; height: auto; background: #fff; border-radius: 4px; box-shadow: 0 4px 18px rgba(0,0,0,.5); }
-  .visor-c p { color: #A3A7AD; font-size: .86rem; margin: 40px 0; text-align: center; }
 </style>
 </head>
 <body>
@@ -93,13 +84,10 @@
     <div class="arch" id="arch-lista"><p class="muted" style="font-size:.86rem">Cargando legajos…</p></div>
   </section>
 </main>
-<div class="visor" id="visor" hidden role="dialog" aria-modal="true" aria-labelledby="visor-t">
-  <div class="visor-h"><b id="visor-t"></b><button type="button" class="prim" id="visor-dl" hidden>Descargar</button><button type="button" id="visor-x">Cerrar</button></div>
-  <div class="visor-c" id="visor-c"></div>
-</div>
 
 <script src="x5-core.js"></script>
 <script src="x5-scanner.js"></script>
+<script src="x5-visor.js"></script>
 <script>
 (() => {
 'use strict';
@@ -283,43 +271,15 @@ $('btn-share').addEventListener('click', () => pdfFinal && X5.compartirArchivo(p
   }
   let tm; $('arch-q').addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(pintar, 150); });
 
-  // Visor: dibuja las páginas con pdf.js (sin el visor del navegador, así no aparece la descarga a quien solo consulta)
-  let pdfjs = null, actual = null;
-  const cargarPdfjs = () => pdfjs || (pdfjs = new Promise((ok, mal) => {
-    const sc = document.createElement('script'); sc.src = 'libs/pdfjs.min.js';
-    sc.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'libs/pdfjs.worker.min.js'; ok(window.pdfjsLib); };
-    sc.onerror = () => { pdfjs = null; mal(new Error('No se pudo cargar el visor.')); }; document.head.appendChild(sc);
-  }));
-  const cerrar = () => { $('visor').hidden = true; $('visor-c').innerHTML = ''; actual = null; document.body.style.overflow = ''; };
-  $('visor-x').onclick = cerrar;
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('visor').hidden) cerrar(); });
-  $('visor-c').addEventListener('contextmenu', (e) => e.preventDefault());
-  $('visor-dl').onclick = () => actual && actual.descarga && X5.guardarArchivo(actual.blob, actual.nombre).then(() => X5.toast('Legajo descargado', 'ok'));
-
-  $('arch-lista').addEventListener('click', async (e) => {
+  // Al tocar un legajo se abre en el visor del Hub (x5-visor.js); la descarga solo si el servidor la habilita
+  $('arch-lista').addEventListener('click', (e) => {
     const b = e.target.closest('.arch-it'); if (!b) return;
     const l = lista.find(x => x.id === b.dataset.id);
-    $('visor-t').textContent = l ? (l.contrato ? 'Contrato ' + l.contrato + ' · ' : '') + l.cliente : 'Legajo';
-    $('visor-dl').hidden = true; $('visor-c').innerHTML = '<p>Abriendo legajo…</p>'; $('visor').hidden = false; document.body.style.overflow = 'hidden';
-    const yo = {}; actual = yo;
-    try {
-      const [r, lib] = await Promise.all([post({ action: 'legajo_archivo', id: b.dataset.id }), cargarPdfjs()]);
-      if (!r || !r.ok) throw new Error((r && ERR[r.error]) || 'No se pudo abrir el legajo.');
-      if (actual !== yo) return;
-      const bytes = Uint8Array.from(atob(r.pdf), c => c.charCodeAt(0));
-      Object.assign(yo, { descarga: !!r.descarga, nombre: r.nombre, blob: r.descarga ? new Blob([bytes], { type: 'application/pdf' }) : null });
-      $('visor-dl').hidden = !r.descarga;
-      const doc = await lib.getDocument({ data: bytes }).promise;
-      $('visor-c').innerHTML = '';
-      const ancho = Math.min($('visor-c').clientWidth - 24, 900), dpr = Math.min(window.devicePixelRatio || 1, 2);
-      for (let i = 1; i <= doc.numPages; i++) {
-        if (actual !== yo) return;
-        const pg = await doc.getPage(i), v1 = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: ancho / v1.width * dpr });
-        const cv = document.createElement('canvas'); cv.width = vp.width; cv.height = vp.height; cv.style.width = ancho + 'px';
-        cv.setAttribute('aria-label', `Página ${i} de ${doc.numPages}`); $('visor-c').appendChild(cv);
-        await pg.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
-      }
-    } catch (err) { if (actual === yo) $('visor-c').innerHTML = `<p>${esc(err.message || 'No se pudo abrir el legajo.')}</p>`; }
+    X5Visor.abrir(l ? (l.contrato ? 'Contrato ' + l.contrato + ' · ' : '') + l.cliente : 'Legajo', async () => {
+      const r = await post({ action: 'legajo_archivo', id: b.dataset.id });
+      if (r && !r.ok) r.mensaje = ERR[r.error] || 'No se pudo abrir el legajo.';
+      return r;
+    });
   });
   cargar();
 })();
