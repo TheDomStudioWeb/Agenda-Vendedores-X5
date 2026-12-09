@@ -46,6 +46,7 @@
  * v2.21: la facturación de la venta es la cuota del plan; el aviso de venta sale al cargar el código del plan (sin exigir monto).
  * v2.28: módulo Gestoría (hoja «Gestoria», rol «Gestoría»): entregas y rescisiones de X5 y MotorPlan, documentos para firmar
  *       y legajo firmado en Drive («Titular-Auto-Sucursal»). Ven Gerencia, Gestoría, Dirección y Supervisión; editan Gerencia y Gestoría.
+ * v2.32: archivo de legajos en el Hub (Legajos): lista por año y mes; gerente y jefes abren y descargan (jefes, solo su equipo); supervisor y director solo ven.
  * v2.31: solicitud online: el sistema se lee siempre como texto (la hoja convertía «10» en número y pedía el anexo en contratos de 10 anticipos).
  * v2.30: solicitud online con n.º de contrato físico y eliminación (gerencia o el vendedor; borra el registro y manda el PDF a la papelera de Drive).
  * v2.29: solicitud online: el vendedor manda un enlace, el cliente carga sus datos, DNI, comprobante y firma la conformidad; queda un PDF en Drive y el vendedor arma el contrato.
@@ -192,7 +193,7 @@ function doPost(e) {
     // Rol «Control»: únicamente mira el gestor de contratos (ver todo, sin modificar nada ni entrar al CRM)
     if (esControl_(usuario) && ['contratos_datos', 'contratos_precios'].indexOf(String(body.action)) < 0) return json_({ ok: false, error: 'sin_permiso' });
     // Rol «Supervisor»: mira todo (CRM completo y contratos) y nada más. Solo se aceptan pedidos de lectura; cualquier otra acción se rechaza acá, antes de tocar la planilla
-    if (esSupervisor_(usuario) && !(esDirector_(usuario) && String(body.action).indexOf('radar_') === 0) && ['datos', 'contratos_datos', 'contratos_precios', 'asistencia_datos', 'padrinos_datos', 'radar_datos', 'entreno_datos', 'gestoria_datos', 'solicitudes_datos', 'solicitud_detalle', 'solicitud_pdf'].indexOf(String(body.action)) < 0) return json_({ ok: false, error: 'sin_permiso' });
+    if (esSupervisor_(usuario) && !(esDirector_(usuario) && String(body.action).indexOf('radar_') === 0) && ['datos', 'contratos_datos', 'contratos_precios', 'asistencia_datos', 'padrinos_datos', 'radar_datos', 'entreno_datos', 'gestoria_datos', 'solicitudes_datos', 'solicitud_detalle', 'solicitud_pdf', 'legajos_lista', 'legajo_archivo'].indexOf(String(body.action)) < 0) return json_({ ok: false, error: 'sin_permiso' });
 
     // Lectura de datos y enlace de Telegram (la sesión viaja en el cuerpo, no en la dirección)
     if (body.action === 'datos') { if (!usuario) return json_({ ok: false, error: 'sesion_vencida' }); return json_(armarDatos_(usuario)); }
@@ -239,6 +240,10 @@ function doPost(e) {
       avisos.forEach(fn => { try { fn(); } catch (e) { console.warn('Aviso no enviado: ' + e); } });
       return json_(r);
     }
+
+    // Archivo de legajos cargados (lista por mes y apertura del PDF)
+    if (body.action === 'legajos_lista') return json_(legajosLista_(usuario));
+    if (body.action === 'legajo_archivo') return json_(legajoArchivo_(body, usuario));
 
     // Reprogramar en masa leads vencidos (gerencia y jefes)
     if (body.action === 'leads_reprogramar') {
@@ -972,6 +977,48 @@ function legajoSubir_(body, u, avisos) {
     `📁 <b>Legajo cargado</b>\n\n👤 ${esc_(v.asesor)}\n🤝 ${esc_(v.cliente)} · ${esc_(v.vehiculo)}` + (contrato ? `\n📄 Contrato ${esc_(contrato)}` : '') + (previo ? '\n<i>Reemplaza al legajo anterior</i>' : ''),
     url, 'Ver legajo'));
   return { ok: true, url, nombre, fecha: Utilities.formatDate(cuando, Session.getScriptTimeZone(), "yyyy-MM-dd'T'HH:mm:ss"), por: u.nombre, reemplazo: !!previo };
+}
+
+// ── Archivo de legajos (v2.32) ────────────────────────────────────
+// Lista los PDF de «Legajos X5 Cuyo» (subcarpetas 2026-12, 2027-01…). Gerente y jefes los abren y descargan
+// (los jefes, solo los de su equipo); supervisor y director ven la lista y los abren sin botón de descarga.
+const ROLES_LEGAJOS_DESCARGA = ['Gerente Comercial', 'Jefe de Ventas', 'Referente'];
+function legajosAcceso_(u) { return !u ? '' : ROLES_LEGAJOS_DESCARGA.indexOf(u.rol) > -1 ? 'descarga' : esSupervisor_(u) ? 'ver' : ''; }
+function legajoAsesor_(desc) { const m = String(desc || '').match(/^Venta de (.+?) · /); return m ? m[1].trim() : ''; }
+function legajoVisible_(u, asesor, ve) { return esGerente_(u) || esSupervisor_(u) || (!!asesor && ve(asesor)); }
+function legajoDatos_(f, mes, tz) {
+  const n = f.getName().replace(/\.pdf$/i, ''), partes = n.split(' · '), mC = partes[0].match(/^Contrato (.+)$/);
+  return { id: f.getId(), mes, contrato: mC ? mC[1].trim() : '', cliente: mC ? (partes[1] || '') : n, asesor: legajoAsesor_(f.getDescription()),
+    fecha: Utilities.formatDate(f.getDateCreated(), tz, 'yyyy-MM-dd'), mb: Math.round(f.getSize() / 104857.6) / 10 };
+}
+function legajosLista_(u) {
+  const acceso = legajosAcceso_(u); if (!acceso) return { ok: false, error: 'sin_permiso' };
+  const ve = visibilidad_(u, personalLimpio_()), tz = Session.getScriptTimeZone(), out = [];
+  const meses = carpetaLegajos_().getFolders();
+  while (meses.hasNext()) {
+    const c = meses.next(), mes = c.getName();
+    if (!/^\d{4}-\d{2}$/.test(mes)) continue;   // «Solicitudes online» y otras carpetas no entran
+    const fs = c.getFiles();
+    while (fs.hasNext()) {
+      const f = fs.next();
+      if (f.isTrashed() || !/\.pdf$/i.test(f.getName())) continue;
+      const x = legajoDatos_(f, mes, tz);
+      if (legajoVisible_(u, x.asesor, ve)) out.push(x);
+    }
+  }
+  return { ok: true, acceso, legajos: out };
+}
+function legajoArchivo_(body, u) {
+  const acceso = legajosAcceso_(u); if (!acceso) return { ok: false, error: 'sin_permiso' };
+  let f; try { f = DriveApp.getFileById(String(body.id || '')); } catch (e) { return { ok: false, error: 'no_encontrado' }; }
+  if (f.isTrashed()) return { ok: false, error: 'no_encontrado' };
+  // Solo archivos de una carpeta de mes dentro de «Legajos X5 Cuyo»
+  const raiz = carpetaLegajos_().getId(), ps = f.getParents(); let mes = '';
+  while (ps.hasNext()) { const c = ps.next(), pp = c.getParents(); while (pp.hasNext()) if (pp.next().getId() === raiz && /^\d{4}-\d{2}$/.test(c.getName())) mes = c.getName(); }
+  if (!mes) return { ok: false, error: 'sin_permiso' };
+  const x = legajoDatos_(f, mes, Session.getScriptTimeZone());
+  if (!legajoVisible_(u, x.asesor, visibilidad_(u, personalLimpio_()))) return { ok: false, error: 'sin_permiso' };
+  return { ok: true, nombre: f.getName(), descarga: acceso === 'descarga', pdf: Utilities.base64Encode(f.getBlob().getBytes()) };
 }
 
 // ── Carga masiva de leads ─────────────────────────────────────────

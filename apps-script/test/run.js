@@ -331,6 +331,25 @@ T('legajo de la venta: va a Drive, solo ventas propias o del equipo, reemplaza e
   assert(r2.ok && r2.reemplazo && r2.url !== r.url);
 });
 
+T('archivo de legajos: por mes; gerente todo, jefe solo su equipo, supervisor ve sin descarga, asesor no entra', () => {
+  const m = nuevo(); m.libro.Personal.filas.push(['Super Visor', 'Supervisor', 'Activo', '', 'x', '']);
+  const tok = (n) => m.post({ action: 'login', nombre: n, clave: 'x' }).token;
+  const tv = tok('Vendedor Carlos'), te = tok('Vendedor Eli'), tg = tok('Gerente Uno'), tja = tok('Jefe Ana'), tjb = tok('Jefe Beto'), ts = tok('Super Visor');
+  m.post({ action: 'add', token: tv, tabla: 'Hoja 1', data: { id: 'V1', cliente: 'Ana Mora', vehiculo: 'Kwid', asesor: 'Vendedor Carlos', estado: 'realizado', resultado: 'venta', nro_contrato: '70002' } });
+  m.post({ action: 'add', token: te, tabla: 'Hoja 1', data: { id: 'V2', cliente: 'Beto Paz', vehiculo: 'Onix', asesor: 'Vendedor Eli', estado: 'realizado', resultado: 'venta', nro_contrato: '70001' } });
+  const pdf = Buffer.from('%PDF-1.4 legajo').toString('base64');
+  assert(m.post({ action: 'legajo_subir', token: tv, venta_id: 'V1', pdf }).ok && m.post({ action: 'legajo_subir', token: te, venta_id: 'V2', pdf }).ok);
+  assert.strictEqual(m.post({ action: 'legajos_lista', token: tv }).error, 'sin_permiso');
+  const lg = m.post({ action: 'legajos_lista', token: tg }); assert(lg.ok && lg.acceso === 'descarga' && lg.legajos.length === 2, JSON.stringify(lg));
+  const x = lg.legajos.find(l => l.contrato === '70002'); assert(x.cliente === 'Ana Mora' && x.asesor === 'Vendedor Carlos' && /^\d{4}-\d{2}$/.test(x.mes), JSON.stringify(x));
+  const la = m.post({ action: 'legajos_lista', token: tja }); assert(la.legajos.length === 1 && la.legajos[0].contrato === '70002');
+  assert.strictEqual(m.post({ action: 'legajo_archivo', token: tjb, id: x.id }).error, 'sin_permiso', 'el jefe de otro equipo no lo abre');
+  const ls = m.post({ action: 'legajos_lista', token: ts }); assert(ls.acceso === 'ver' && ls.legajos.length === 2);
+  const as = m.post({ action: 'legajo_archivo', token: ts, id: x.id }); assert(as.ok && as.descarga === false && as.pdf, JSON.stringify(as).slice(0, 200));
+  const ag = m.post({ action: 'legajo_archivo', token: tja, id: x.id }); assert(ag.ok && ag.descarga === true);
+  assert.strictEqual(m.post({ action: 'legajo_archivo', token: tg, id: 'nada' }).error, 'no_encontrado');
+});
+
 T('entrenador: practicar a nombre propio, en vivo lo carga el jefe sobre su equipo, datos solo para supervisión', () => {
   const m = nuevo(); const tok = (n) => m.post({ action: 'login', nombre: n, clave: 'x' }).token;
   const tv = tok('Vendedor Carlos'), tj = tok('Jefe Ana'), tg = tok('Gerente Uno');

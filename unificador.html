@@ -27,6 +27,28 @@
   .result { display: none; }
   .result.show { display: block; }
   .tip-box { display: flex; gap: 10px; padding: 12px; border-radius: 12px; background: var(--x5-soft); color: var(--text); font-size: .8rem; line-height: 1.4; }
+  /* Archivo de legajos cargados */
+  .arch-q { width: 100%; height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font: 500 .9rem var(--font); margin-bottom: 10px; }
+  .arch details { border-top: 1px solid var(--line); }
+  .arch details details { border: 0; margin-left: 8px; }
+  .arch summary { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 46px; padding: 4px 4px; cursor: pointer; list-style: none; font-weight: 800; font-size: 1rem; }
+  .arch details details > summary { font-weight: 700; font-size: .9rem; min-height: 42px; }
+  .arch summary::-webkit-details-marker { display: none; }
+  .arch summary::after { content: '›'; font-size: 1.3rem; color: var(--muted); transition: transform .2s; }
+  .arch details[open] > summary::after { transform: rotate(90deg); }
+  .arch summary small { margin-left: auto; color: var(--muted); font-weight: 600; font-size: .76rem; }
+  .arch-it { display: block; width: 100%; text-align: left; padding: 10px 12px; margin: 0 0 6px 8px; width: calc(100% - 8px); border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); font: inherit; cursor: pointer; }
+  .arch-it:hover, .arch-it:focus-visible { border-color: var(--x5); outline: none; }
+  .arch-it b { display: block; font-size: .9rem; } .arch-it span { display: block; font-size: .76rem; color: var(--muted); margin-top: 2px; }
+  .visor { position: fixed; inset: 0; z-index: 900; background: #0d0d0e; display: flex; flex-direction: column; }
+  .visor[hidden] { display: none; }
+  .visor-h { display: flex; align-items: center; gap: 8px; padding: calc(10px + var(--safe-top)) 12px 10px; background: #161618; color: #F2F2F3; border-bottom: 1px solid rgba(255,255,255,.1); }
+  .visor-h b { flex: 1; min-width: 0; font-size: .86rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .visor-h button { height: 40px; padding: 0 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,.18); background: #232326; color: #F2F2F3; font: 600 .84rem var(--font); cursor: pointer; }
+  .visor-h button.prim { background: var(--x5); border-color: var(--x5); color: #fff; }
+  .visor-c { flex: 1; overflow: auto; padding: 12px; display: flex; flex-direction: column; align-items: center; gap: 12px; -webkit-user-select: none; user-select: none; }
+  .visor-c canvas { max-width: 100%; height: auto; background: #fff; border-radius: 4px; box-shadow: 0 4px 18px rgba(0,0,0,.5); }
+  .visor-c p { color: #A3A7AD; font-size: .86rem; margin: 40px 0; text-align: center; }
 </style>
 </head>
 <body>
@@ -65,7 +87,16 @@
     <p class="muted" id="drive-msg" hidden style="margin:-2px 0 12px;font-size:.84rem"></p>
     <div class="row"><button class="btn btn-ghost" id="btn-save">Guardar en el teléfono</button><button class="btn btn-ghost" id="btn-share">Compartir</button></div>
   </section>
+  <section class="card" id="sec-archivo" hidden>
+    <div class="card-title"><span><span class="dot"></span>Legajos cargados</span><span class="chip x5" id="arch-n"></span></div>
+    <input type="search" class="arch-q" id="arch-q" placeholder="Buscar contrato, cliente o vendedor" aria-label="Buscar legajo" autocomplete="off">
+    <div class="arch" id="arch-lista"><p class="muted" style="font-size:.86rem">Cargando legajos…</p></div>
+  </section>
 </main>
+<div class="visor" id="visor" hidden role="dialog" aria-modal="true" aria-labelledby="visor-t">
+  <div class="visor-h"><b id="visor-t"></b><button type="button" class="prim" id="visor-dl" hidden>Descargar</button><button type="button" id="visor-x">Cerrar</button></div>
+  <div class="visor-c" id="visor-c"></div>
+</div>
 
 <script src="x5-core.js"></script>
 <script src="x5-scanner.js"></script>
@@ -203,6 +234,94 @@ $('btn-drive').addEventListener('click', async () => {
 });
 $('btn-save').addEventListener('click', () => pdfFinal && X5.guardarArchivo(pdfFinal, pdfFinal.nombre).then(() => X5.toast('PDF guardado', 'ok')));
 $('btn-share').addEventListener('click', () => pdfFinal && X5.compartirArchivo(pdfFinal, pdfFinal.nombre, `Legajo ${$('nombre').value}`));
+})();
+
+/* ── Legajos cargados en Drive (v2.32): por año y mes, contratos en orden ──
+   Gerente y jefes: abrir y descargar (los jefes, los de su equipo). Supervisor y director: abrir sin descarga. */
+(() => {
+  const ROLES = ['Gerente Comercial', 'Jefe de Ventas', 'Referente', 'Supervisor', 'Director Comercial General'];
+  const SOLO_VER = ['Supervisor', 'Director Comercial General'];
+  const $ = (id) => document.getElementById(id);
+  const s = (() => { try { return JSON.parse(localStorage.getItem('x5_session') || 'null'); } catch (e) { return null; } })();
+  const rol = s && s.user && s.user.rol;
+  if (!s || !s.token || ROLES.indexOf(rol) < 0) return;
+  const sec = $('sec-archivo'); sec.hidden = false;
+  if (SOLO_VER.indexOf(rol) > -1) sec.parentNode.insertBefore(sec, sec.parentNode.firstElementChild); // primero, para quien solo consulta
+  const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+  const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const norm = (v) => String(v == null ? '' : v).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const URL_S = 'https://script.google.com/macros/s/AKfycbwd9HUXBTCrmuZKglXS7cvPa56RHW3LcQQuXz-OgaMzYVQvcTnUZDA-QOukvf0bWqTu/exec';
+  const post = async (b) => (await fetch(URL_S, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ token: s.token }, b)) })).json();
+  const ERR = { sesion_vencida: 'Tu sesión venció: volvé a ingresar al Hub.', sin_permiso: 'No tenés acceso a este legajo.', no_encontrado: 'Ese legajo ya no está en Drive.', accion_invalida: 'Falta publicar el Code.gs nuevo (v2.32).' };
+  let lista = [];
+  const numC = (c) => { const n = parseInt(String(c).replace(/\D/g, ''), 10); return isNaN(n) ? Infinity : n; };
+
+  function pintar() {
+    const q = norm($('arch-q').value.trim());
+    const v = q ? lista.filter(l => norm([l.contrato, l.cliente, l.asesor].join(' ')).includes(q)) : lista;
+    $('arch-n').textContent = v.length + (v.length === 1 ? ' legajo' : ' legajos');
+    if (!v.length) { $('arch-lista').innerHTML = `<p class="muted" style="font-size:.86rem">${lista.length ? 'No hay legajos con esa búsqueda.' : 'Todavía no hay legajos cargados en Drive.'}</p>`; return; }
+    const anios = {};
+    v.forEach(l => { const [a, m] = l.mes.split('-'); ((anios[a] = anios[a] || {})[m] = anios[a][m] || []).push(l); });
+    const ultA = Object.keys(anios).sort().pop(), ultM = Object.keys(anios[ultA]).sort().pop();
+    $('arch-lista').innerHTML = Object.keys(anios).sort().map(a => {
+      const ms = anios[a], tot = Object.values(ms).reduce((n, x) => n + x.length, 0);
+      return `<details${q || a === ultA ? ' open' : ''}><summary>${a}<small>${tot}</small></summary>` + Object.keys(ms).sort().map(m => {
+        const it = ms[m].sort((x, y) => numC(x.contrato) - numC(y.contrato) || String(x.cliente).localeCompare(y.cliente));
+        return `<details${q || (a === ultA && m === ultM) ? ' open' : ''}><summary>${MESES[+m - 1]}<small>${it.length}</small></summary>` + it.map(l =>
+          `<button type="button" class="arch-it" data-id="${esc(l.id)}"><b>${l.contrato ? 'Contrato ' + esc(l.contrato) : 'Sin número'} · ${esc(l.cliente)}</b><span>${[l.asesor, l.fecha.slice(8, 10) + '/' + l.fecha.slice(5, 7), l.mb ? String(l.mb).replace('.', ',') + ' MB' : ''].filter(Boolean).map(esc).join(' · ')}</span></button>`).join('') + '</details>';
+      }).join('') + '</details>';
+    }).join('');
+  }
+
+  async function cargar() {
+    try {
+      const r = await post({ action: 'legajos_lista' });
+      if (!r || !r.ok) throw new Error((r && ERR[r.error]) || 'No se pudo traer la lista de legajos.');
+      lista = r.legajos || []; pintar();
+    } catch (e) { $('arch-lista').innerHTML = `<p class="muted" style="font-size:.86rem">${esc(navigator.onLine === false ? 'Sin conexión: los legajos se ven con señal.' : e.message || 'Se cortó la conexión.')}</p>`; }
+  }
+  let tm; $('arch-q').addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(pintar, 150); });
+
+  // Visor: dibuja las páginas con pdf.js (sin el visor del navegador, así no aparece la descarga a quien solo consulta)
+  let pdfjs = null, actual = null;
+  const cargarPdfjs = () => pdfjs || (pdfjs = new Promise((ok, mal) => {
+    const sc = document.createElement('script'); sc.src = 'libs/pdfjs.min.js';
+    sc.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'libs/pdfjs.worker.min.js'; ok(window.pdfjsLib); };
+    sc.onerror = () => { pdfjs = null; mal(new Error('No se pudo cargar el visor.')); }; document.head.appendChild(sc);
+  }));
+  const cerrar = () => { $('visor').hidden = true; $('visor-c').innerHTML = ''; actual = null; document.body.style.overflow = ''; };
+  $('visor-x').onclick = cerrar;
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('visor').hidden) cerrar(); });
+  $('visor-c').addEventListener('contextmenu', (e) => e.preventDefault());
+  $('visor-dl').onclick = () => actual && actual.descarga && X5.guardarArchivo(actual.blob, actual.nombre).then(() => X5.toast('Legajo descargado', 'ok'));
+
+  $('arch-lista').addEventListener('click', async (e) => {
+    const b = e.target.closest('.arch-it'); if (!b) return;
+    const l = lista.find(x => x.id === b.dataset.id);
+    $('visor-t').textContent = l ? (l.contrato ? 'Contrato ' + l.contrato + ' · ' : '') + l.cliente : 'Legajo';
+    $('visor-dl').hidden = true; $('visor-c').innerHTML = '<p>Abriendo legajo…</p>'; $('visor').hidden = false; document.body.style.overflow = 'hidden';
+    const yo = {}; actual = yo;
+    try {
+      const [r, lib] = await Promise.all([post({ action: 'legajo_archivo', id: b.dataset.id }), cargarPdfjs()]);
+      if (!r || !r.ok) throw new Error((r && ERR[r.error]) || 'No se pudo abrir el legajo.');
+      if (actual !== yo) return;
+      const bytes = Uint8Array.from(atob(r.pdf), c => c.charCodeAt(0));
+      Object.assign(yo, { descarga: !!r.descarga, nombre: r.nombre, blob: r.descarga ? new Blob([bytes], { type: 'application/pdf' }) : null });
+      $('visor-dl').hidden = !r.descarga;
+      const doc = await lib.getDocument({ data: bytes }).promise;
+      $('visor-c').innerHTML = '';
+      const ancho = Math.min($('visor-c').clientWidth - 24, 900), dpr = Math.min(window.devicePixelRatio || 1, 2);
+      for (let i = 1; i <= doc.numPages; i++) {
+        if (actual !== yo) return;
+        const pg = await doc.getPage(i), v1 = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: ancho / v1.width * dpr });
+        const cv = document.createElement('canvas'); cv.width = vp.width; cv.height = vp.height; cv.style.width = ancho + 'px';
+        cv.setAttribute('aria-label', `Página ${i} de ${doc.numPages}`); $('visor-c').appendChild(cv);
+        await pg.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+      }
+    } catch (err) { if (actual === yo) $('visor-c').innerHTML = `<p>${esc(err.message || 'No se pudo abrir el legajo.')}</p>`; }
+  });
+  cargar();
 })();
 </script>
 <script src="x5-nav.js"></script>
