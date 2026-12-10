@@ -18,6 +18,12 @@
 6. **Avisar por Telegram:** a cada asesor le llega un solo mensaje con cuántos leads recibió.
 7. Tocá **Reasignar N leads** y confirmá.
 
+## Ver el detalle antes de repartir
+- En el encabezado del panel, **el número de leads que llegaron de asesores inactivos se puede tocar**.
+- En la PC se abre un panel a la derecha (en el celular, una hoja desde abajo) con esos leads agrupados por el asesor inactivo del que vinieron y a nombre de quién están hoy: nombre, teléfono, interés, origen, desde cuándo y si están vencidos.
+- Tocar un lead lo busca en la lista (en la PC el panel queda abierto al costado).
+- **Repartirlos entre asesores activos** abre el panel de reasignación con esos leads ya elegidos.
+
 ## Qué queda registrado
 - En las notas de cada lead: «[10/12 reasignado: Mauro → Valeria por Mauro]». El historial del lead no se pierde.
 - Leads vendidos, descartados o cerrados no se mueven. Tampoco se pasan a asesores inactivos ni a supervisores.
@@ -27,6 +33,7 @@
 - «¿Cómo paso los leads de un vendedor que se fue?» → CRM, Leads, Reasignar leads: elegí «Los que llegaron de asesores inactivos», marcá a quiénes y tocá Reasignar.
 - «¿Puedo repartirlos entre varios?» → Sí: marcá varios asesores y se reparten parejo.
 - «¿Se les vencen todos?» → No si dejás marcado «Darles plazo nuevo».
+- «¿Puedo ver cuáles son antes de repartirlos?» → Sí: tocá el número de leads que llegaron de asesores inactivos y se abre el resumen al costado.
 - «No veo el panel» → Es solo para gerencia y jefes, y aparece cuando hay leads abiertos.
 
 ---

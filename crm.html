@@ -219,6 +219,19 @@
   .imp-opc { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 4px 0 8px; } .imp-opc label { display: flex; gap: 6px; align-items: center; font-size: .9rem; }
   .imp-opc input, .imp-ases input { appearance: auto; -webkit-appearance: auto; width: 18px; height: 18px; min-height: 0; padding: 0; margin: 0; flex: none; border: 0; background: none; box-shadow: none; accent-color: var(--x5, #e30613); }
   .imp-opc.col { flex-direction: column; }
+  .ra-lado { position: fixed; z-index: 880; background: var(--surface); border: 1px solid var(--line-strong); box-shadow: var(--shadow); display: flex; flex-direction: column; left: 0; right: 0; bottom: 0; max-height: 82vh; border-radius: 20px 20px 0 0; }
+  .ra-lado[hidden] { display: none; }
+  .ra-lado .h { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+  .ra-lado .h b { flex: 1; font-size: .98rem; } .ra-lado .h small { display: block; color: var(--muted); font-weight: 500; font-size: .76rem; }
+  .ra-lado .c { overflow-y: auto; padding: 6px 12px 16px; }
+  .ra-lado h4 { margin: 14px 4px 6px; font-size: .78rem; color: var(--muted); font-weight: 700; }
+  .ra-lado .it { display: flex; gap: 10px; align-items: center; width: 100%; text-align: left; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); color: var(--text); margin-bottom: 6px; cursor: pointer; font: inherit; }
+  .ra-lado .it:hover, .ra-lado .it:focus-visible { border-color: var(--x5); outline: none; }
+  .ra-lado .it span { flex: 1; min-width: 0; } .ra-lado .it b { display: block; font-size: .9rem; } .ra-lado .it small { display: block; color: var(--muted); font-size: .74rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ra-lado .it .tag { flex: none; font-size: .68rem; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); }
+  .ra-lado .it .tag.v { color: var(--bad); border-color: var(--bad); }
+  .ra-num { background: none; border: 0; padding: 0 2px; color: inherit; font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+  @media (min-width: 1024px) { body.ra-abierto { padding-right: 420px; } .ra-lado { left: auto; top: 0; bottom: 0; right: 0; width: 420px; max-height: none; border-radius: 0; } }
   .imp-ases { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 4px 10px; margin: 4px 0 8px; } .imp-ases label { display: flex; gap: 6px; align-items: center; font-size: .88rem; }
   .imp-cnt { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; } .imp-cnt span { border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; font-size: .86rem; }
   .imp-cnt .ok { border-color: var(--ok); } .imp-cnt .wa { border-color: #d9a400; } .imp-cnt .bad { border-color: var(--bad); }
@@ -1371,7 +1384,7 @@ function pintarReasignar(ver) {
   const desdeSel = prev('ra-desde', nIn ? '__inactivos' : Object.keys(porAsesor).sort()[0]);
   const marcados = new Set([...el.querySelectorAll('[data-ra-a]:checked')].map(x => x.value));
   const ases = impAsesores();
-  el.innerHTML = `<details class="recup" style="display:block;cursor:default" ${abierto ? 'open' : ''}><summary style="display:flex;gap:12px;align-items:center;cursor:pointer;list-style:none"><b style="color:var(--x5)">⇄</b><span>Reasignar leads${nIn ? ` · <b>${nIn}</b> llegaron de asesores inactivos` : ''}<small>Pasar leads abiertos de un asesor a otros activos, de un solo movimiento.</small></span></summary>
+  el.innerHTML = `<details class="recup" style="display:block;cursor:default" ${abierto ? 'open' : ''}><summary style="display:flex;gap:12px;align-items:center;cursor:pointer;list-style:none"><b style="color:var(--x5)">⇄</b><span>Reasignar leads${nIn ? ` · <button type="button" class="ra-num" id="ra-ver" aria-label="Ver los ${nIn} leads que llegaron de asesores inactivos"><b>${nIn}</b></button> llegaron de asesores inactivos` : ''}<small>Pasar leads abiertos de un asesor a otros activos, de un solo movimiento.</small></span></summary>
     <div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap">
       <div class="field" style="flex:1 1 220px"><label for="ra-desde">De quién</label><select id="ra-desde">${nIn ? `<option value="__inactivos">Los que llegaron de asesores inactivos (${nIn})</option>` : ''}${Object.keys(porAsesor).sort((a, b) => a.localeCompare(b, 'es')).map(a => `<option value="${esc(a)}">${esc(a)} (${porAsesor[a]})</option>`).join('')}</select></div>
       <div class="field" style="flex:1 1 160px"><label for="ra-estado">Cuáles</label><select id="ra-estado"><option value="">Todos los abiertos</option><option value="pend">Solo pendientes</option></select></div>
@@ -1385,6 +1398,7 @@ function pintarReasignar(ver) {
     <div class="imp-opc" style="margin-top:6px"><label><input type="checkbox" id="ra-avisar" ${prev('ra-avisar', true) ? 'checked' : ''}> Avisar a cada asesor por Telegram (un solo mensaje)</label></div>
     <div id="ra-prev" class="muted" style="font-size:.8rem;margin:8px 0"></div>
     <button type="button" class="btn" id="ra-ok" disabled>Reasignar</button></details>`;
+  if ($('ra-ver')) $('ra-ver').onclick = (e) => { e.preventDefault(); e.stopPropagation(); verInactivos(ver); };
   $('ra-desde').value = desdeSel; if ($('ra-desde').selectedIndex < 0) $('ra-desde').selectedIndex = 0;
   $('ra-estado').value = prev('ra-estado', '') || '';
   const estado = () => {
@@ -1424,6 +1438,38 @@ function pintarReasignar(ver) {
       store.set('x5_db', db); renderLeads(); X5.toast(`Listo: ${total} leads reasignados.`, 'ok', 4000);
     } catch (x) { X5.toast(/sin_permiso|fuera_de_alcance/.test(x.message) ? 'No tenés permiso para reasignar esos leads.' : 'No se pudo reasignar. Revisá la conexión y probá de nuevo.', 'bad', 4500); b.disabled = false; resumen(); }
   };
+}
+
+/* Panel lateral (PC) u hoja (celular) con el resumen de los leads que llegaron de asesores inactivos */
+function verInactivos(ver) {
+  let el = $('ra-lado');
+  if (!el) { el = document.createElement('aside'); el.id = 'ra-lado'; el.className = 'ra-lado'; el.setAttribute('aria-label', 'Leads de asesores inactivos'); document.body.appendChild(el);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !el.hidden) { el.hidden = true; document.body.classList.remove('ra-abierto'); } }); }
+  const lista = db.leads.filter(l => ver(l.asignado_a) && ABIERTOS_LEAD.includes(l.estado || 'pendiente') && l.resultado !== 'venta' && deInactivo(l));
+  const origen = (l) => { const m = String(l.notas || '').match(/\[[^\]]*reasignado:\s*([^\]]*?) quedó inactivo\]/g); const u = m && m[m.length - 1].match(/reasignado:\s*(.*?) quedó inactivo/); return u ? u[1] : 'Sin dato'; };
+  const grupos = {}; lista.forEach(l => { const k = origen(l) + '|' + l.asignado_a; (grupos[k] = grupos[k] || []).push(l); });
+  const venc = lista.filter(l => l.estado === 'pendiente' && l.hora_limite && vencido(l.fecha_asignacion, l.hora_limite)).length;
+  const EST = { pendiente: 'Pendiente', esperando_horario: 'Esperando horario', entrevista_pactada: 'Entrevista', en_seguimiento: 'Seguimiento' };
+  el.innerHTML = `<div class="h"><b>${lista.length} leads de asesores inactivos<small>${venc ? venc + ' vencidos · ' : ''}tocá uno para verlo en la lista</small></b><button type="button" class="btn btn-ghost btn-sm" id="ra-cerrar">Cerrar</button></div><div class="c">`
+    + Object.keys(grupos).sort().map(k => { const [de, hoy] = k.split('|'), g = grupos[k].sort((a, b) => String(a.fecha_asignacion).localeCompare(String(b.fecha_asignacion)));
+      return `<h4>De ${esc(de)} · hoy a nombre de ${esc(hoy)} (${g.length})</h4>` + g.map(l => { const v = l.estado === 'pendiente' && l.hora_limite && vencido(l.fecha_asignacion, l.hora_limite);
+        return `<button type="button" class="it" data-ra-lead="${esc(l.id)}"><span><b>${esc(l.cliente || 'Sin nombre')}</b><small>${esc([l.telefono, l.interes, l.origen, 'desde ' + X5.fechaCorta(soloFecha(l.fecha_asignacion))].filter(Boolean).join(' · '))}</small></span><span class="tag${v ? ' v' : ''}">${v ? 'Vencido' : esc(EST[l.estado || 'pendiente'] || l.estado)}</span></button>`; }).join(''); }).join('')
+    + (lista.length ? '' : '<p class="muted" style="padding:16px">Ya no quedan leads de asesores inactivos.</p>') + '</div>' + (lista.length ? '<div style="padding:12px 16px;border-top:1px solid var(--line)"><button type="button" class="btn" style="width:100%" id="ra-repartir">Repartirlos entre asesores activos</button></div>' : '');
+  el.hidden = false; document.body.classList.add('ra-abierto');
+  $('ra-cerrar').onclick = () => { el.hidden = true; document.body.classList.remove('ra-abierto'); };
+  el.querySelectorAll('[data-ra-lead]').forEach(b => b.onclick = () => {
+    const l = db.leads.find(x => String(x.id) === b.dataset.raLead); if (!l) return;
+    $('q-leads').value = l.telefono || l.cliente || ''; renderLeads();
+    if (window.innerWidth < 1024) { el.hidden = true; document.body.classList.remove('ra-abierto'); }
+    const card = document.querySelector('#lista-leads .item'); if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+  if ($('ra-repartir')) $('ra-repartir').onclick = () => {
+    const d = document.querySelector('#reasig-box details'); if (!d) return;
+    d.open = true; const sel = $('ra-desde'); if (sel && sel.querySelector('option[value="__inactivos"]')) { sel.value = '__inactivos'; sel.dispatchEvent(new Event('change')); }
+    if (window.innerWidth < 1024) { el.hidden = true; document.body.classList.remove('ra-abierto'); }
+    d.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  $('ra-cerrar').focus();
 }
 
 /* ── Recuperar clientes fríos ──────────────────────────────────
