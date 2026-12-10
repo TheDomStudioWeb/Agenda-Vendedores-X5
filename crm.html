@@ -413,6 +413,7 @@
       <div class="fsum hidden" id="fs-leads"></div>
       <div class="acc" style="margin-top:10px"><button type="button" class="btn btn-ghost btn-sm" data-dup="leads" id="btn-dup-leads">Buscar duplicados</button> <button type="button" class="btn btn-ghost btn-sm ger-only hidden" data-arch="1">Limpiar / archivar</button></div>
       <div id="reprog-box"></div>
+      <div id="reasig-box"></div>
       <div id="recuperar-box"></div>
       <div id="lista-leads" style="margin-top:12px"></div>
     </div>
@@ -1089,7 +1090,7 @@ function renderLeads() {
   if (filtro.leads === 'abiertos') data = data.filter(l => l.estado !== 'descartado');
   if (filtro.leads === 'vencidos') data = data.filter(l => l.estado === 'pendiente' && vencido(l.fecha_asignacion, l.hora_limite));
   if (filtro.leads === 'recuperar') data = data.filter(l => etapaRecuperar(l));
-  pintarRecuperar(ver); pintarReprogramar(ver);
+  pintarRecuperar(ver); pintarReprogramar(ver); pintarReasignar(ver);
   data = data.filter(l => coincide(l, q, ['cliente', 'telefono', 'interes', 'asignado_a', 'origen']));
   pintarFiltros('leads', data.length);
   // Primero los vencidos, después por límite
@@ -1343,6 +1344,85 @@ function pintarReprogramar(ver) {
       }
       store.set('x5_db', db); renderLeads(); X5.toast(`Listo: ${total} leads reprogramados.`, 'ok', 4000);
     } catch (x) { X5.toast(/sin_permiso/.test(x.message) ? 'No tenés permiso para reprogramar leads.' : 'No se pudo reprogramar. Revisá la conexión y probá de nuevo.', 'bad', 4500); b.disabled = false; b.textContent = `Reprogramar ${lista.length} leads`; }
+  };
+}
+
+/* ── Reasignar leads en masa (gerencia y jefes) ─────
+   Mueve los leads abiertos de un asesor (o los que llegaron de asesores inactivos) a uno o varios asesores
+   activos del alcance de quien reasigna, repartidos parejo. Plazo nuevo opcional y un aviso por Telegram. */
+const ABIERTOS_LEAD = ['pendiente', 'esperando_horario', 'entrevista_pactada', 'en_seguimiento'];
+// Solo cuenta si la última reasignación del lead fue la automática por un asesor inactivo
+const deInactivo = (l) => { const m = String(l.notas || '').match(/\[[^\]]*reasignado:[^\]]*\]/g); return !!m && /quedó inactivo\]$/.test(m[m.length - 1]); };
+function reasignables(ver, desde, soloPend) {
+  return db.leads.filter(l => ver(l.asignado_a) && ABIERTOS_LEAD.includes(l.estado || 'pendiente') && l.resultado !== 'venta'
+    && (desde === '__inactivos' ? deInactivo(l) : l.asignado_a === desde) && (!soloPend || (l.estado || 'pendiente') === 'pendiente'))
+    .sort((a, b) => String(a.fecha_asignacion).localeCompare(String(b.fecha_asignacion)) || String(a.id).localeCompare(String(b.id)));
+}
+function planReasignar(lista, destinos) { return lista.map((l, i) => ({ id: l.id, asesor: destinos[i % destinos.length] })).filter((x, i) => x.asesor !== lista[i].asignado_a); }
+function pintarReasignar(ver) {
+  const el = $('reasig-box');
+  if (!user || !SUPERVISION.includes(user.rol) || SOLO_LECTURA()) { el.innerHTML = ''; return; }
+  const abiertos = db.leads.filter(l => ver(l.asignado_a) && ABIERTOS_LEAD.includes(l.estado || 'pendiente') && l.resultado !== 'venta');
+  if (!abiertos.length) { el.innerHTML = ''; return; }
+  const porAsesor = {}; abiertos.forEach(l => { porAsesor[l.asignado_a] = (porAsesor[l.asignado_a] || 0) + 1; });
+  const nIn = abiertos.filter(deInactivo).length;
+  const prevDet = el.querySelector('details'), abierto = prevDet && prevDet.open;
+  const prev = (id, d) => { const x = el.querySelector('#' + id); return x ? (x.type === 'checkbox' ? x.checked : x.value) : d; };
+  const desdeSel = prev('ra-desde', nIn ? '__inactivos' : Object.keys(porAsesor).sort()[0]);
+  const marcados = new Set([...el.querySelectorAll('[data-ra-a]:checked')].map(x => x.value));
+  const ases = impAsesores();
+  el.innerHTML = `<details class="recup" style="display:block;cursor:default" ${abierto ? 'open' : ''}><summary style="display:flex;gap:12px;align-items:center;cursor:pointer;list-style:none"><b style="color:var(--x5)">⇄</b><span>Reasignar leads${nIn ? ` · <b>${nIn}</b> llegaron de asesores inactivos` : ''}<small>Pasar leads abiertos de un asesor a otros activos, de un solo movimiento.</small></span></summary>
+    <div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap">
+      <div class="field" style="flex:1 1 220px"><label for="ra-desde">De quién</label><select id="ra-desde">${nIn ? `<option value="__inactivos">Los que llegaron de asesores inactivos (${nIn})</option>` : ''}${Object.keys(porAsesor).sort((a, b) => a.localeCompare(b, 'es')).map(a => `<option value="${esc(a)}">${esc(a)} (${porAsesor[a]})</option>`).join('')}</select></div>
+      <div class="field" style="flex:1 1 160px"><label for="ra-estado">Cuáles</label><select id="ra-estado"><option value="">Todos los abiertos</option><option value="pend">Solo pendientes</option></select></div>
+    </div>
+    <div class="field"><label>A quién (si marcás varios, se reparten parejo)</label><div class="imp-ases" id="ra-ases">${ases.map(a => `<label><input type="checkbox" data-ra-a value="${esc(a)}" ${marcados.has(a) ? 'checked' : ''}> ${esc(a)}</label>`).join('')}</div></div>
+    <div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end">
+      <div class="imp-opc" style="flex:1 1 200px"><label><input type="checkbox" id="ra-plazo" ${prev('ra-plazo', true) ? 'checked' : ''}> Darles plazo nuevo</label></div>
+      <div class="field" style="flex:1 1 130px"><label for="ra-fecha">Fecha</label><input type="date" id="ra-fecha" value="${prev('ra-fecha', X5.hoyISO())}"></div>
+      <div class="field" style="flex:1 1 110px"><label for="ra-hora">Hora límite</label><input type="time" id="ra-hora" value="${prev('ra-hora', '20:00')}"></div>
+    </div>
+    <div class="imp-opc" style="margin-top:6px"><label><input type="checkbox" id="ra-avisar" ${prev('ra-avisar', true) ? 'checked' : ''}> Avisar a cada asesor por Telegram (un solo mensaje)</label></div>
+    <div id="ra-prev" class="muted" style="font-size:.8rem;margin:8px 0"></div>
+    <button type="button" class="btn" id="ra-ok" disabled>Reasignar</button></details>`;
+  $('ra-desde').value = desdeSel; if ($('ra-desde').selectedIndex < 0) $('ra-desde').selectedIndex = 0;
+  $('ra-estado').value = prev('ra-estado', '') || '';
+  const estado = () => {
+    const desde = $('ra-desde').value, lista = reasignables(ver, desde, $('ra-estado').value === 'pend');
+    const dest = [...el.querySelectorAll('[data-ra-a]:checked')].map(x => x.value).filter(a => desde === '__inactivos' || a !== desde);
+    return { lista, dest, plan: dest.length ? planReasignar(lista, dest) : [] };
+  };
+  const resumen = () => {
+    const { lista, dest, plan } = estado(), b = $('ra-ok');
+    $('ra-fecha').disabled = $('ra-hora').disabled = !$('ra-plazo').checked;
+    if (!lista.length) { $('ra-prev').textContent = 'No hay leads abiertos con ese filtro.'; b.disabled = true; b.textContent = 'Reasignar'; return; }
+    if (!dest.length) { $('ra-prev').textContent = `${lista.length} leads. Marcá a quién pasarlos.`; b.disabled = true; b.textContent = 'Reasignar'; return; }
+    const por = {}; plan.forEach(x => { por[x.asesor] = (por[x.asesor] || 0) + 1; });
+    $('ra-prev').innerHTML = Object.keys(por).map(a => `${esc(a)}: <strong>${por[a]}</strong>`).join(' · ') + (plan.length < lista.length ? `<br>${lista.length - plan.length} ya están a nombre de ese asesor y no se mueven.` : '');
+    b.disabled = !plan.length; b.textContent = `Reasignar ${plan.length} leads`;
+  };
+  el.querySelectorAll('select,input').forEach(x => x.addEventListener('change', resumen)); resumen();
+  $('ra-ok').onclick = async (e) => {
+    const b = e.target, { plan } = estado(); if (!plan.length) return;
+    const plazo = $('ra-plazo').checked ? { fecha: $('ra-fecha').value, hora: $('ra-hora').value || '20:00' } : null;
+    if (plazo && !plazo.fecha) return X5.toast('Elegí la fecha del plazo.', 'bad');
+    if (!confirm(`Se van a reasignar ${plan.length} leads. ¿Seguimos?`)) return;
+    b.disabled = true; b.textContent = 'Reasignando…';
+    try {
+      let total = 0;
+      for (let i = 0; i < plan.length; i += 500) {
+        const parte = plan.slice(i, i + 500);
+        const res = await apiPost({ action: 'leads_reasignar', token, plan: parte, plazo, avisar: $('ra-avisar').checked });
+        if (res && res.error === 'sesion_vencida') return sesionVencida();
+        if (!res || !res.ok) throw new Error((res && res.error) || 'error');
+        total += res.reasignados;
+        const malos = new Set((res.saltados || []).map(x => String(x.id)));
+        parte.forEach(x => { if (malos.has(String(x.id))) return; const l = db.leads.find(y => String(y.id) === String(x.id)); if (!l) return;
+          l.notas = (l.notas ? l.notas + ' ' : '') + `[${X5.fechaCorta(X5.hoyISO())} reasignado: ${l.asignado_a || 'sin asignar'} → ${x.asesor} por ${user.nombre}]`;
+          l.asignado_a = x.asesor; if (plazo) { l.fecha_asignacion = plazo.fecha; l.hora_limite = plazo.hora; } l.aviso_vencido = ''; });
+      }
+      store.set('x5_db', db); renderLeads(); X5.toast(`Listo: ${total} leads reasignados.`, 'ok', 4000);
+    } catch (x) { X5.toast(/sin_permiso|fuera_de_alcance/.test(x.message) ? 'No tenés permiso para reasignar esos leads.' : 'No se pudo reasignar. Revisá la conexión y probá de nuevo.', 'bad', 4500); b.disabled = false; resumen(); }
   };
 }
 

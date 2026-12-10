@@ -46,6 +46,7 @@
  * v2.21: la facturación de la venta es la cuota del plan; el aviso de venta sale al cargar el código del plan (sin exigir monto).
  * v2.28: módulo Gestoría (hoja «Gestoria», rol «Gestoría»): entregas y rescisiones de X5 y MotorPlan, documentos para firmar
  *       y legajo firmado en Drive («Titular-Auto-Sucursal»). Ven Gerencia, Gestoría, Dirección y Supervisión; editan Gerencia y Gestoría.
+ * v2.34: reasignar leads en masa (leads_reasignar): gerencia a cualquier asesor activo, jefes dentro de su equipo; plazo nuevo opcional y un aviso por Telegram a cada uno.
  * v2.33: Gestoría: el legajo firmado se abre en el visor del Hub (gerente y gestoría descargan; supervisor y director solo miran).
  * v2.32: archivo de legajos en el Hub (Legajos): lista por año y mes; gerente y jefes abren y descargan (jefes, solo su equipo); supervisor y director solo ven.
  * v2.31: solicitud online: el sistema se lee siempre como texto (la hoja convertía «10» en número y pedía el anexo en contratos de 10 anticipos).
@@ -245,6 +246,12 @@ function doPost(e) {
     // Archivo de legajos cargados (lista por mes y apertura del PDF)
     if (body.action === 'legajos_lista') return json_(legajosLista_(usuario));
     if (body.action === 'legajo_archivo') return json_(legajoArchivo_(body, usuario));
+
+    // Reasignar leads en masa (gerencia y jefes)
+    if (body.action === 'leads_reasignar') {
+      const lk = LockService.getScriptLock(); lk.waitLock(30000);
+      try { return json_(leadsReasignar_(body, usuario)); } finally { lk.releaseLock(); }
+    }
 
     // Reprogramar en masa leads vencidos (gerencia y jefes)
     if (body.action === 'leads_reprogramar') {
@@ -2944,6 +2951,49 @@ function leadsReprogramar_(body, u) {
   return { ok: true, reprogramados: hechos, saltados };
 }
 
+
+/* ══ Reasignar leads en masa (v2.34) ══════════════════════════════════
+   plan = [{ id, asesor }] armado en el CRM (a uno solo o repartido parejo). Solo leads abiertos que la persona ve,
+   y solo hacia asesores activos de su alcance (gerencia: cualquiera). Opcional: plazo nuevo (fecha + hora límite).
+   Deja la marca en las notas y manda un solo aviso por Telegram a cada asesor que recibe. */
+function leadsReasignar_(body, u) {
+  if (!esSupervision_(u)) return { ok: false, error: 'sin_permiso' };
+  const plan = Array.isArray(body.plan) ? body.plan.slice(0, REPROGRAMAR_MAX) : [];
+  if (!plan.length) return { ok: false, error: 'sin_filas' };
+  const personal = personalLimpio_().filter(p => !fueraDeVentas_(p.rol));
+  const puedeVer = visibilidad_(u, personal);
+  const activos = {}; personal.forEach(p => { if (String(p.estado) === 'Activo' && ['Supervisor', 'Director Comercial General'].indexOf(p.rol) < 0 && puedeVer(p.nombre)) activos[p.nombre] = 1; });
+  const plazo = body.plazo && /^\d{4}-\d{2}-\d{2}$/.test(String(body.plazo.fecha || '')) && /^\d{1,2}:\d{2}$/.test(String(body.plazo.hora || '')) ? body.plazo : null;
+  const sh = obtenerHoja_(HOJAS.leads), headers = asegurarColumnas_(sh, COLUMNAS[HOJAS.leads]);
+  const data = sh.getDataRange().getValues(), c = (h) => headers.indexOf(h);
+  const fila = {}; for (let i = 1; i < data.length; i++) fila[String(data[i][c('id')]).replace(/^'/, '')] = i;
+  const marca = '[' + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd/MM') + ' reasignado: ';
+  const recibe = {}, saltados = []; let hechos = 0;
+  plan.forEach(x => {
+    const id = String(x && x.id || ''), dest = String(x && x.asesor || '').trim(), i = fila[id];
+    if (i == null) return saltados.push({ id, motivo: 'no_encontrado' });
+    if (!activos[dest]) return saltados.push({ id, motivo: 'destino_fuera_de_alcance' });
+    const row = data[i], de = String(row[c('asignado_a')] || '').trim();
+    if (ESTADOS_LEAD_ABIERTOS.indexOf(String(row[c('estado')] || 'pendiente')) < 0 || String(row[c('resultado')]) === 'venta') return saltados.push({ id, motivo: 'cerrado' });
+    if (!puedeVer(de)) return saltados.push({ id, motivo: 'sin_permiso' });
+    if (de === dest) return saltados.push({ id, motivo: 'mismo_asesor' });
+    row[c('asignado_a')] = dest;
+    if (c('notas') > -1) row[c('notas')] = (String(row[c('notas')] || '') ? String(row[c('notas')]) + ' ' : '') + marca + (de || 'sin asignar') + ' → ' + dest + ' por ' + u.nombre + ']';
+    if (plazo) {
+      row[c('fecha_asignacion')] = valorParaCelda_('fecha_asignacion', String(plazo.fecha));
+      row[c('hora_limite')] = valorParaCelda_('hora_limite', String(plazo.hora).padStart(5, '0'));
+    }
+    if (c('aviso_vencido') > -1) row[c('aviso_vencido')] = '';
+    if (c('actualizado') > -1) row[c('actualizado')] = new Date();
+    recibe[dest] = (recibe[dest] || 0) + 1; hechos++;
+  });
+  if (hechos) sh.getRange(1, 1, data.length, headers.length).setValues(data);
+  if (hechos && body.avisar !== false) Object.keys(recibe).forEach(n => {
+    const html = '📋 <b>Te asignaron ' + recibe[n] + (recibe[n] === 1 ? ' lead' : ' leads') + '</b>\n\n' + u.nombre + ' te los pasó' + (plazo ? ', con plazo hasta el ' + Utilities.formatDate(new Date(plazo.fecha + 'T12:00:00'), Session.getScriptTimeZone(), 'dd/MM') + ' a las ' + plazo.hora : '') + '. Están en tu lista de leads.';
+    try { enviarA_([n], html, HUB_URL + 'crm.html?tab=leads', 'Abrir mis leads'); } catch (e) { console.warn('aviso reasignación: ' + e); }
+  });
+  return { ok: true, reasignados: hechos, recibe, saltados };
+}
 
 /* ══ Solicitud online (v2.29) ══════════════════════════════════════════
    El vendedor genera un enlace único (vence a las SOL_HORAS horas) y se lo manda al cliente.

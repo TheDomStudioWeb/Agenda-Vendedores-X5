@@ -435,6 +435,21 @@ T('mensajes del equipo: solo el gerente los guarda y llegan a todos en los datos
   assert.deepStrictEqual(m.post({ action: 'datos', token: tok(V1) }).plantillas, { primer_contacto: 'Hola {cliente}' });
 });
 
+T('reasignar leads en masa: el jefe mueve los de su equipo a activos de su equipo; gerencia a cualquiera; el asesor no', () => {
+  const m = nuevo(), tok = (u) => m.post({ action: 'login', nombre: u.nombre, clave: 'x' }).token;
+  const imp = m.post({ action: 'leads_importar', token: tok(GER), fecha_asignacion: '2026-10-20', hora_limite: '18:00', avisar: false,
+    leads: [{ cliente: 'Uno', telefono: '2615550001', asignado_a: JEF.nombre }, { cliente: 'Dos', telefono: '2615550002', asignado_a: JEF.nombre }, { cliente: 'Tres', telefono: '2615550003', asignado_a: JEF.nombre }] });
+  const [a, b, c] = imp.ids;
+  assert.strictEqual(m.post({ action: 'leads_reasignar', token: tok(V1), plan: [{ id: a, asesor: V2.nombre }] }).error, 'sin_permiso');
+  const r = m.post({ action: 'leads_reasignar', token: tok(JEF), avisar: false, plazo: { fecha: '2026-12-11', hora: '20:00' },
+    plan: [{ id: a, asesor: V1.nombre }, { id: b, asesor: V2.nombre }, { id: c, asesor: V3.nombre }, { id: c, asesor: 'Ex Persona' }] });
+  assert(r.ok && r.reasignados === 2 && r.recibe[V1.nombre] === 1 && r.saltados.length === 2, JSON.stringify(r));
+  const L = m.post({ action: 'datos', token: tok(GER) }).leads, la = L.find(l => String(l.id) === String(a));
+  assert(la.asignado_a === V1.nombre && /reasignado: Jefe Ana → Vendedor Carlos por Jefe Ana/.test(la.notas) && la.fecha_asignacion.slice(0, 10) === '2026-12-11', JSON.stringify(la));
+  assert(m.post({ action: 'leads_reasignar', token: tok(GER), avisar: false, plan: [{ id: c, asesor: V3.nombre }] }).reasignados === 1, 'gerencia a otro equipo');
+  assert.strictEqual(m.post({ action: 'leads_reasignar', token: tok(JEF2), avisar: false, plan: [{ id: a, asesor: V3.nombre }] }).saltados[0].motivo, 'sin_permiso');
+});
+
 T('reprogramar leads vencidos: el jefe cambia fecha y hora de los pendientes de su equipo; el asesor no puede', () => {
   const m = nuevo(), tok = (u) => m.post({ action: 'login', nombre: u.nombre, clave: 'x' }).token;
   const imp = m.post({ action: 'leads_importar', token: tok(JEF), fecha_asignacion: '2026-10-20', hora_limite: '18:00', avisar: false,
