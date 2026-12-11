@@ -58,6 +58,7 @@
  * v2.25: saludo a los padrinos cada 60 días para pedir referidos (columnas «contactos» y «ultimo_contacto» en Padrinos).
  * v2.24: metas del mes por asesor (hoja «Metas»: la carga gerencia o el jefe para su equipo) y recuperación de clientes fríos (columna «recontactos» en Leads).
  * v2.23: datos protegidos: clave de los datos cifrados del Radar (clave_datos) y reglas del Armador del equipo (armador_reglas), en las propiedades del script.
+ * v2.24: hoja «Accesos» (último ingreso con clave y última actividad de cada persona) y hoja «Hubbie» (frases que el asistente no entendió).
  * v2.22: Entrenador de objeciones (hoja «Entrenamiento») y motivo de la objeción en leads y entrevistas.
  * v2.17: informe de asistencia por días elegidos (desde/hasta), además de semanal, quincenal y mensual.
  * v2.16: asistencia georreferenciada (ubicación en cada marca, sede de la agencia), informes semanal/quincenal/mensual y rol «RRHH» (solo ve y exporta).
@@ -580,6 +581,7 @@ function login_(nombre, clave) {
   cache.remove(kInt);
   if (!esHashClave_(persona.clave)) { try { guardarClave_(persona.nombre, hashClave_(clave)); } catch (e) { console.warn('No se pudo proteger la clave: ' + e); } }
   const exp = Date.now() + DIAS_TOKEN * 86400000;
+  registrarAcceso_(persona.nombre, 'ingreso');
   return { ok: true, token: firmarToken_(persona.nombre, exp), usuario: limpiarPersona_(persona) };
 }
 
@@ -611,6 +613,7 @@ function validarToken_(token) {
   const persona = personalLimpio_().find(p => String(p.nombre) === nombre);
   if (!persona || String(persona.estado) !== 'Activo') return null; // baja = sesión cortada
   EXP_TOKEN_ = exp;
+  registrarAcceso_(persona.nombre, 'actividad');
   return persona;
 }
 
@@ -3130,4 +3133,36 @@ function anotarFraseHubbie_(body, u) {
     sh.appendRow(h.map(c => fila[c] != null ? fila[c] : ''));
   } finally { lk.releaseLock(); }
   return { ok: true };
+}
+
+
+/* ── Accesos (v2.24) ──────────────────────────────────────────────
+   Hoja «Accesos»: una fila por persona con su último ingreso con clave, su última actividad
+   (cualquier uso del Hub con la sesión abierta) y cuántas veces ingresó con clave.
+   La sesión dura 30 días y se renueva sola mientras se usa: quien no cerró sesión
+   no vuelve a escribir la clave, por eso «último ingreso» puede ser viejo y «última actividad» de hoy.
+   La actividad se anota como mucho cada 20 minutos por persona, para no escribir en cada pedido. */
+const HOJA_ACCESOS = 'Accesos';
+const COL_ACCESOS = ['nombre', 'ultimo_ingreso', 'ultima_actividad', 'ingresos'];
+function registrarAcceso_(nombre, tipo) {
+  try {
+    const cache = CacheService.getScriptCache();
+    const k = 'acceso_' + Utilities.base64EncodeWebSafe(String(nombre)).slice(0, 80);
+    if (tipo !== 'ingreso' && cache.get(k)) return;
+    const sh = hojaContratos_(HOJA_ACCESOS, COL_ACCESOS), h = asegurarColumnas_(sh, COL_ACCESOS);
+    const vals = sh.getDataRange().getValues(), iN = h.indexOf('nombre'), ahora = new Date();
+    let fila = -1;
+    for (let i = 1; i < vals.length; i++) if (mismoNombre_(vals[i][iN], nombre)) { fila = i + 1; break; }
+    if (fila < 0) {
+      const o = { nombre: nombre, ultimo_ingreso: tipo === 'ingreso' ? ahora : '', ultima_actividad: ahora, ingresos: tipo === 'ingreso' ? 1 : 0 };
+      sh.appendRow(h.map(c => o[c] != null ? o[c] : ''));
+    } else {
+      sh.getRange(fila, h.indexOf('ultima_actividad') + 1).setValue(ahora);
+      if (tipo === 'ingreso') {
+        sh.getRange(fila, h.indexOf('ultimo_ingreso') + 1).setValue(ahora);
+        const c = sh.getRange(fila, h.indexOf('ingresos') + 1); c.setValue((Number(c.getValues()[0][0]) || 0) + 1);
+      }
+    }
+    cache.put(k, '1', 20 * 60);
+  } catch (e) { console.warn('No se pudo anotar el acceso: ' + e); }
 }

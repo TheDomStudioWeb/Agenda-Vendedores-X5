@@ -498,4 +498,16 @@ T('Hubbie: anota las frases que no entendió (y no anota vacías)', () => {
   const h = m.libro.Hubbie; assert.deepStrictEqual(h.filas[0], ['fecha', 'usuario', 'frase', 'donde']);
   assert.strictEqual(h.filas.length, 2); assert.strictEqual(h.filas[1][1], 'Vendedor Carlos'); assert.strictEqual(h.filas[1][2], 'pasale el lid a la juana'); assert.strictEqual(h.filas[1][3], 'hub');
 });
+T('Accesos: anota último ingreso con clave y última actividad, sin escribir en cada pedido', () => {
+  const m = nuevo();
+  m.api.registrarAcceso_('Vendedor Carlos', 'ingreso');
+  m.api.registrarAcceso_('Vendedor Carlos', 'actividad'); // dentro de los 20 minutos: no escribe
+  m.api.registrarAcceso_('Otra Persona', 'actividad');
+  const h = m.libro.Accesos; assert.deepStrictEqual(h.filas[0], ['nombre', 'ultimo_ingreso', 'ultima_actividad', 'ingresos']);
+  assert.strictEqual(h.filas.length, 3);
+  assert.strictEqual(h.filas[1][0], 'Vendedor Carlos'); assert.ok(h.filas[1][1]); assert.strictEqual(h.filas[1][3], 1);
+  assert.strictEqual(h.filas[2][0], 'Otra Persona'); assert.strictEqual(h.filas[2][1], ''); assert.strictEqual(h.filas[2][3], 0);
+  m.api.registrarAcceso_('Vendedor Carlos', 'ingreso');
+  assert.strictEqual(h.filas[1][3], 2);
+});
 console.log(`\n${ok} bien, ${fail} con error`); process.exit(fail ? 1 : 0);
