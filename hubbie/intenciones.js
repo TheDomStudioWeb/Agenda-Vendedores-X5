@@ -57,6 +57,7 @@
     ['dia', /^(?!.*\b(lead|leads|vencid[oa]s?|llamar|llamo)\b)(que|a quien|a quienes|como)\b.*\b(tengo|hay|viene)\b.*\b(hoy|manana|pasado manana|lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b\s*$/],
     ['ent_desde_lead', /\b(converti|convertir|convertilo|convertila|pasa(lo|la|r|le|me)? (a )?(una )?entrevista|pasa(lo|la|r|me)? (a |al )?[a-z]+( [a-z]+)? a (una )?entrevista|(hacele|armale|agendale|ponele|dale) (una )?entrevista|hace(le)? (una )?entrevista|el lead (de|a) .* (en|a) (una )?entrevista)\b/],
     ['ent_donde', /\b(donde es (la entrevista|lo de)|como llego|la direccion de|llevame (a|con)|navega(r)? (a|hasta)|mapa (de|para))\b/],
+    ['ent_realizada', /^(?!.*\b(seguimiento|venta|vendi|vendimos|cerro|descart\w*|no vino|no le (interesa|intereso)|pensar|pensando)\b).*\b(realizad[oa]s?|hecha|se hizo|ya la (hice|hicimos|tuve)|la hicimos|ya fue)\b/],
     ['seguimiento', /\b(seguimiento|lo (esta )?pensando|la (esta )?pensando|lo piensa|lo va a pensar|quedo en pensar|lo tiene que (hablar|consultar|pensar|charlar)|lo (consulta|habla|charla) con)\b/],
     ['descartar', /\b(descarta(lo|la|r)?|(como|a|en) descartad[oa]s?|ya compro|compro en otro lado|no le (interesa|intereso|gusto|convencio)|no quiere (saber )?nada|perdido|fuera|baja(lo)?|no califica)\b/],
     ['lead_noatiende', /\b(no (atiende|atendio|contesta|contesto|me contesta|me contesto|responde|respondio|me atiende|me atendio)|no lo (pude|puedo) (ubicar|contactar)|no la (pude|puedo) (ubicar|contactar)|apagado|buzon|sin respuesta)\b/],
@@ -114,6 +115,7 @@
     'consulta interesado interesada tengo anota anotame carga cargame agrega agregame registra registrame suma sumame guarda guardame entro entraron llego me paso pasaron ' +
     'telefono tel celu celular numero cel whatsapp su sus mi tiene esta ' +
     'hubo habia cual fue resultado salio paso tuvo abri abrime abrir abrile abreme favor ficha como ' +
+    'pases pasas pase cambie cambia cambiale cambies estado realizada realizado hecha necesito quiero podes ' +
     'entrevista nueva agenda agendame pacte pactamos arregle coordine quedamos viene vienen pasa pasan hace hacele converti convertir pasalo pasala ' +
     'hora dia fecha agencia domicilio casa virtual videollamada llamada oficina salon ' +
     'quiere busca buscando interesa interesado le gustaria necesita pregunta pregunto consulto ' +
