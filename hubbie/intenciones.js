@@ -82,7 +82,7 @@
     // Herramientas
     ['armador', /\b(arm(a|e|o)mos (un )?plan|arma(me|le)? (un )?plan|armar (un )?plan|plan para|que (le )?puedo ofrecer|calcula(me|le)? (un |el )?plan|cuanto (le )?da (el plan|con)|calificar? (a|un)|en que plan (entra|va))\b/],
     ['guia', /\b(guia|cca|planilla|cuanto (da|vale|toma|se toma|tomamos|le tomamos) (en la guia|por|el|la|un|una)|valor de toma|cuanto toman)\b/],
-    ['radar', /\b(mas barato|mas economico|mas barata|mas economica|radar|stock|en (las )?agencias|que hay (de|en)|busca(me|r)? (un|una|el|la)? ?(auto|camioneta|usado|moto)?|tenes (un|una|algun|alguna)|cuanto (esta|sale|cuesta|valen?) (un|una|el|la))\b/],
+    ['radar', /^(?!.*\b(plan|cuota|cuotas|armar|armale|armame|arma|anticipo|capital|contrato|meta)\b).*(\b(autos?|usados?|vehiculos?|unidades|camionetas?|utilitarios?|listado|opciones|algo)\b.*\b[a-z0-9]+ ?(millon|millones|palos|lucas)\b|\b(hasta|entre|desde|alrededor de|mas de|menos de)\b.*\b(millon|millones|palos)\b)|\b(mas barato|mas economico|mas barata|mas economica|radar|stock|en (las )?agencias|que hay (de|en)|busca(me|r)? (un|una|el|la)? ?(auto|camioneta|usado|moto)?|tenes (un|una|algun|alguna)|cuanto (esta|sale|cuesta|valen?) (un|una|el|la))\b/],
     ['contratos', /\b(contrato|contratos|sellado|rendir|rendicion)\b/],
     ['padrinos', /\b(padrino|padrinos|cumple|cumpleanos|cumplen|saludo|saludos|referidos)\b/],
     ['entrada', /\b(llegue|ya llegue|estoy en la agencia|marca(r|me)? (la )?entrada|marca(r|me)? (el )?ingreso|ficha(r|me)?( la entrada)?|entre a trabajar)\b/],

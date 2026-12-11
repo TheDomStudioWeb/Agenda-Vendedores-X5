@@ -369,7 +369,52 @@
   }
 
   /* ── Radar y Guía ───────────────────────────────────────────────── */
+  /* ── Radar por precio: «autos de 12 a 15 millones», «hasta 15 palos», «alrededor de 13 millones» ── */
+  function rangoPrecio(texto) {
+    const s = H.norm(texto), M = H.montos(texto), vals = [];
+    if (!/\b(millon|millones|palos|lucas|pesos)\b|\$/.test(s + ' ' + texto)) return null;
+    M.forEach((m, k) => {
+      if (m.mult || m.valor >= 100000) { vals.push(m.valor); return; }
+      // «de 12 a 15 millones», «entre 12 y 15 palos»: el primero toma la unidad del segundo
+      const sig = M[k + 1];
+      if (sig && sig.mult && sig.ini - m.fin <= 2 && m.valor < 1000) vals.push(m.valor * (sig.valor >= 1e6 ? 1e6 : 1e3));
+    });
+    if (!vals.length) return null;
+    if (vals.length >= 2) return { min: Math.min(vals[0], vals[1]), max: Math.max(vals[0], vals[1]) };
+    const v = vals[0];
+    if (/\b(hasta|menos de|maximo|no mas de|tope|por debajo de|debajo de)\b/.test(s)) return { min: 0, max: v };
+    if (/\b(mas de|desde|arriba de|minimo|por encima de|encima de)\b/.test(s)) return { min: v, max: Infinity };
+    return { min: Math.round(v * .9), max: Math.round(v * 1.1), aprox: v };
+  }
+  const CAMIONETAS = /\b(hilux|ranger|amarok|s ?10|frontier|alaskan|toro|saveiro|strada|montana|oroch|maverick|ram|sw ?4|tracker|ecosport|duster|renegade|compass|territory|t ?cross|nivus|kicks|2008|3008|5008|hr ?v|creta|tiggo|sportage|tucson|rav ?4|corolla cross|taos|tiguan|captur|kardian|pulse|fastback|commander|bronco|koleos|kangoo|partner|berlingo|fiorino|hiace|master|sprinter|transit|ducato|expert|trafic|jumpy)\b/;
+  async function radarPorPrecio(texto, rg) {
+    let st;
+    try { st = await Hub().stock(); } catch (e) { return ok(/sin_permiso/.test(e.message) ? 'Tu usuario no tiene acceso al Radar.' : 'No pude abrir el Radar. Revisá la conexión.'); }
+    const s = H.norm(texto), anioHoy = new Date().getFullYear();
+    const camioneta = /\bcamionetas?|utilitarios?|pick ?ups?|suv\b/.test(s);
+    const cero = /\b0 ?km|cero kilometro|nuevos?\b/.test(s);
+    // Si nombra un modelo («Onix entre 12 y 15»), se filtra también por modelo
+    const resto = I.vehiculo(texto).texto.split(' ').filter(w => w.length > 1 && !/^\d+$/.test(w) &&
+      !/^(autos?|usados?|vehiculos?|unidades|camionetas?|utilitarios?|listado|listame|opciones|algo|entre|hasta|desde|alrededor|millon|millones|palos|lucas|pesos|maximo|minimo|tope|arriba|abajo|debajo|encima|cliente|clientes|nuevos?|km|cero|kilometros?|dame|pasame|traeme|quiero|necesito|ver|cuales|cuantos|hay|mil|como|por|parte|precio|x5|o|a|y)$/.test(w));
+    const L = (st.autos || []).map(a => ({ a, x5: A.precioX5(a) }))
+      .filter(o => o.x5 && o.x5 >= rg.min && o.x5 <= rg.max)
+      .filter(o => cero ? o.a.anio >= anioHoy : true)
+      .filter(o => !camioneta || CAMIONETAS.test(H.norm(`${o.a.modelo} ${o.a.version || ''}`)))
+      .filter(o => !resto.length || coincide(`${o.a.marca} ${o.a.modelo} ${o.a.version || ''}`, resto))
+      .sort((x, y) => x.x5 - y.x5);
+    const mill = (n) => H.montoEnVoz(n);
+    const rango = rg.aprox ? `alrededor de ${mill(rg.aprox)}` : rg.max === Infinity ? `de más de ${mill(rg.min)}` : !rg.min ? `de hasta ${mill(rg.max)}` : `entre ${mill(rg.min)} y ${mill(rg.max)}`;
+    const que = (camioneta ? 'camionetas' : 'autos') + (resto.length ? ' ' + H.titulo(resto.join(' ')) : '');
+    if (!L.length) return ok(`No hay ${que} ${rango} en el Radar hoy, precio X5.`);
+    ultimaLista = 'radar';
+    const ej = L.slice(0, 3).map(o => `${o.a.marca} ${o.a.modelo} ${o.a.anio} a ${mill(o.x5)}`).join('; ');
+    return ok(`Hay ${L.length} ${L.length === 1 ? que.replace(/s\b/, '') : que} ${rango}, precio X5. ${L.length === 1 ? 'Es' : 'Los más económicos'}: ${ej}.`,
+      { tarjeta: { titulo: `Radar · ${rango}`, filas: L.slice(0, 25).map(o => ({ t: `${o.a.marca} ${o.a.modelo} ${o.a.version || ''} ${o.a.anio || ''}`.replace(/\s+/g, ' '), s: `${H.pesos(o.x5)} precio X5${o.a.km != null ? ' · ' + o.a.km.toLocaleString('es-AR') + ' km' : ''}`, url: o.a.url || '' })) } });
+  }
+
   async function radar(texto, siNoHayNada) {
+    const rg = rangoPrecio(texto);
+    if (rg) return radarPorPrecio(texto, rg);
     const v = I.vehiculo(texto);
     const sN = H.norm(texto);
     // «¿Cuál es el auto más barato del radar?»

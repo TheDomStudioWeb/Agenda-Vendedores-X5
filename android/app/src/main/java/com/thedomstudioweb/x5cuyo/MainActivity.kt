@@ -642,7 +642,20 @@ class MainActivity : AppCompatActivity() {
     private var parcialVoz = ""
     private var tts: TextToSpeech? = null
     private var ttsListo = false
-    private val topeVoz = Runnable { cerrarEscucha(parcialVoz) }
+    /* Dictado con pausas: el reconocedor de Android corta en cada silencio corto. Cada tramo que
+       termina se suma al anterior y se vuelve a escuchar; recién se entrega cuando hay una pausa
+       larga de verdad (más larga si la frase quedó colgada: «…a las», «…y», «…para»). */
+    private var acumuladoVoz = ""
+    private var parandoVoz = false
+    private var inicioVoz = 0L
+    private var intentVoz: Intent? = null
+    private val TOPE_VOZ = 45000L
+    private val topeVoz = Runnable { cerrarEscucha(textoVoz()) }
+    private val pausaVoz = Runnable { cerrarEscucha(textoVoz()) }
+    private val COLGADA = Regex("""(?i)\b(y|o|a|al|de|del|el|la|los|las|un|una|para|con|en|que|por|es|se llama|tel[eé]fono|n[uú]mero|a las|el d[ií]a|interesad[oa] en|quiere|busca|entre|hasta|desde|mil|millones?)$""")
+
+    private fun textoVoz(): String = (acumuladoVoz + " " + parcialVoz).trim().replace(Regex("\\s+"), " ")
+    private fun esperaPausa(): Long = if (COLGADA.containsMatchIn(textoVoz())) 4000L else 2300L
 
     private fun emitirVoz(tipo: String, texto: String) {
         runOnUiThread {
@@ -653,40 +666,65 @@ class MainActivity : AppCompatActivity() {
     private fun abrirEscucha() {
         cerrarEscucha(null)
         if (!SpeechRecognizer.isRecognitionAvailable(this)) { emitirVoz("fin", ""); toast("Este teléfono no tiene reconocimiento de voz."); return }
-        parcialVoz = ""
+        parcialVoz = ""; acumuladoVoz = ""; parandoVoz = false; inicioVoz = System.currentTimeMillis()
         val r = SpeechRecognizer.createSpeechRecognizer(this)
         reconocedor = r
         r.setRecognitionListener(object : RecognitionListener {
             override fun onReadyForSpeech(params: Bundle?) {}
-            override fun onBeginningOfSpeech() {}
+            override fun onBeginningOfSpeech() { webView.removeCallbacks(pausaVoz) }
             override fun onRmsChanged(rmsdB: Float) {}
             override fun onBufferReceived(buffer: ByteArray?) {}
             override fun onEndOfSpeech() {}
-            override fun onError(error: Int) { cerrarEscucha(parcialVoz) }
+            override fun onError(error: Int) {
+                if (reconocedor !== r) return
+                // Silencio o nada reconocido en un tramo: si ya dijo algo, se espera un poco más por si sigue
+                val silencio = error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT
+                if (silencio && !parandoVoz && textoVoz().isNotEmpty() && System.currentTimeMillis() - inicioVoz < TOPE_VOZ) { otroTramo(r); return }
+                cerrarEscucha(textoVoz())
+            }
             override fun onResults(results: Bundle?) {
+                if (reconocedor !== r) return
                 val l = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                cerrarEscucha(if (!l.isNullOrEmpty()) l[0] else parcialVoz)
+                val seg = if (!l.isNullOrEmpty()) l[0] else parcialVoz
+                acumuladoVoz = (acumuladoVoz + " " + seg).trim(); parcialVoz = ""
+                emitirVoz("parcial", acumuladoVoz)
+                if (parandoVoz || System.currentTimeMillis() - inicioVoz >= TOPE_VOZ) { cerrarEscucha(acumuladoVoz); return }
+                otroTramo(r)
             }
             override fun onPartialResults(partialResults: Bundle?) {
                 val l = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                if (!l.isNullOrEmpty() && l[0].isNotEmpty()) { parcialVoz = l[0]; emitirVoz("parcial", parcialVoz) }
+                if (!l.isNullOrEmpty() && l[0].isNotEmpty()) {
+                    webView.removeCallbacks(pausaVoz)
+                    parcialVoz = l[0]; emitirVoz("parcial", textoVoz())
+                }
             }
             override fun onEvent(eventType: Int, params: Bundle?) {}
         })
-        val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+        intentVoz = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es-AR")
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+            // Algunos teléfonos respetan estos tiempos; en los que no, se suman los tramos
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 2500L)
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 2500L)
         }
-        try { r.startListening(i) } catch (e: Exception) { cerrarEscucha("") ; return }
+        try { r.startListening(intentVoz) } catch (e: Exception) { cerrarEscucha("") ; return }
         webView.removeCallbacks(topeVoz)
-        webView.postDelayed(topeVoz, 15000)
+        webView.postDelayed(topeVoz, TOPE_VOZ + 2000L)
+    }
+
+    /** Sigue escuchando después de un tramo; si no vuelve a hablar en la pausa, entrega todo. */
+    private fun otroTramo(r: SpeechRecognizer) {
+        webView.removeCallbacks(pausaVoz)
+        webView.postDelayed(pausaVoz, esperaPausa())
+        try { r.cancel(); r.startListening(intentVoz) } catch (e: Exception) { cerrarEscucha(textoVoz()) }
     }
 
     /** Cierra la escucha; si texto no es null, se lo entrega al Hub. */
     private fun cerrarEscucha(texto: String?) {
         webView.removeCallbacks(topeVoz)
+        webView.removeCallbacks(pausaVoz)
         val r = reconocedor
         reconocedor = null
         if (r != null) { try { r.cancel(); r.destroy() } catch (_: Exception) {} }
@@ -726,7 +764,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
         @JavascriptInterface
-        fun parar() { runOnUiThread { reconocedor?.stopListening(); webView.removeCallbacks(topeVoz); webView.postDelayed(topeVoz, 1500) } }
+        fun parar() { runOnUiThread { parandoVoz = true; webView.removeCallbacks(pausaVoz); reconocedor?.stopListening(); webView.removeCallbacks(topeVoz); webView.postDelayed(topeVoz, 1200) } }
         @JavascriptInterface
         fun hablar(texto: String) { runOnUiThread { hablarVoz(texto) } }
         @JavascriptInterface

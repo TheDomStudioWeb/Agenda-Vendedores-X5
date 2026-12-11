@@ -34,7 +34,7 @@
     if (cargado) return cargado;
     cargado = ARCHIVOS.reduce((p, f) => p.then(() => new Promise((ok, mal) => {
       if (f.includes('objeciones') && window.X5Obj) return ok();
-      const s = document.createElement('script'); s.src = base + f + '?v=4'; s.onload = ok; s.onerror = () => mal(new Error(f)); document.head.appendChild(s);
+      const s = document.createElement('script'); s.src = base + f + '?v=5'; s.onload = ok; s.onerror = () => mal(new Error(f)); document.head.appendChild(s);
     })), Promise.resolve());
     return cargado;
   }
@@ -123,15 +123,18 @@
   };
   let webRec = null;
   function escuchar() {
-    if (AND) return new Promise(ok => { esperaFin = ok; try { AND.escuchar(); } catch (e) { esperaFin = null; ok(''); } setTimeout(() => { if (esperaFin === ok) { esperaFin = null; try { AND.parar(); } catch (e) {} ok(''); } }, 20000); });
+    if (AND) return new Promise(ok => { esperaFin = ok; try { AND.escuchar(); } catch (e) { esperaFin = null; ok(''); } setTimeout(() => { if (esperaFin === ok) { esperaFin = null; try { AND.parar(); } catch (e) {} ok($('.hbf-parcial').textContent || ''); } }, 50000); });
     if (!SRW) return Promise.resolve(null);
     return new Promise(ok => {
       let fin = '', listo = false; const cerrar = () => { if (!listo) { listo = true; ok(fin); } };
-      webRec = new SRW(); webRec.lang = 'es-AR'; webRec.interimResults = true; webRec.maxAlternatives = 1;
-      webRec.onresult = (e) => { let t = ''; for (const r of e.results) t += r[0].transcript; fin = t; $('.hbf-parcial').textContent = t; };
-      webRec.onerror = cerrar; webRec.onend = cerrar;
+      // Escucha continua: una pausa corta no corta la frase; se entrega tras una pausa larga
+      let pausa = null; const COLGADA = /\b(y|o|a|al|de|del|el|la|los|las|un|una|para|con|en|que|por|es|telefono|teléfono|numero|número|a las|entre|hasta|desde|mil|millones?)$/i;
+      const esperar = () => { clearTimeout(pausa); if (fin.trim()) pausa = setTimeout(() => { try { webRec.stop(); } catch (e) {} }, COLGADA.test(fin.trim()) ? 4000 : 2300); };
+      webRec = new SRW(); webRec.lang = 'es-AR'; webRec.interimResults = true; webRec.maxAlternatives = 1; webRec.continuous = true;
+      webRec.onresult = (e) => { let t = ''; for (const r of e.results) t += r[0].transcript + ' '; fin = t.replace(/\s+/g, ' ').trim(); $('.hbf-parcial').textContent = fin; esperar(); };
+      webRec.onerror = cerrar; webRec.onend = () => { clearTimeout(pausa); cerrar(); };
       try { webRec.start(); } catch (e) { cerrar(); }
-      setTimeout(() => { try { webRec.stop(); } catch (e) {} }, 15000);
+      setTimeout(() => { try { webRec.stop(); } catch (e) {} }, 45000);
     });
   }
   function parar() { try { AND ? AND.parar() : webRec && webRec.stop(); } catch (e) {} }
