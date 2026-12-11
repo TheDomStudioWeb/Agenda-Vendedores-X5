@@ -45,7 +45,7 @@
     ['repetir', /^(repeti(lo|me)?|como|que dijiste|otra vez|no (te )?escuche|perdon)$/],
 
     // Entrevistas: resultado
-    ['ent_venta', /\b(venta (con|de|a)|vendi|le vendi|cerre (con|a|la venta)|firmo( el contrato)?|cerramos|se hizo la venta|cargar? (la )?venta|hubo venta)\b/],
+    ['ent_venta', /\b(venta (con|de|a)|vendi|le vendi|cerre (con|a|la venta)|firmo( el contrato)?|cerramos|cerro|vendimos|salio la venta|se suscribio|suscribio|compro el plan|se hizo la venta|cargar? (la )?venta|hubo venta)\b/],
     ['ent_novino', /\b(no (vino|llego|se presento|aparecio|vinieron)|me (cancelo|planto|dejo plantado)|cancelo la entrevista|suspendio|suspendimos|se cayo la entrevista|cancela(r)? la entrevista)\b/],
 
     // Leads y entrevistas
@@ -54,8 +54,8 @@
     ['dia', /^(?!.*\b(lead|leads|vencid[oa]s?|llamar|llamo)\b)(que|a quien|a quienes|como)\b.*\b(tengo|hay|viene)\b.*\b(hoy|manana|pasado manana|lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b\s*$/],
     ['ent_desde_lead', /\b(converti|convertir|convertilo|convertila|pasa(lo|la|r|le|me)? (a )?(una )?entrevista|pasa(lo|la|r)? (a |al )?[a-z]+( [a-z]+)? a (una )?entrevista|(hacele|armale|agendale|ponele|dale) (una )?entrevista|hace(le)? (una )?entrevista|el lead (de|a) .* (en|a) (una )?entrevista)\b/],
     ['ent_donde', /\b(donde es (la entrevista|lo de)|como llego|la direccion de|llevame (a|con)|navega(r)? (a|hasta)|mapa (de|para))\b/],
-    ['seguimiento', /\b(seguimiento|lo (esta )?pensando|la (esta )?pensando|lo piensa|lo va a pensar|quedo en pensar)\b/],
-    ['descartar', /\b(descarta(lo|la|r)?|ya compro|compro en otro lado|no le interesa|no quiere (saber )?nada|perdido|fuera|baja(lo)?|no califica)\b/],
+    ['seguimiento', /\b(seguimiento|lo (esta )?pensando|la (esta )?pensando|lo piensa|lo va a pensar|quedo en pensar|lo tiene que (hablar|consultar|pensar|charlar)|lo (consulta|habla|charla) con)\b/],
+    ['descartar', /\b(descarta(lo|la|r)?|ya compro|compro en otro lado|no le (interesa|intereso|gusto|convencio)|no quiere (saber )?nada|perdido|fuera|baja(lo)?|no califica)\b/],
     ['lead_noatiende', /\b(no (atiende|atendio|contesta|contesto|me contesta|me contesto|responde|respondio|me atiende|me atendio)|no lo (pude|puedo) (ubicar|contactar)|no la (pude|puedo) (ubicar|contactar)|apagado|buzon|sin respuesta)\b/],
     ['ent_nueva', /\b((hay|tengo|agenda(me)?|anota(me)?|carga(me)?|pacte|pactamos|arregle|coordine|quedamos en) (una )?(nueva )?entrevista|nueva entrevista|entrevista nueva|entrevista (con|para|a)|(viene|vienen|pasa|pasan) (a la agencia|por la agencia|manana|hoy|el|pasado)|(voy|vamos) a (su )?(casa|domicilio)|videollamada con|virtual con)\b/],
     ['armador', /\b((que|cual|cuanto) plan|plan (le|para|que)|(armar|armamos|armemos|arma|armale|hacer|hacemos|hagamos) (un |el )?plan|capital de .*cuota|cuota.* capital de|que (le )?(podemos|puedo) (armar|ofrecer))\b/],

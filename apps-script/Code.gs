@@ -186,6 +186,11 @@ function doPost(e) {
       return json_(datosProtegidos_(body, usuario));
     }
 
+    // Hubbie: frases que no entendió, para mejorar sus reglas (solo el texto, quién y cuándo)
+    if (body.action === 'hubbie_log') {
+      if (!usuario) return json_({ ok: false, error: 'sesion_vencida' });
+      return json_(anotarFraseHubbie_(body, usuario));
+    }
     // Rol «Personal» (cobra por horas): solo marca su ingreso y su salida
     if (esPersonal_(usuario) && String(body.action).indexOf('asistencia_') !== 0) return json_({ ok: false, error: 'sin_permiso' });
     // Rol «RRHH»: solo ve los registros de horas y exporta el PDF. No marca, no corrige, no entra a nada más
@@ -3105,5 +3110,24 @@ function solicitudEnviar_(body, avisos) {
     (x.codigo_plan ? ` · plan ${esc_(x.codigo_plan)}` : '') + `\n🧾 Con DNI, comprobante de transferencia y conformidad firmada.\n\nArmá el contrato con estos datos.`;
   avisos.push(() => enviarA_([x.asesor], html, HUB_URL + 'crm.html?tab=agenda', 'Ver la solicitud'));
   avisos.push(() => enviarA_(supervisoresDe_(x.asesor), html + `\n👤 Asesor: <b>${esc_(x.asesor)}</b>`, HUB_URL + 'crm.html?tab=agenda', 'Ver la solicitud'));
+  return { ok: true };
+}
+
+
+/* ── Hubbie: frases no entendidas ─────────────────────────────────
+   Cada vez que Hubbie responde «No te entendí», guarda la frase en la hoja «Hubbie»
+   (fecha, vendedor, frase, dónde: app o hub). Sirve para sumar formas de decir las cosas. */
+const HOJA_HUBBIE = 'Hubbie';
+const COL_HUBBIE = ['fecha', 'usuario', 'frase', 'donde'];
+function anotarFraseHubbie_(body, u) {
+  const frase = String(body.texto || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+  if (!frase) return { ok: true };
+  const donde = String(body.donde || '') === 'hub' ? 'hub' : 'app';
+  const lk = LockService.getScriptLock(); lk.waitLock(15000);
+  try {
+    const sh = hojaContratos_(HOJA_HUBBIE, COL_HUBBIE), h = asegurarColumnas_(sh, COL_HUBBIE);
+    const fila = { fecha: new Date(), usuario: u.nombre, frase: frase, donde: donde };
+    sh.appendRow(h.map(c => fila[c] != null ? fila[c] : ''));
+  } finally { lk.releaseLock(); }
   return { ok: true };
 }

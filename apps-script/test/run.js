@@ -491,4 +491,11 @@ T('solicitud online: el vendedor crea el enlace, el cliente lo ve y lo envía un
   assert.strictEqual(m.post({ action: 'datos', token: tok(V1) }).solicitudes.filter(x => x.id === s).length, 0, 'queda borrada');
 });
 
+T('Hubbie: anota las frases que no entendió (y no anota vacías)', () => {
+  const m = nuevo();
+  assert(m.api.anotarFraseHubbie_({ texto: '  pasale el lid   a la juana ', donde: 'hub' }, V1).ok);
+  assert(m.api.anotarFraseHubbie_({ texto: '   ' }, V1).ok);
+  const h = m.libro.Hubbie; assert.deepStrictEqual(h.filas[0], ['fecha', 'usuario', 'frase', 'donde']);
+  assert.strictEqual(h.filas.length, 2); assert.strictEqual(h.filas[1][1], 'Vendedor Carlos'); assert.strictEqual(h.filas[1][2], 'pasale el lid a la juana'); assert.strictEqual(h.filas[1][3], 'hub');
+});
 console.log(`\n${ok} bien, ${fail} con error`); process.exit(fail ? 1 : 0);

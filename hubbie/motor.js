@@ -16,6 +16,7 @@
   let ultimaRespuesta = null;
   let practica = null;    // práctica de objeciones en curso
   let ultimaLista = null; // última lista que se mostró (p. ej. «vencidos»)
+  let tras = null;        // «¿Cómo te fue?» después de una llamada o de una entrevista: {obj, tipo, t}
 
   const hoyISO = () => H.iso(new Date());
   // Id como el del Hub (milisegundos), sin repetir aunque se carguen dos cosas en el mismo instante
@@ -203,9 +204,17 @@
         if (tipo === 'seguimiento' || tipo === 'descartar') return accionSobre(tipo, { tabla: 'agenda', item: e }, texto);
         return ok(`${n} tiene una entrevista pactada ${fechaHora(diaDe(e.fecha), horaDe(e.hora))}. Cambiá la entrevista, no el lead.`);
       }
-      if (tipo === 'lead_noatiende') return confirmar({ tipo: 'lead_cambio', lead: it, campos: { notas: sumarNota(it.notas, `No atendió ${sello()}`) }, listo: `Anotado. Si querés, decime cuándo lo volvés a llamar.` }, `Anoto que ${it.cliente} no atendió. ¿Confirmo?`);
+      if (tipo === 'lead_noatiende') {
+        // «No atiende, lo llamo el viernes»: se anota y se reprograma de una
+        const c = H.cuando(texto.replace(/\bno (me )?(atiende|atendio|contesta|contesto|responde|respondio)( hoy)?\b/g, ''));
+        if (c.hora || (c.fecha && c.fecha !== hoyISO())) {
+          const f = c.fecha || hoyISO();
+          return confirmar({ tipo: 'lead_cambio', lead: it, campos: { notas: sumarNota(it.notas, `No atendió ${sello()}`), fecha_asignacion: f, hora_limite: c.hora || '' }, listo: `Anotado. ${n} queda para ${fechaHora(f, c.hora)}.` }, `Anoto que ${it.cliente} no atendió y lo paso para ${fechaHora(f, c.hora)}. ¿Confirmo?`);
+        }
+        return confirmar({ tipo: 'lead_cambio', lead: it, campos: { notas: sumarNota(it.notas, `No atendió ${sello()}`) }, listo: `Anotado. Si querés, decime cuándo lo volvés a llamar.` }, `Anoto que ${it.cliente} no atendió. ¿Confirmo?`);
+      }
       if (tipo === 'seguimiento') { const nt = I.nota(texto); return confirmar({ tipo: 'lead_cambio', lead: it, campos: { estado: 'en_seguimiento', notas: nt ? sumarNota(it.notas, nt) : it.notas }, listo: `Listo, ${n} pasó a seguimiento.` }, `Paso a ${it.cliente} a seguimiento${nt ? ', con la nota: ' + nt : ''}. ¿Confirmo?`); }
-      if (tipo === 'descartar') { const nt = I.nota(texto); return confirmar({ tipo: 'lead_cambio', lead: it, campos: { estado: 'descartado', notas: nt ? sumarNota(it.notas, nt) : it.notas }, listo: `Listo, ${n} quedó descartado.` }, `Descarto a ${it.cliente}${nt ? ', con la nota: ' + nt : ''}. ¿Confirmo?`); }
+      if (tipo === 'descartar') { const nt = I.nota(texto); return confirmar({ tipo: 'lead_cambio', lead: it, campos: { estado: 'descartado', notas: nt ? sumarNota(it.notas, nt) : it.notas }, listo: `Listo, descarté a ${n}.` }, `Descarto a ${it.cliente}${nt ? ', con la nota: ' + nt : ''}. ¿Confirmo?`); }
       if (tipo === 'esperando') return confirmar({ tipo: 'lead_cambio', lead: it, campos: { estado: 'esperando_horario' }, listo: `Listo, ${n} quedó esperando horario.` }, `Paso a ${it.cliente} a esperando horario. ¿Confirmo?`);
       if (tipo === 'reprogramar') {
         const c = H.cuando(texto);
@@ -216,12 +225,12 @@
     } else {
       if (tipo === 'ent_novino') return confirmar({ tipo: 'ent_cambio', ent: it, campos: { estado: 'cancelado', notas: sumarNota(it.notas, `No vino ${sello()}`) }, listo: `Listo. Si querés reprogramarla, decime por ejemplo: ${n} viene el lunes a las 10.` }, `Marco que ${it.cliente} no vino y la entrevista queda cancelada. ¿Confirmo?`);
       if (tipo === 'seguimiento') { const nt = I.nota(texto); return confirmar({ tipo: 'ent_cambio', ent: it, campos: { estado: 'realizado', resultado: 'seguimiento', notas: nt ? sumarNota(it.notas, nt) : it.notas }, listo: `Listo, la entrevista con ${n} quedó en seguimiento.` }, `La entrevista con ${it.cliente} queda realizada, en seguimiento${nt ? ', con la nota: ' + nt : ''}. ¿Confirmo?`); }
-      if (tipo === 'descartar') { const nt = I.nota(texto); return confirmar({ tipo: 'ent_cambio', ent: it, campos: { estado: 'realizado', resultado: 'descartado', notas: nt ? sumarNota(it.notas, nt) : it.notas }, listo: `Listo, ${n} quedó descartado.` }, `La entrevista con ${it.cliente} queda realizada y descartada${nt ? ', con la nota: ' + nt : ''}. ¿Confirmo?`); }
+      if (tipo === 'descartar') { const nt = I.nota(texto); return confirmar({ tipo: 'ent_cambio', ent: it, campos: { estado: 'realizado', resultado: 'descartado', notas: nt ? sumarNota(it.notas, nt) : it.notas }, listo: `Listo, descarté a ${n}.` }, `La entrevista con ${it.cliente} queda realizada y descartada${nt ? ', con la nota: ' + nt : ''}. ¿Confirmo?`); }
       if (tipo === 'ent_venta') return ok(`¡Bien ahí! Para cerrar la venta de ${n} hacen falta el número de contrato y el código del plan, y el Hub los controla. Te abro la agenda del Hub para cargarla.`, { accion: { tipo: 'hub', ruta: 'crm.html?tab=agenda' } });
       if (tipo === 'reprogramar') {
         const c = H.cuando(texto);
         if (!c.fecha && !c.hora) { pend = { tipo: 'reprog', obj, esperando: 'cuando' }; return ok(`¿Para cuándo paso la entrevista con ${n}?`); }
-        return confirmar({ tipo: 'ent_cambio', ent: it, campos: { fecha: c.fecha || diaDe(it.fecha), hora: c.hora || horaDe(it.hora) }, listo: `Listo, la entrevista con ${n} pasó a ${fechaHora(c.fecha || diaDe(it.fecha), c.hora || horaDe(it.hora))}.` }, `Paso la entrevista con ${it.cliente} a ${fechaHora(c.fecha || diaDe(it.fecha), c.hora || horaDe(it.hora))}. ¿Confirmo?`);
+        return confirmar({ tipo: 'ent_cambio', ent: it, campos: { fecha: c.fecha || diaDe(it.fecha), hora: c.hora || horaDe(it.hora) }, listo: `Listo, la entrevista con ${n} pasó para ${fechaHora(c.fecha || diaDe(it.fecha), c.hora || horaDe(it.hora))}.` }, `Paso la entrevista con ${it.cliente} para ${fechaHora(c.fecha || diaDe(it.fecha), c.hora || horaDe(it.hora))}. ¿Confirmo?`);
       }
       if (tipo === 'lead_noatiende') return ok(`${n} tiene una entrevista. Si no vino, decime: ${n} no vino.`);
       if (tipo === 'esperando' || tipo === 'contactado') return ok(`${n} ya tiene entrevista pactada ${fechaHora(diaDe(it.fecha), horaDe(it.hora))}.`);
@@ -560,13 +569,15 @@
     const d = I.detectar(texto);
     if (d.intent === 'vacio') return null;
     if (d.intent === 'repetir' && ultimaRespuesta) return ultimaRespuesta;
-    if (d.intent === 'cancelar') { const habia = !!pend; pend = null; practica = null; return ok(habia ? 'Listo, lo dejo.' : 'Bueno.', { fin: true }); }
+    if (d.intent === 'cancelar') { const habia = !!pend || !!tras; pend = null; practica = null; tras = null; return ok(habia ? 'Listo, lo dejo.' : 'Bueno.', { fin: true }); }
 
     // ¿Hay una pregunta abierta?
     if (pend) {
       const r = await continuar(texto, d);
       if (r) return r;
     }
+    if (tras && Date.now() - tras.t > 10 * 60000) tras = null;
+    if (tras && !pend) { const r = await responderComoFue(texto, d); if (r) return r; }
 
     switch (d.intent) {
       case 'si': case 'no': return ok('¿Qué necesitás?');
@@ -667,6 +678,54 @@
     return ok('No te entendí. Decime, por ejemplo: hay un lead nuevo, o qué tengo hoy. Si querés ver todo lo que puedo hacer, decime ayuda.');
   }
 
+  /* ── «¿Cómo te fue?» ───────────────────────────────────────────── */
+  const EJEMPLO_LEAD = 'no atiende, entrevista el jueves a las cinco, lo va a pensar o no le interesa';
+  const EJEMPLO_ENT = 'hubo venta, lo va a pensar, no le interesó o no vino';
+  /** Hubbie pregunta por el resultado de una llamada o de una entrevista que ya pasó. */
+  function despues(obj, tipo) {
+    pend = null; practica = null; ultimo = obj;
+    tras = { obj, tipo: tipo === 'entrevista' ? 'entrevista' : 'llamada', t: Date.now(), dudas: 0 };
+    const it = obj.item, n = primerNombre(it.cliente);
+    if (tras.tipo === 'entrevista') return ok(`¿Cómo te fue en la entrevista con ${n}? Por ejemplo: ${EJEMPLO_ENT}.`);
+    if (obj.tabla === 'agenda') return ok(`¿Cómo te fue con ${n}? ¿Sigue en pie la entrevista ${fechaHora(diaDe(it.fecha), horaDe(it.hora))}?`);
+    return ok(`¿Cómo te fue con ${n}? Por ejemplo: ${EJEMPLO_LEAD}.`);
+  }
+  const CAMBIOS = ['lead_noatiende', 'seguimiento', 'descartar', 'esperando', 'reprogramar', 'ent_novino', 'ent_venta', 'contactado'];
+  async function responderComoFue(texto, d) {
+    const T = tras, o = T.obj, n = primerNombre(o.item.cliente);
+    // Si nombra a otro cliente, es otra cosa: sigue la conversación normal
+    const ref = I.referencia(texto);
+    if (ref && H.parecido(ref, o.item.cliente) < .7) {
+      const db = await Hub().datos();
+      const otro = buscar(ref, [...misLeads(db), ...misEntrevistas(db)]).filter(x => String(x.id) !== String(o.item.id));
+      if (otro.length) { tras = null; return null; }
+    }
+    if (['ent_nueva', 'ent_desde_lead'].includes(d.intent)) {
+      tras = null;
+      if (o.tabla === 'leads') return empezarEntrevista(Object.assign(I.entrevista(texto), { cliente: o.item.cliente }), true);
+      return accionSobre('reprogramar', o, texto);
+    }
+    if (CAMBIOS.includes(d.intent)) {
+      tras = null;
+      // En la entrevista, «no le interesa» o «lo va a pensar» van sobre la entrevista; en la llamada, sobre el lead
+      return accionSobre(d.intent, o, texto);
+    }
+    // «La pasamos para el lunes a las 10», «el viernes de nuevo»: es una fecha nueva
+    if (['desconocido', 'no'].includes(d.intent)) { const c = H.cuando(texto); if (c.fecha || c.hora) { tras = null; return accionSobre('reprogramar', o, texto); } }
+    if (d.intent === 'si') {
+      if (o.tabla === 'agenda' && T.tipo === 'llamada') { tras = null; return ok(`Bárbaro, la entrevista con ${n} queda como está.`, { fin: true }); }
+      return ok(`¿Y cómo quedó ${n}? Por ejemplo: ${T.tipo === 'entrevista' ? EJEMPLO_ENT : EJEMPLO_LEAD}.`);
+    }
+    if (d.intent === 'no' && o.tabla === 'agenda' && T.tipo === 'llamada') return ok(`¿La pasamos a otro día, o ${n} no viene más?`);
+    if (d.intent === 'desconocido' || d.intent === 'no') {
+      T.dudas++;
+      if (T.dudas > 1) { tras = null; return null; }
+      return ok(`No te entendí bien. ¿Cómo quedó ${n}? Por ejemplo: ${T.tipo === 'entrevista' || o.tabla === 'agenda' ? EJEMPLO_ENT : EJEMPLO_LEAD}.`);
+    }
+    tras = null; // pidió otra cosa: se atiende normalmente
+    return null;
+  }
+
   async function contactar(tipo, texto) {
     const db = await Hub().datos();
     let obj = null;
@@ -679,7 +738,7 @@
     if (!tel) return ok(`No tengo el teléfono de ${primerNombre(obj.item.cliente)}.`);
     const d = H.normTel(tel);
     ultimo = obj;
-    if (tipo === 'llamar') return ok(`Llamando a ${primerNombre(obj.item.cliente)}.`, { accion: { tipo: 'url', url: 'tel:' + d } });
+    if (tipo === 'llamar') return ok(`Llamando a ${primerNombre(obj.item.cliente)}.`, { accion: { tipo: 'url', url: 'tel:' + d, llamada: { tabla: obj.tabla, item: obj.item } } });
     return ok(`Te abro WhatsApp con ${primerNombre(obj.item.cliente)}.`, { accion: { tipo: 'url', url: 'https://wa.me/549' + d } });
   }
 
@@ -938,5 +997,5 @@
     return ok('Hecho.');
   }
 
-  root.Motor = { procesar, cancelar: () => { pend = null; practica = null; }, estado: () => pend, ayuda: AYUDA };
+  root.Motor = { procesar, despues, cancelar: () => { pend = null; practica = null; tras = null; }, estado: () => pend, ayuda: AYUDA };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -163,9 +163,15 @@
   const contratos = () => conSesion({ action: 'contratos_datos' });
   const padrinos = () => conSesion({ action: 'padrinos_datos' });
   const marcar = (tipo, geo) => conSesion({ action: 'asistencia_marcar', tipo, geo: geo || null });
+  /** Frase que Hubbie no entendió: queda en la hoja «Hubbie» del Hub para mejorar las reglas. Si falla, no pasa nada. */
+  function anotarFrase(texto, donde) {
+    const t = String(texto || '').trim();
+    if (!t || !ses) return;
+    try { conSesion({ action: 'hubbie_log', texto: t.slice(0, 300), donde: donde || (EN_HUB ? 'hub' : 'app') }).catch(() => {}); } catch (e) {}
+  }
 
   /** Abre una pantalla del Hub en el navegador (donde el vendedor ya tiene su sesión). */
   function abrirHub(ruta) { const u = PAGES + (ruta || ''); if (EN_HUB) { location.href = u; return; } try { window.open(u, '_system'); } catch (e) { location.href = u; } }
 
-  root.Hub = { entrar, salir, usuarios, usuario, supervisa, soloLectura, datos, guardar, enviarCola, pendientes, stock, guia, baseSimulador, reglasArmador, contratos, padrinos, marcar, abrirHub, alSalir: (f) => escuchas.push(f), PAGES, ls };
+  root.Hub = { entrar, salir, usuarios, usuario, supervisa, soloLectura, datos, guardar, enviarCola, pendientes, stock, guia, baseSimulador, reglasArmador, contratos, padrinos, marcar, anotarFrase, abrirHub, cache: () => db, alSalir: (f) => escuchas.push(f), PAGES, ls };
 })(typeof window !== 'undefined' ? window : globalThis);

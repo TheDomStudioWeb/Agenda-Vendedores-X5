@@ -205,6 +205,8 @@ class MainActivity : AppCompatActivity() {
         // Volvió de dar el permiso «instalar apps»: se sigue con la instalación
         apkPendiente?.let { f -> if (puedeInstalar()) { apkPendiente = null; abrirInstalador(f) } }
         buscarActualizacion(false)
+        // Volvió a la app (por ejemplo, después de una llamada): Hubbie pregunta «¿Cómo te fue?»
+        webView.evaluateJavascript("window.__x5vuelve && window.__x5vuelve()", null)
     }
 
     // ── Actualización de la app (GitHub Releases) ───────────────────

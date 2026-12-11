@@ -25,6 +25,8 @@
 
   const base = (document.currentScript && document.currentScript.src || '').replace(/flotante\.js.*$/, '');
   const LLAVE = new Promise((ok) => { if (window.HubbieLlave) return ok(); const s = document.createElement('script'); s.src = base + 'llave.js?v=1'; s.onload = ok; s.onerror = ok; document.head.appendChild(s); });
+  // «¿Cómo te fue?»: se carga enseguida para anotar las llamadas desde el primer toque
+  const DESPUES = new Promise((ok) => { if (window.HubbieDespues) return ok(); const s = document.createElement('script'); s.src = base + 'despues.js?v=1'; s.onload = ok; s.onerror = ok; document.head.appendChild(s); });
   window.HUBBIE_SESION = 'x5_session';
   const ARCHIVOS = ['hablar.js', 'intenciones.js', 'armador.js', '../objeciones-x5.js', 'hub.js', 'motor.js'];
   let cargado = null;
@@ -32,7 +34,7 @@
     if (cargado) return cargado;
     cargado = ARCHIVOS.reduce((p, f) => p.then(() => new Promise((ok, mal) => {
       if (f.includes('objeciones') && window.X5Obj) return ok();
-      const s = document.createElement('script'); s.src = base + f + '?v=1'; s.onload = ok; s.onerror = () => mal(new Error(f)); document.head.appendChild(s);
+      const s = document.createElement('script'); s.src = base + f + '?v=2'; s.onload = ok; s.onerror = () => mal(new Error(f)); document.head.appendChild(s);
     })), Promise.resolve());
     return cargado;
   }
@@ -75,6 +77,10 @@
   .hbf-barra .hbf-mic{background:#E3182D}
   .hbf-escucha .hbf-barra .hbf-mic{animation:hbf-late 1.1s ease-in-out infinite}
   @keyframes hbf-late{0%,100%{box-shadow:0 0 0 0 rgba(227,24,45,.55)}50%{box-shadow:0 0 0 8px rgba(227,24,45,0)}}
+  .hbf-globo{position:fixed;right:84px;bottom:calc(env(safe-area-inset-bottom,0px) + 92px);z-index:9998;max-width:min(240px,calc(100vw - 110px));padding:9px 12px;border-radius:14px 14px 4px 14px;background:#F2F2F3;color:#1B1B1D;font-size:.84rem;font-weight:600;line-height:1.3;box-shadow:0 8px 22px rgba(0,0,0,.35);cursor:pointer;animation:hbf-asoma .35s ease-out}
+  .hbf-globo small{display:block;font-weight:500;color:#6F737A;font-size:.7rem;margin-top:2px}
+  .hbf-abierta .hbf-globo{display:none}
+  @keyframes hbf-asoma{from{opacity:0;transform:translateY(6px) scale(.96)}to{opacity:1;transform:none}}
   .hbf-firma{text-align:center;font-size:.58rem;color:#6F737A;padding:0 0 8px}.hbf-firma b{color:#d4af37;font-weight:600}`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
@@ -151,7 +157,7 @@
     const d = document.createElement('div'); d.className = 'hbf-t';
     d.innerHTML = `<h4>${esc(t.titulo)} · ${t.filas.length}</h4>` + t.filas.slice(0, 15).map(f => {
       const tel = f.tel ? String(f.tel).replace(/\D/g, '') : '';
-      return `<div class="hbf-f ${f.marca || ''}"><div>${esc(f.t)}<small>${esc(f.s || '')}</small></div>` + (tel ? `<a href="tel:${tel}">📞</a><a href="https://wa.me/549${tel}">💬</a>` : '') + (f.url ? `<a href="${esc(f.url)}" target="_blank" rel="noopener">↗</a>` : '') + '</div>';
+      return `<div class="hbf-f ${f.marca || ''}"><div>${esc(f.t)}<small>${esc(f.s || '')}</small></div>` + (tel ? `<a href="tel:${tel}"${f.ref ? ` data-hb-tabla="${esc(f.ref.tabla)}" data-hb-id="${esc(f.ref.id)}" data-hb-cliente="${esc(f.t)}"` : ''}>📞</a><a href="https://wa.me/549${tel}">💬</a>` : '') + (f.url ? `<a href="${esc(f.url)}" target="_blank" rel="noopener">↗</a>` : '') + '</div>';
     }).join('');
     charla.appendChild(d); charla.scrollTop = charla.scrollHeight;
   }
@@ -175,6 +181,7 @@
       const r = await window.Motor.procesar(texto);
       if (!r) { ocupado = false; cara('quieto'); return; }
       burbuja(r.decir, 'hb'); tarjeta(r.tarjeta);
+      if (/^No te entendí/.test(r.decir) && window.Hub && window.Hub.anotarFrase) window.Hub.anotarFrase(texto, 'hub');
       // Si cambió algo, la pantalla del Hub se pone al día
       if (/^Listo/.test(r.decir) && typeof window.sincronizar === 'function') window.sincronizar().catch(() => {});
       cara('habla');
@@ -191,6 +198,7 @@
     void seguida;
   }
   function accion(a) {
+    if (a.llamada && window.HubbieDespues) window.HubbieDespues.llamada(a.llamada.tabla, a.llamada.item);
     if (a.tipo === 'url') location.href = a.url;
     if (a.tipo === 'hub') window.Hub.abrirHub(a.ruta);
   }
@@ -204,7 +212,7 @@
   raiz.classList.add('hbf');
   st.textContent += '.hbf.hbf-abierta .hbf-velo{opacity:1;pointer-events:auto}.hbf.hbf-abierta .hbf-hoja{transform:none}.hbf.hbf-abierta .hbf-btn{display:none}';
 
-  $('.hbf-btn').onclick = () => { abrir(true); turno(); };
+  $('.hbf-btn').onclick = () => { if (globo) return tocarGlobo(); abrir(true); turno(); };
   $('.hbf-velo').onclick = () => abrir(false);
   $('.hbf-x').onclick = () => abrir(false);
   $('.hbf-mic').onclick = () => { if (raiz.classList.contains('hbf-escucha')) parar(); else { callar(); turno(); } };
@@ -217,4 +225,66 @@
   window.addEventListener('popstate', () => { if (abierta()) abrir(false); });
   // Se precarga en segundo plano para que responda al instante
   setTimeout(() => cargar().catch(() => {}), 2500);
+
+  /* ── «¿Cómo te fue?» después de una llamada o de una entrevista ──
+     Llamada: al volver a la app (o a los 15 minutos) se abre Hubbie y pregunta.
+     Entrevista: 1 hora después de su hora aparece un globo junto a la llave; al tocarlo, pregunta. */
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest && e.target.closest('a[href^="tel:"]');
+    if (!a || !window.HubbieDespues) return;
+    if (a.dataset.hbTabla) return window.HubbieDespues.llamada(a.dataset.hbTabla, { id: a.dataset.hbId, cliente: a.dataset.hbCliente });
+    const fila = a.closest('[data-tabla][data-id]');
+    if (fila) window.HubbieDespues.llamada(fila.dataset.tabla, { id: fila.dataset.id, cliente: (fila.querySelector('h3') || {}).textContent || '' });
+  }, true);
+  // Si cargó el resultado a mano en la tarjeta del lead, no hace falta preguntar
+  document.addEventListener('change', (e) => {
+    const fila = e.target.closest && e.target.closest('[data-tabla][data-id]');
+    if (fila && window.HubbieDespues && /^(estado|notas|resultado)$/.test(e.target.dataset.campo || '')) window.HubbieDespues.resuelta(fila.dataset.tabla, fila.dataset.id);
+  }, true);
+
+  let globo = null, revisando = false;
+  function mostrarGlobo(p) {
+    globo = p;
+    let g = raiz.querySelector('.hbf-globo');
+    if (!g) { g = document.createElement('div'); g.className = 'hbf-globo'; g.onclick = tocarGlobo; raiz.appendChild(g); }
+    g.innerHTML = `¿Cómo te fue con ${esc(String(p.obj.item.cliente || '').split(' ')[0])}?<small>Tocá y contame</small>`;
+    const b = raiz.querySelector('.hbf-btn .hb-quieto'); if (b) b.className = 'hb-habla';
+    if (navigator.vibrate) navigator.vibrate([30, 60, 30]);
+  }
+  function sacarGlobo() {
+    globo = null; const g = raiz.querySelector('.hbf-globo'); if (g) g.remove();
+    const b = raiz.querySelector('.hbf-btn .hb-habla'); if (b) b.className = 'hb-quieto';
+  }
+  async function preguntar(p) {
+    await cargar();
+    const r = window.Motor.despues(p.obj, p.tipo);
+    abrir(true);
+    ocupado = true;
+    burbuja(r.decir, 'hb'); cara('habla');
+    await decir(r.decir);
+    cara('quieto'); ocupado = false;
+    if (abierta()) setTimeout(() => turno(null, true), 300);
+  }
+  function tocarGlobo() { const p = globo; sacarGlobo(); if (p) preguntar(p).catch(() => {}); }
+  async function revisar(motivo) {
+    if (revisando || ocupado || abierta() || globo || document.visibilityState !== 'visible') return;
+    revisando = true;
+    try {
+      await DESPUES; await cargar();
+      if (!window.HubbieDespues || !window.Hub) return;
+      // Primero con lo que ya está en el teléfono (si es de hace menos de 10 minutos); solo si hay algo para preguntar, se trae lo último del Hub
+      const antes = window.Hub.cache && window.Hub.cache();
+      if (antes && Date.now() - (antes._t || 0) < 10 * 60000 && !window.HubbieDespues.pendiente(antes, ses.user.nombre, motivo)) return;
+      const db = await window.Hub.datos(true);
+      const p = window.HubbieDespues.pendiente(db, ses.user.nombre, motivo);
+      if (!p || ocupado || abierta()) return;
+      window.HubbieDespues.preguntado(p);
+      if (p.tipo === 'llamada') await preguntar(p);  // acaba de cortar: pregunta enseguida
+      else mostrarGlobo(p);                           // entrevista: avisa sin interrumpir
+    } catch (e) { /* sin conexión: se vuelve a revisar en un rato */ } finally { revisando = false; }
+  }
+  window.__x5vuelve = () => setTimeout(() => revisar('vuelve'), 700);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') window.__x5vuelve(); });
+  setInterval(() => revisar('tiempo'), 60000);
+  setTimeout(() => revisar('tiempo'), 6000);
 })();
