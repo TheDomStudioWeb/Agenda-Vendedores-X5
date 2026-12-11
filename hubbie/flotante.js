@@ -24,6 +24,7 @@
   if (!celular) return;
 
   const base = (document.currentScript && document.currentScript.src || '').replace(/flotante\.js.*$/, '');
+  const LLAVE = new Promise((ok) => { if (window.HubbieLlave) return ok(); const s = document.createElement('script'); s.src = base + 'llave.js?v=1'; s.onload = ok; s.onerror = ok; document.head.appendChild(s); });
   window.HUBBIE_SESION = 'x5_session';
   const ARCHIVOS = ['hablar.js', 'intenciones.js', 'armador.js', '../objeciones-x5.js', 'hub.js', 'motor.js'];
   let cargado = null;
@@ -38,7 +39,9 @@
 
   /* ── Estilos ───────────────────────────────────────────────── */
   const css = `
-  .hbf-btn{position:fixed;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 86px);z-index:9998;width:54px;height:54px;border-radius:50%;border:0;background:#E3182D;box-shadow:0 8px 22px rgba(227,24,45,.45);display:grid;place-items:center;cursor:pointer;transition:transform .15s}
+  .hbf-btn{position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);z-index:9998;width:60px;height:60px;border-radius:50%;border:2px solid #E3182D;background:#1B1B1D;box-shadow:0 8px 22px rgba(0,0,0,.35);display:grid;place-items:center;cursor:pointer;transition:transform .15s;padding:6px 8px 4px}
+  .hbf-btn .hb-llave{width:40px;height:48px}
+  .hbf-cara{width:44px;height:52px;flex:none}
   .hbf-btn:active{transform:scale(.94)}
   .hbf-btn svg{width:26px;height:26px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round}
   .hbf-velo{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9998;opacity:0;pointer-events:none;transition:opacity .2s}
@@ -81,7 +84,7 @@
     <button class="hbf-btn" aria-label="Hablar con Hubbie">${MIC}</button>
     <div class="hbf-velo"></div>
     <section class="hbf-hoja" role="dialog" aria-label="Hubbie">
-      <div class="hbf-cab"><b>Hubbie</b><span>Asistente de voz del Hub</span><button class="hbf-x" aria-label="Cerrar">✕</button></div>
+      <div class="hbf-cab"><div class="hbf-cara hb-quieto"></div><b>Hubbie</b><span>Asistente de voz del Hub</span><button class="hbf-x" aria-label="Cerrar">✕</button></div>
       <div class="hbf-charla"><div class="hbf-b hbf-hb">Hola, ${esc(String(ses.user.nombre || '').split(' ')[0])}. Decime qué necesitás: «hay un lead nuevo», «¿qué tengo hoy?», «pasá a Juan a seguimiento»…</div></div>
       <div class="hbf-oye"><b>Te escucho…</b><span class="hbf-parcial"></span></div>
       <form class="hbf-barra" autocomplete="off">
@@ -92,6 +95,14 @@
       <div class="hbf-firma">Hubbie · <b>The DOM Studio Web</b></div>
     </section>`;
   document.body.appendChild(raiz);
+  LLAVE.then(() => {
+    if (!window.HubbieLlave) return;
+    const c = document.createElement('style'); c.textContent = window.HubbieLlave.css; document.head.appendChild(c);
+    raiz.querySelector('.hbf-btn').innerHTML = '<span class="hb-quieto" style="display:block">' + window.HubbieLlave.svg('Hablar con Hubbie') + '</span>';
+    raiz.querySelector('.hbf-cara').innerHTML = window.HubbieLlave.svg();
+  });
+  // Cara de la llave según lo que está haciendo Hubbie
+  function cara(estado) { const c = raiz.querySelector('.hbf-cara'); if (c) c.className = 'hbf-cara hb-' + estado; }
   const $ = (q) => raiz.querySelector(q);
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
@@ -152,20 +163,23 @@
       await cargar();
       let texto = textoEscrito;
       if (texto == null) {
-        raiz.classList.add('hbf-escucha'); $('.hbf-parcial').textContent = '';
+        raiz.classList.add('hbf-escucha'); $('.hbf-parcial').textContent = ''; cara('escucha');
         texto = await escuchar();
         raiz.classList.remove('hbf-escucha');
         if (escrito != null) { texto = escrito; escrito = null; textoEscrito = texto; }
         if (texto === null) { ocupado = false; burbuja('Este navegador no tiene reconocimiento de voz. Escribime abajo.', 'hb'); return; }
       }
-      if (!texto || !texto.trim()) { ocupado = false; return; }
+      if (!texto || !texto.trim()) { ocupado = false; cara('quieto'); return; }
       burbuja(texto, 'yo');
+      cara('piensa');
       const r = await window.Motor.procesar(texto);
-      if (!r) { ocupado = false; return; }
+      if (!r) { ocupado = false; cara('quieto'); return; }
       burbuja(r.decir, 'hb'); tarjeta(r.tarjeta);
       // Si cambió algo, la pantalla del Hub se pone al día
       if (/^Listo/.test(r.decir) && typeof window.sincronizar === 'function') window.sincronizar().catch(() => {});
+      cara('habla');
       await decir(r.decir);
+      cara('quieto');
       ocupado = false;
       if (r.accion) return accion(r.accion);
       seguidas = /^No te entendí/.test(r.decir) ? seguidas + 1 : 0;
