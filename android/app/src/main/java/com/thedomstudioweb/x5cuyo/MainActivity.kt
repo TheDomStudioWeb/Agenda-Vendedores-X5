@@ -16,6 +16,12 @@ import android.os.Environment
 import android.os.Message
 import android.provider.MediaStore
 import android.provider.Settings
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
+import java.util.Locale
 import android.util.Base64
 import android.view.View
 import android.webkit.JavascriptInterface
@@ -115,6 +121,12 @@ class MainActivity : AppCompatActivity() {
             if (!ok) toast("Sin permiso de ubicación no se puede marcar el ingreso ni la salida.")
         }
 
+    // Micrófono para Hubbie (solo se pide la primera vez que se toca su botón)
+    private val askMic =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+            if (ok) abrirEscucha() else { emitirVoz("fin", ""); toast("Sin permiso de micrófono Hubbie no puede escucharte. Podés escribirle.") }
+        }
+
     // Permiso de almacenamiento (solo Android 9 o anterior)
     private val askStorage =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
@@ -151,6 +163,7 @@ class MainActivity : AppCompatActivity() {
             userAgentString = "$userAgentString X5CuyoApp/${BuildConfig.VERSION_NAME}"
         }
         webView.addJavascriptInterface(X5Bridge(), "X5Android")
+        webView.addJavascriptInterface(VozBridge(), "X5Voz")
         webView.webViewClient = HubClient()
         webView.webChromeClient = HubChromeClient()
         webView.setDownloadListener { url, _, contentDisposition, mimeType, _ ->
@@ -310,6 +323,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onPause() {
+        cerrarEscucha(null)
+        tts?.stop()
         webView.onPause()
         super.onPause()
     }
@@ -618,4 +633,102 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+
+    // ── Hubbie: voz del teléfono para el asistente flotante del Hub ──
+    // El Hub (web) llama a window.X5Voz; las respuestas vuelven por window.__x5voz(tipo, texto).
+    private var reconocedor: SpeechRecognizer? = null
+    private var parcialVoz = ""
+    private var tts: TextToSpeech? = null
+    private var ttsListo = false
+    private val topeVoz = Runnable { cerrarEscucha(parcialVoz) }
+
+    private fun emitirVoz(tipo: String, texto: String) {
+        runOnUiThread {
+            webView.evaluateJavascript("window.__x5voz&&window.__x5voz(${JSONObject.quote(tipo)},${JSONObject.quote(texto)})", null)
+        }
+    }
+
+    private fun abrirEscucha() {
+        cerrarEscucha(null)
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) { emitirVoz("fin", ""); toast("Este teléfono no tiene reconocimiento de voz."); return }
+        parcialVoz = ""
+        val r = SpeechRecognizer.createSpeechRecognizer(this)
+        reconocedor = r
+        r.setRecognitionListener(object : RecognitionListener {
+            override fun onReadyForSpeech(params: Bundle?) {}
+            override fun onBeginningOfSpeech() {}
+            override fun onRmsChanged(rmsdB: Float) {}
+            override fun onBufferReceived(buffer: ByteArray?) {}
+            override fun onEndOfSpeech() {}
+            override fun onError(error: Int) { cerrarEscucha(parcialVoz) }
+            override fun onResults(results: Bundle?) {
+                val l = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                cerrarEscucha(if (!l.isNullOrEmpty()) l[0] else parcialVoz)
+            }
+            override fun onPartialResults(partialResults: Bundle?) {
+                val l = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                if (!l.isNullOrEmpty() && l[0].isNotEmpty()) { parcialVoz = l[0]; emitirVoz("parcial", parcialVoz) }
+            }
+            override fun onEvent(eventType: Int, params: Bundle?) {}
+        })
+        val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es-AR")
+            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+        }
+        try { r.startListening(i) } catch (e: Exception) { cerrarEscucha("") ; return }
+        webView.removeCallbacks(topeVoz)
+        webView.postDelayed(topeVoz, 15000)
+    }
+
+    /** Cierra la escucha; si texto no es null, se lo entrega al Hub. */
+    private fun cerrarEscucha(texto: String?) {
+        webView.removeCallbacks(topeVoz)
+        val r = reconocedor
+        reconocedor = null
+        if (r != null) { try { r.cancel(); r.destroy() } catch (_: Exception) {} }
+        if (texto != null && r != null) emitirVoz("fin", texto.trim())
+    }
+
+    private fun hablarVoz(texto: String) {
+        val t = tts
+        if (t != null && ttsListo) { decir(t, texto); return }
+        tts = TextToSpeech(this) { st ->
+            ttsListo = st == TextToSpeech.SUCCESS
+            val tt = tts
+            if (ttsListo && tt != null) {
+                tt.language = Locale("es", "AR")
+                tt.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                    override fun onStart(utteranceId: String?) {}
+                    override fun onDone(utteranceId: String?) { emitirVoz("hablado", "") }
+                    @Deprecated("Deprecated in Java")
+                    override fun onError(utteranceId: String?) { emitirVoz("hablado", "") }
+                })
+                decir(tt, texto)
+            } else emitirVoz("hablado", "")
+        }
+    }
+    private fun decir(t: TextToSpeech, texto: String) {
+        t.setSpeechRate(1.05f)
+        t.speak(texto, TextToSpeech.QUEUE_FLUSH, null, "hubbie")
+    }
+
+    inner class VozBridge {
+        @JavascriptInterface
+        fun escuchar() {
+            runOnUiThread {
+                tts?.stop()
+                if (ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) abrirEscucha()
+                else askMic.launch(Manifest.permission.RECORD_AUDIO)
+            }
+        }
+        @JavascriptInterface
+        fun parar() { runOnUiThread { reconocedor?.stopListening(); webView.removeCallbacks(topeVoz); webView.postDelayed(topeVoz, 1500) } }
+        @JavascriptInterface
+        fun hablar(texto: String) { runOnUiThread { hablarVoz(texto) } }
+        @JavascriptInterface
+        fun callar() { runOnUiThread { tts?.stop(); emitirVoz("hablado", "") } }
+    }
+
 }

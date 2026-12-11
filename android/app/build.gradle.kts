@@ -12,8 +12,8 @@ android {
         minSdk = 24          // Android 7.0 en adelante
         targetSdk = 34
         // Cada APK nueva que se reparta: subir versionCode en 1 (y versionName si querés)
-        versionCode = 4
-        versionName = "2.3"
+        versionCode = 5
+        versionName = "2.4"
     }
 
     // Firma automática en GitHub (workflow «App Android»): la llave llega por variables de entorno

@@ -144,3 +144,14 @@
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', montar); else montar();
 })();
+
+/* Hubbie: asistente de voz flotante (solo celular). Se carga una vez por página. */
+(function () {
+  try {
+    if (document.querySelector('script[data-hubbie]')) return;
+    var src = (document.currentScript && document.currentScript.src) || '';
+    var dir = src.slice(0, src.lastIndexOf('/') + 1);
+    var s = document.createElement('script'); s.src = dir + 'hubbie/flotante.js?v=1'; s.defer = true; s.setAttribute('data-hubbie', '1');
+    (document.body || document.documentElement).appendChild(s);
+  } catch (e) {}
+})();
