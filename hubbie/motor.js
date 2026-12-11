@@ -189,6 +189,36 @@
   const describir = (o) => o.tabla === 'leads' ? `${o.item.cliente} ${o.item.interes || ''}` : `${o.item.cliente} ${o.item.vehiculo || ''} ${diaDe(o.item.fecha)}`;
   const decirOpcion = (o, i) => `${['el primero', 'el segundo', 'el tercero', 'el cuarto'][i]}, ${o.item.cliente}${o.tabla === 'leads' ? (o.item.interes ? ' con ' + o.item.interes : '') : ', entrevista ' + H.fechaEnVoz(diaDe(o.item.fecha))}`;
 
+  /* ── Asistencia: la propia, o la de otra persona si es la gerencia ── */
+  async function marcarAsistencia(marca, texto) {
+    const s = H.norm(texto), hora = H.cuando(texto).hora || '';
+    const queMarca = marca === 'entrada' ? 'ingreso' : 'salida';
+    // «Marcar salida de Melisa Alanís a las 13:30»
+    const nombraOtra = /\b(entrada|ingreso|salida|egreso)\s+(de|a|para)\s+(?!(la|el|las|hoy|manana|ayer|mi|las|trabajo)\b)[a-z]{3,}/.test(s) || /\b(marca(le|r)?|ficha(le|r)?)\s+(a|de)\s+[a-z]{3,}/.test(s);
+    if (nombraOtra) {
+      const u = Hub().usuario() || {};
+      if (u.rol !== 'Gerente Comercial') return ok('La asistencia de otra persona la marca solo la gerencia, desde Asistencia en el Hub.');
+      let A; try { A = await Hub().asistencia(); } catch (e) { return ok('No pude abrir Asistencia. Revisá la conexión.'); }
+      const v = vendedorEn(texto, { personal: ((A && A.personas) || []).map(nombre => ({ nombre })) });
+      if (!v) return ok(`No encontré a esa persona en Asistencia. Decime nombre y apellido, por ejemplo: marcá la ${queMarca} de Melisa Alanís a las 13:30.`);
+      const quien = v.p.nombre, n = primerNombre(quien);
+      let D; try { D = await Hub().asistencia(quien); } catch (e) { return ok('No pude abrir Asistencia. Revisá la conexión.'); }
+      const ab = D && D.abierto;
+      if (marca === 'entrada') {
+        if (ab) return ok(`${n} ya está adentro desde las ${ab.entrada}.`);
+        return ok(`El ingreso de otra persona se carga en Asistencia, junto con la hora de salida. Te la abro.`, { accion: { tipo: 'hub', ruta: 'asistencia.html' } });
+      }
+      if (!ab) return ok(`${n} no tiene un ingreso abierto. Si se olvidó de marcar, cargalo en Asistencia.`, { accion: { tipo: 'hub', ruta: 'asistencia.html' } });
+      const h = hora || ahoraHM();
+      if (ab.fecha === hoyISO() && h <= String(ab.entrada)) return ok(`${n} entró a las ${ab.entrada}: la salida tiene que ser después.`);
+      return confirmar({ tipo: 'asist_otra', quien, body: { id: ab.id, fecha: ab.fecha, entrada: ab.entrada, salida: h, motivo: 'Salida marcada por voz con Hubbie' } },
+        `Marco la salida de ${quien} a las ${h}${ab.fecha !== hoyISO() ? ' del ' + H.fechaEnVoz(ab.fecha) : ''}. Entró a las ${ab.entrada}. ¿Confirmo?`);
+    }
+    const aviso = hora && Math.abs(minutosDe(hora) - minutosDe(ahoraHM())) > 10 ? ' La marca propia va con la hora actual.' : '';
+    return confirmar({ tipo: 'asistencia', marca, texto }, `¿Marco tu ${queMarca} a las ${ahoraHM()}?${aviso}`);
+  }
+  const minutosDe = (hm) => { const [h, m] = String(hm).split(':').map(Number); return h * 60 + (m || 0); };
+
   /* ── Observaciones ────────────────────────────────────────────── */
   const TEL_MAL = /\b(no pertenece|no corresponde|equivocado|incorrecto|erroneo|inexistente|no existe|fuera de servicio|sin servicio|dado de baja|apagado|buzon|ocupado)\b/;
   function textoNota(texto, cliente) {
@@ -418,7 +448,8 @@
     const v = I.vehiculo(texto);
     const sN = H.norm(texto);
     // «¿Cuál es el auto más barato del radar?»
-    if (/\bmas (barat|economic)/.test(sN) && (!v.texto || /^(auto|autos|usado|usados|cliente|para|compre|vehiculo)( |$)/.test(v.texto))) {
+    const generico = (t) => !t || t.split(' ').every(w => /^(auto|autos|usado|usados|cliente|clientes|para|compre|vehiculo|vehiculos|unidad|unidades|valor|valores|precio|dame|decime|pasame|cual|cuanto|vale|sale|tenemos|hay|del|todo|todos|stock|opcion)$/.test(w));
+    if (/\bmas (barat|economic)/.test(sN) && generico(v.texto)) {
       let st0; try { st0 = await Hub().stock(); } catch (e) { return ok('No pude abrir el Radar. Revisá la conexión.'); }
       const anioHoy = new Date().getFullYear();
       const L0 = (st0.autos || []).map(a => ({ a, x5: A.precioX5(a) })).filter(o => o.x5 && (/0 ?km|cero|nuevo/.test(sN) ? o.a.anio >= anioHoy : o.a.anio < anioHoy)).sort((x, y) => x.x5 - y.x5);
@@ -847,7 +878,7 @@
       case 'contratos': return contratos(texto);
       case 'padrinos': return padrinos(texto);
       case 'entrada': case 'salida':
-        return confirmar({ tipo: 'asistencia', marca: d.intent }, `¿Marco tu ${d.intent === 'entrada' ? 'ingreso' : 'salida'} a las ${ahoraHM()}?`);
+        return marcarAsistencia(d.intent, texto);
       case 'objeciones': return practicar(texto);
       case 'llamar': case 'whatsapp': return contactar(d.intent, texto);
       case 'abrir_hub': {
@@ -985,6 +1016,8 @@
       if (d.intent === 'no') { if (p.tipo === 'lead' || p.tipo === 'ent') { p.esperando = 'correccion'; return ok('¿Qué cambio?'); } pend = null; return ok('Listo, no hago nada.'); }
       if (p.tipo === 'lead' || p.tipo === 'ent') return corregir(texto);
       if (nuevo && fuerte.includes(d.intent)) { pend = null; return null; }
+      // «No, la de Melisa Alanís»: era la asistencia de otra persona
+      if (p.tipo === 'asistencia' && /[a-z]{3,} [a-z]{3,}/.test(H.norm(texto).replace(/^no\b/, ''))) { pend = null; return marcarAsistencia(p.marca, `${p.marca} de ${H.norm(texto).replace(/^no\b\s*(la|el)?\s*(de)?\s*/, '')} ${H.cuando(p.texto || '').hora ? 'a las ' + H.cuando(p.texto).hora : ''}`); }
       return ok('¿Confirmo? Decime sí o no.');
     }
     if (p.esperando === 'correccion') { p.esperando = 'confirmar'; return corregir(texto); }
@@ -1172,6 +1205,11 @@
       }
       ultimo = null;
       return resultadoGuardado(r, `Listo, borré ${p.obj.tabla === 'leads' ? 'el lead' : 'la entrevista'} de ${primerNombre(p.obj.item.cliente)}.`);
+    }
+    if (p.tipo === 'asist_otra') {
+      let r; try { r = await Hub().corregirAsistencia(p.body); } catch (e) { r = null; }
+      if (!r || !r.ok) return ok(r && r.error === 'sin_permiso' ? 'Tu usuario no puede corregir la asistencia de otros.' : r && r.error ? 'El Hub no aceptó la marca: ' + String(r.error).replace(/_/g, ' ') + '.' : 'No se pudo registrar. Probá de nuevo.');
+      return ok(`Listo, salida de ${primerNombre(p.quien)} registrada a las ${p.body.salida}. Queda anotado que la marcaste vos.`);
     }
     if (p.tipo === 'asistencia') {
       const geo = await new Promise(res => {

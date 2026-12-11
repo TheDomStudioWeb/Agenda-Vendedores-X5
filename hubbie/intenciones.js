@@ -85,8 +85,8 @@
     ['radar', /^(?!.*\b(plan|cuota|cuotas|armar|armale|armame|arma|anticipo|capital|contrato|meta)\b).*(\b(autos?|usados?|vehiculos?|unidades|camionetas?|utilitarios?|listado|opciones|algo)\b.*\b[a-z0-9]+ ?(millon|millones|palos|lucas)\b|\b(hasta|entre|desde|alrededor de|mas de|menos de)\b.*\b(millon|millones|palos)\b)|\b(mas barato|mas economico|mas barata|mas economica|radar|stock|en (las )?agencias|que hay (de|en)|busca(me|r)? (un|una|el|la)? ?(auto|camioneta|usado|moto)?|tenes (un|una|algun|alguna)|cuanto (esta|sale|cuesta|valen?) (un|una|el|la))\b/],
     ['contratos', /\b(contrato|contratos|sellado|rendir|rendicion)\b/],
     ['padrinos', /\b(padrino|padrinos|cumple|cumpleanos|cumplen|saludo|saludos|referidos)\b/],
-    ['entrada', /\b(llegue|ya llegue|estoy en la agencia|marca(r|me)? (la )?entrada|marca(r|me)? (el )?ingreso|ficha(r|me)?( la entrada)?|entre a trabajar)\b/],
-    ['salida', /\b(me voy|me retiro|marca(r|me)? (la )?salida|marca(r|me)? (el )?egreso|termine (el dia|por hoy)|me fui)\b/],
+    ['entrada', /\b(llegue|ya llegue|estoy en la agencia|marca(r|me)? (la |mi )?entrada|marca(r|me)? (el |mi )?ingreso|ficha(r|me)?( la entrada)?|entre a trabajar)\b/],
+    ['salida', /\b(me voy|me retiro|marca(r|me)? (la |mi )?salida|marca(r|me)? (el |mi )?egreso|termine (el dia|por hoy)|me fui)\b/],
     ['objeciones', /\b(practi(c|qu)(a|ar|emos|o)|entrena(me|r|miento)?|sparring|objecion|objeciones|dame (una|otra)( dificil| facil)?|como (le )?respondo|que le digo (si|cuando)|que contesto)\b/],
 
     ['lead_nuevo', /\b(un|nuevo|otro|cargar|cargamos|carguemos|anotemos|queremos|haremos|hagamos|agreguemos) lead\b|\blead nuevo\b/],

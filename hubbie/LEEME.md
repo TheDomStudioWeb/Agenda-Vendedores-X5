@@ -5,6 +5,8 @@ Botón flotante de voz (solo celular: app Android y navegador del teléfono). Lo
 Los archivos `hablar.js`, `intenciones.js`, `armador.js`, `hub.js`, `motor.js` y `despues.js` son copia de la app Hubbie
 (repositorio TheDomStudioWeb/Hubbie, carpeta `www/js`). Cuando se corrige una frase allá, se copian de nuevo acá
 y se sube el número `?v=` en `flotante.js` (y el de `flotante.js` en `x5-core.js` y `x5-nav.js`).
+También hay que subir `VERSION` en `sw.js`: el Hub guarda `x5-core.js` y `x5-nav.js` en el teléfono, y sin ese cambio
+los vendedores siguen con la versión anterior hasta abrir el Hub dos veces.
 
 ## «¿Cómo te fue?»
 

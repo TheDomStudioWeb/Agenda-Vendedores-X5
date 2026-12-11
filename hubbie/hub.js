@@ -163,6 +163,9 @@
   const contratos = () => conSesion({ action: 'contratos_datos' });
   const padrinos = () => conSesion({ action: 'padrinos_datos' });
   const marcar = (tipo, geo) => conSesion({ action: 'asistencia_marcar', tipo, geo: geo || null });
+  // Gerencia: asistencia de otra persona (ver su turno abierto y cerrarlo con la hora que diga)
+  const asistencia = (nombre) => conSesion({ action: 'asistencia_datos', nombre: nombre || '' });
+  const corregirAsistencia = (b) => conSesion(Object.assign({ action: 'asistencia_corregir' }, b));
   /** Frase que Hubbie no entendió: queda en la hoja «Hubbie» del Hub para mejorar las reglas. Si falla, no pasa nada. */
   function anotarFrase(texto, donde) {
     const t = String(texto || '').trim();
@@ -173,5 +176,5 @@
   /** Abre una pantalla del Hub en el navegador (donde el vendedor ya tiene su sesión). */
   function abrirHub(ruta) { const u = PAGES + (ruta || ''); if (EN_HUB) { location.href = u; return; } try { window.open(u, '_system'); } catch (e) { location.href = u; } }
 
-  root.Hub = { entrar, salir, usuarios, usuario, supervisa, soloLectura, datos, guardar, enviarCola, pendientes, stock, guia, baseSimulador, reglasArmador, contratos, padrinos, marcar, anotarFrase, abrirHub, cache: () => db, alSalir: (f) => escuchas.push(f), PAGES, ls };
+  root.Hub = { entrar, salir, usuarios, usuario, supervisa, soloLectura, datos, guardar, enviarCola, pendientes, stock, guia, baseSimulador, reglasArmador, contratos, padrinos, marcar, asistencia, corregirAsistencia, anotarFrase, abrirHub, cache: () => db, alSalir: (f) => escuchas.push(f), PAGES, ls };
 })(typeof window !== 'undefined' ? window : globalThis);
