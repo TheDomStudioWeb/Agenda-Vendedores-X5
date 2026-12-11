@@ -187,6 +187,9 @@
     for (let i = 0; i < w.length; i++) {
       const p = w[i], s = w[i + 1], s2 = w[i + 2];
       if (p === 'hoy') { fecha = iso(hoy); marca(i, i); continue; }
+      if (p === 'ayer') { fecha = iso(sumar(hoy, -1)); marca(i, i); continue; }
+      if (p === 'anteayer' || p === 'antier') { fecha = iso(sumar(hoy, -2)); marca(i, i); continue; }
+      if (p === 'antes' && s === 'de' && s2 === 'ayer') { fecha = iso(sumar(hoy, -2)); marca(i, i + 2); i += 2; continue; }
       if (p === 'pasado' && s === 'manana') { fecha = iso(sumar(hoy, 2)); marca(i, i + 1); i++; continue; }
       if (p === 'manana') {
         // «de la mañana» / «a la mañana» / «por la mañana» es la parte del día, no el día siguiente
@@ -281,6 +284,7 @@
     const hoy = iso(ahora), man = iso(sumar(ahora, 1));
     if (f === hoy) return 'hoy';
     if (f === man) return 'mañana';
+    if (f === iso(sumar(ahora, -1))) return 'ayer';
     const d = new Date(f + 'T12:00:00');
     const dias = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
     return `el ${dias[d.getDay()]} ${d.getDate()}`;

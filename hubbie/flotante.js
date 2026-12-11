@@ -34,7 +34,7 @@
     if (cargado) return cargado;
     cargado = ARCHIVOS.reduce((p, f) => p.then(() => new Promise((ok, mal) => {
       if (f.includes('objeciones') && window.X5Obj) return ok();
-      const s = document.createElement('script'); s.src = base + f + '?v=2'; s.onload = ok; s.onerror = () => mal(new Error(f)); document.head.appendChild(s);
+      const s = document.createElement('script'); s.src = base + f + '?v=3'; s.onload = ok; s.onerror = () => mal(new Error(f)); document.head.appendChild(s);
     })), Promise.resolve());
     return cargado;
   }

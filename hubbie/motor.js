@@ -29,7 +29,8 @@
   const fechaHora = (f, h) => [H.fechaEnVoz(f), H.horaEnVoz(h)].filter(Boolean).join(' ');
 
   /* ── Búsquedas en el CRM ──────────────────────────────────────── */
-  const deMiEquipo = (n) => Hub().supervisa() || String(n) === String(yo());
+  let otroVend = null;   // supervisión: «las entrevistas de Mauro» mira solo las de ese vendedor (vale para un pedido)
+  const deMiEquipo = (n) => otroVend ? String(n) === String(otroVend) : (Hub().supervisa() || String(n) === String(yo()));
   const misLeads = (db) => db.leads.filter(l => deMiEquipo(l.asignado_a));
   const misEntrevistas = (db) => db.agenda.filter(a => deMiEquipo(a.asesor));
   const ABIERTOS = ['pendiente', 'esperando_horario', 'entrevista_pactada', 'en_seguimiento'];
@@ -266,10 +267,24 @@
         ultimo = { tabla: 'agenda', item: p };
         return ok(`La próxima es con ${p.cliente}, ${fechaHora(diaDe(p.fecha), horaDe(p.hora))}, ${lugarEnVoz(p)}${p.vehiculo ? ', por ' + p.vehiculo : ''}.`, { tarjeta: { titulo: 'Próxima entrevista', filas: [filaEnt(p)] } });
       }
-      const fv = H.fechaEnVoz(dia), quien = fv[0].toUpperCase() + fv.slice(1);
-      if (!E.length) return ok(`${quien} no tenés entrevistas.`);
+      const fv = H.fechaEnVoz(dia), quien = fv[0].toUpperCase() + fv.slice(1), paso = dia < hoy;
+      if (!E.length) return ok(`${quien} no ${paso ? 'tuviste' : 'tenés'} entrevistas.`);
+      if (paso) return ok(`${quien} tuviste ${E.length} ${E.length === 1 ? 'entrevista' : 'entrevistas'}: ${E.slice(0, 4).map(a => `${a.cliente} (${resultadoEnVoz(a)})`).join(', ')}${E.length > 4 ? ' y ' + (E.length - 4) + ' más' : ''}.`,
+        { tarjeta: { titulo: `Entrevistas · ${fv}`, filas: E.map(filaEnt) } });
       return ok(`${quien} tenés ${E.length} ${E.length === 1 ? 'entrevista' : 'entrevistas'}: ${E.slice(0, 4).map(a => `${a.cliente} ${H.horaEnVoz(horaDe(a.hora))}`).join(', ')}${E.length > 4 ? ' y ' + (E.length - 4) + ' más' : ''}.`,
         { tarjeta: { titulo: `Entrevistas · ${fv}`, filas: E.map(filaEnt) } });
+    }
+    if (tipo === 'ent_vencidas') {
+      // Entrevistas que ya pasaron y siguen «Pendiente»: falta cargar qué pasó
+      const dia = H.cuando(texto).fecha, ya = hoy + ' ' + ahoraHM();
+      const E = misEntrevistas(db).filter(a => a.estado === 'pendiente' && (diaDe(a.fecha) + ' ' + horaDe(a.hora)) < ya && (!dia || diaDe(a.fecha) === dia))
+        .sort((a, b) => (diaDe(a.fecha) + horaDe(a.hora)).localeCompare(diaDe(b.fecha) + horaDe(b.hora)));
+      const cuando = dia ? ' de ' + H.fechaEnVoz(dia).replace(/^el /, '') : '';
+      if (!E.length) return ok(`No tenés entrevistas sin cerrar${cuando}. ¡Al día!`);
+      ultimaLista = 'ent_vencidas';
+      if (E.length === 1) ultimo = { tabla: 'agenda', item: E[0] };
+      return ok(`Tenés ${E.length} ${E.length === 1 ? 'entrevista sin cerrar' : 'entrevistas sin cerrar'}${cuando}: ${E.slice(0, 4).map(a => a.cliente).join(', ')}${E.length > 4 ? ' y ' + (E.length - 4) + ' más' : ''}. Falta cargar si hubo venta, seguimiento o no vino.`,
+        { tarjeta: { titulo: `Entrevistas sin cerrar${cuando}`, filas: E.map(filaEnt) } });
     }
     if (tipo === 'dia' && (H.cuando(texto).fecha || hoy) !== hoy) {
       const dia = H.cuando(texto).fecha, fv = H.fechaEnVoz(dia), Q = fv[0].toUpperCase() + fv.slice(1);
@@ -318,8 +333,10 @@
     const v = vencido(l);
     return { t: l.cliente, s: `${l.interes || 'Sin interés cargado'} · ${v ? 'vencido' : l.estado === 'esperando_horario' ? 'esperando horario' : 'para ' + (H.fechaEnVoz(diaDe(l.fecha_asignacion)) || 'hoy')}${horaDe(l.hora_limite) ? ' ' + horaDe(l.hora_limite) : ''}`, marca: v ? 'mal' : '', tel: l.telefono, ref: { tabla: 'leads', id: l.id } };
   }
+  const resultadoEnVoz = (a) => a.resultado === 'venta' ? 'venta' : a.resultado === 'seguimiento' ? 'en seguimiento' : a.resultado === 'descartado' ? 'descartada' : a.estado === 'cancelado' ? 'no vino' : a.estado === 'realizado' ? 'realizada' : 'sin cerrar';
   function filaEnt(a) {
-    return { t: `${horaDe(a.hora)} · ${a.cliente}`, s: `${a.vehiculo || ''} · ${a.lugar || 'Agencia'}${a.resultado ? ' · ' + a.resultado : a.estado === 'realizado' ? ' · realizada' : ''}`, marca: a.resultado === 'venta' ? 'bien' : '', ref: { tabla: 'agenda', id: a.id } };
+    const f = diaDe(a.fecha), dm = f && f !== hoyISO() ? f.slice(8, 10) + '/' + f.slice(5, 7) + ' ' : '';
+    return { t: `${dm}${horaDe(a.hora)} · ${a.cliente}`, s: `${a.vehiculo || ''} · ${a.lugar || 'Agencia'}${a.resultado ? ' · ' + a.resultado : a.estado === 'realizado' ? ' · realizada' : ''}`, marca: a.resultado === 'venta' ? 'bien' : '', ref: { tabla: 'agenda', id: a.id } };
   }
 
   /* ── Radar y Guía ───────────────────────────────────────────────── */
@@ -565,8 +582,64 @@
     return r;
   }
 
+  /* ── «… de Mauro Macera», «… que tuvo Mauro»: de qué vendedor se habla ── */
+  const CON_VENDEDOR = ['ver_cliente', 'ent_hoy', 'ent_proxima', 'ent_vencidas', 'dia', 'vencidos', 'leads_hoy', 'ent_donde', 'meta'];
+  function vendedorEn(texto, db) {
+    const s = ' ' + H.norm(texto) + ' ';
+    const gente = (db.personal || []).filter(p => p.nombre && String(p.nombre) !== String(yo()));
+    let mejor = null;
+    for (const p of gente) {
+      const pal = H.norm(p.nombre).split(' ').filter(Boolean), nom = pal[0];
+      const m = s.match(new RegExp(`\\s((que (tuvo|tiene|hizo|agendo|cargo|atendio|paso|vio)|del? (vendedor|vendedora|asesor|asesora)|de|del|a) )?${nom}((?: [a-z]+){0,2}) `));
+      if (!m) continue;
+      // Apellido: si lo dijo, tiene que parecerse; si no, alcanza con el nombre
+      const resto = (m[4] || '').trim().split(' ').filter(Boolean), ape = pal.slice(1).join(' ');
+      let puntos = 1, largo = nom.length + 1;
+      if (resto.length && ape) {
+        const dicho = resto.slice(0, pal.length - 1).join(' ');
+        if (H.parecido(dicho, ape) >= .7) { puntos = 2; largo += dicho.length + 1; }
+      }
+      const conector = m[2] ? 1 : 0;
+      const cand = { p, puntos: puntos + conector, frase: ((m[2] ? m[2] + ' ' : '') + nom + (puntos === 2 ? ' ' + resto.slice(0, pal.length - 1).join(' ') : '')).trim() };
+      if (!mejor || cand.puntos > mejor.puntos) mejor = cand;
+      else if (cand.puntos === mejor.puntos) mejor.empate = true;
+    }
+    return mejor && !mejor.empate ? mejor : null;
+  }
+  function enBocaDe(r, nombre, pasado) {
+    if (!r || !r.decir) return r;
+    const n = primerNombre(nombre);
+    const V = { 'no tenés': pasado ? 'no tuvo' : 'no tiene', 'no tuviste': 'no tuvo', 'tenés': pasado ? 'tuvo' : 'tiene', 'tuviste': 'tuvo', 'llevás': 'lleva', 'te falta': 'le falta', 'te faltan': 'le faltan', 'te toca': 'le toca' };
+    let primero = true;
+    r.decir = r.decir.replace(/\b(no tenés|no tuviste|tenés|tuviste|llevás|te falta|te faltan|te toca)\b/gi, (m) => {
+      const v = V[m.toLowerCase()] || m;
+      if (primero) { primero = false; return `${n} ${v}`; }
+      return /^[A-Z]/.test(m) ? v[0].toUpperCase() + v.slice(1) : v;
+    });
+    if (r.tarjeta && r.tarjeta.titulo) r.tarjeta.titulo = /^Tu (día|agenda)/.test(r.tarjeta.titulo) ? r.tarjeta.titulo.replace(/^Tu (día|agenda)/, `Agenda de ${n}`) : `${r.tarjeta.titulo} · ${n}`;
+    return r;
+  }
+
   async function procesar_(texto) {
-    const d = I.detectar(texto);
+    otroVend = null;
+    const d0 = I.detectar(texto);
+    if (CON_VENDEDOR.includes(d0.intent) && !pend) {
+      const db = await Hub().datos();
+      const v = vendedorEn(texto, db);
+      if (v) {
+        if (!Hub().supervisa()) return ok(`Solo puedo mostrarte lo tuyo. Lo de ${primerNombre(v.p.nombre)} lo ve la supervisión.`);
+        otroVend = v.p.nombre;
+        const sinVend = H.norm(texto).replace(v.frase, ' ').replace(/\s+/g, ' ').trim();
+        const dia = H.cuando(sinVend).fecha;
+        const r = await procesar_v(sinVend, I.detectar(sinVend));
+        otroVend = null;
+        return enBocaDe(r, v.p.nombre, dia && dia < hoyISO() && d0.intent !== 'ent_vencidas');
+      }
+    }
+    return procesar_v(texto, d0);
+  }
+
+  async function procesar_v(texto, d) {
     if (d.intent === 'vacio') return null;
     if (d.intent === 'repetir' && ultimaRespuesta) return ultimaRespuesta;
     if (d.intent === 'cancelar') { const habia = !!pend || !!tras; pend = null; practica = null; tras = null; return ok(habia ? 'Listo, lo dejo.' : 'Bueno.', { fin: true }); }
@@ -591,6 +664,12 @@
       }
       case 'ver_cliente': {
         let r = await resolverCliente(texto, /entrevista/.test(d.s) ? 'agenda' : 'leads');
+        if (/\bentrevista\b/.test(d.s) && !/\blead\b/.test(d.s)) {
+          const db0 = await Hub().datos(), ref = I.referencia(texto);
+          const E = buscar(ref, misEntrevistas(db0)).sort((a, b) => (diaDe(b.fecha) + horaDe(b.hora)).localeCompare(diaDe(a.fecha) + horaDe(a.hora)));
+          if (E.length) r = { unico: { tabla: 'agenda', item: E[0] } };
+          else if (ref) r = { nadie: true, ref };
+        }
         if (/\blead\b/.test(d.s)) {
           const db0 = await Hub().datos(), ref = I.referencia(texto);
           const L = buscar(ref, misLeads(db0));
@@ -650,7 +729,7 @@
         if (r.varios) { pend = { tipo: 'elegir', opciones: r.varios, intent: d.intent, texto }; return ok(`Tengo ${r.varios.length} con ese nombre: ${r.varios.map(decirOpcion).join('; ')}. ¿Cuál?`); }
         return accionSobre(d.intent, r.unico, texto);
       }
-      case 'vencidos': case 'leads_hoy': case 'ent_hoy': case 'ent_proxima': case 'dia': case 'meta': case 'dias': case 'ent_donde':
+      case 'vencidos': case 'leads_hoy': case 'ent_hoy': case 'ent_vencidas': case 'ent_proxima': case 'dia': case 'meta': case 'dias': case 'ent_donde':
         return consultar(d.intent, texto);
       case 'radar': return radar(texto);
       case 'precio': {

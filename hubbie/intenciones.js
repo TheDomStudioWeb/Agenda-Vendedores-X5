@@ -24,7 +24,7 @@
     [/\b(bora|borar|vorrar|borre|borá|borrala|borralo)\b/g, 'borra'],
     [/\b(lids|lists|links|lies|lis)\b/g, 'leads'],
     [/\bcargando\b/g, 'cargame'],
-    [/\b(entre vista|entrevistas?s)\b/g, 'entrevista'],
+    [/\bentre vista(s?)\b/g, 'entrevista$1'], [/\bentrevistass\b/g, 'entrevistas'],
     [/\b(hobby|hobbie|hobi)\b/g, '']
   ];
   function corregir(s) {
@@ -37,9 +37,9 @@
   /* ── Reglas de intención (el orden importa: de lo más específico a lo general) ── */
   const R = [
     ['como', /^(como|de que manera|que tengo que decir para|que (te )?digo para) (puedo|hago|se|hacemos|tengo que|le hago|cargo|paso|agendo|busco|armo)\b/],
-    ['reprog_vencidos', /\b(cambi|pas|mov|reprogram|posterg|corr)[a-z]* .*\b(vencid[oa]s|todos los leads|todos mis leads)\b|\b(vencid[oa]s)\b.*\b(para|al) (el |dia )?(lunes|martes|miercoles|jueves|viernes|sabado|manana|pasado)/],
+    ['reprog_vencidos', /^(?!.*\bentrevistas?\b)(?:.*?)\b(cambi|pas|mov|reprogram|posterg|corr)[a-z]* .*\b(vencid[oa]s|todos los leads|todos mis leads)\b|\b(vencid[oa]s)\b.*\b(para|al) (el |dia )?(lunes|martes|miercoles|jueves|viernes|sabado|manana|pasado)/],
     ['borrar', /\b(borra(r|lo|la|me|le)?|borres|elimina(r|lo|la|me)?|elimines|sacame|quitame)\b/],
-    ['ver_cliente', /^(que|cual|cuando|como|donde|a que hora) (quiere|busca|le interesa|necesita|es el telefono de|es el numero de|es el cel de|lo llamo a|la llamo a|tengo que llamar a|tiene|quedo|esta|anda)\b(?!.*\b(radar|guia|agencia|agencias|plan|meta)\b)|\b(busca(me|r)?|encontra(me)?|mostra(me)?|decime|dame|abri(me)?|ver|que (datos|info) (hay|tenes|tengo))\b.*\b(lead|cliente|clienta|contacto|prospecto|datos|ficha|telefono|numero)\b(?!.*\b(radar|guia|agencia|agencias)\b)|\b(datos|ficha|telefono|numero|info) de [a-z]+/],
+    ['ver_cliente', /^(que|cual|cuando|como|donde|a que hora) (quiere|busca|le interesa|necesita|es el telefono de|es el numero de|es el cel de|lo llamo a|la llamo a|tengo que llamar a|tiene|quedo|esta|anda)\b(?!.*\b(radar|guia|agencia|agencias|plan|meta)\b)|\b(busca(me|r)?|encontra(me)?|mostra(me)?|decime|dame|abri(me)?|ver|que (datos|info) (hay|tenes|tengo))\b.*\b(lead|cliente|clienta|contacto|prospecto|datos|ficha|telefono|numero|entrevista)\b(?!.*\b(radar|guia|agencia|agencias)\b)|\b(datos|ficha|telefono|numero|info) de [a-z]+|^(la |una )?entrevista (de|con) [a-z]+( [a-z]+)?( (de|del|que tuvo|que tiene) [a-z]+( [a-z]+)?)?$/],
     ['cancelar', /^(cancela(lo)?|deja(lo)?( nomas)?|nada|olvidalo|olvidate|no importa|para|basta|chau|salir|anula(lo)?)$/],
     ['ayuda', /\b(que (podes|sabes|puedo) (hacer|decir|pedir)|ayuda|ayudame|comandos|que (te )?puedo pedir|como (se usa|funciona|te hablo))\b/],
     ['repetir', /^(repeti(lo|me)?|como|que dijiste|otra vez|no (te )?escuche|perdon)$/],
@@ -50,9 +50,11 @@
 
     // Leads y entrevistas
     // Preguntas por la agenda: «¿qué entrevistas tengo mañana?», «¿cuántas citas hay el viernes?»
-    ['ent_hoy', /^(?!.*\b(nueva|nuevo|una entrevista|pacte|pactamos|agenda(me)?|carga(me)?|anota(me)?|converti)\b)(que|cual|cuales|cuantas|cuantos|hay|tengo|tenes|a quien|a quienes|con quien|con quienes|mostrame|decime|leeme|dime)\b.*\b(entrevista|entrevistas|citas|visitas|reuniones)\b(?!.*\b(con|para) [a-z]+ [a-z]+\b.*\b(a las|a la)\b)/],
+    ['ent_vencidas', /\bentrevistas?\b.*\b(vencid[oa]s?|atrasad[oa]s?|sin cerrar|sin resultado|sin resolver|abiertas|colgadas)\b|\b(vencid[oa]s?|atrasad[oa]s?|sin cerrar)\b.*\bentrevistas?\b/],
+    ['ent_hoy', /^(?!.*\b(nueva|nuevo|converti|convertir|pasalo|pasala)\b)(pasame|traeme|dame|buscame|listame|mostrame)\b.*\bentrevistas\b/],
+    ['ent_hoy', /^(?!.*\b(nueva|nuevo|una entrevista|pacte|pactamos|agenda(me)?|carga(me)?|anota(me)?|converti)\b)(que|cual|cuales|cuantas|cuantos|hay|habia|hubo|tengo|tenes|tuve|tuvo|a quien|a quienes|con quien|con quienes|mostrame|decime|leeme|dime)\b.*\b(entrevista|entrevistas|citas|visitas|reuniones)\b(?!.*\b(con|para) [a-z]+ [a-z]+\b.*\b(a las|a la)\b)/],
     ['dia', /^(?!.*\b(lead|leads|vencid[oa]s?|llamar|llamo)\b)(que|a quien|a quienes|como)\b.*\b(tengo|hay|viene)\b.*\b(hoy|manana|pasado manana|lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b\s*$/],
-    ['ent_desde_lead', /\b(converti|convertir|convertilo|convertila|pasa(lo|la|r|le|me)? (a )?(una )?entrevista|pasa(lo|la|r)? (a |al )?[a-z]+( [a-z]+)? a (una )?entrevista|(hacele|armale|agendale|ponele|dale) (una )?entrevista|hace(le)? (una )?entrevista|el lead (de|a) .* (en|a) (una )?entrevista)\b/],
+    ['ent_desde_lead', /\b(converti|convertir|convertilo|convertila|pasa(lo|la|r|le|me)? (a )?(una )?entrevista|pasa(lo|la|r|me)? (a |al )?[a-z]+( [a-z]+)? a (una )?entrevista|(hacele|armale|agendale|ponele|dale) (una )?entrevista|hace(le)? (una )?entrevista|el lead (de|a) .* (en|a) (una )?entrevista)\b/],
     ['ent_donde', /\b(donde es (la entrevista|lo de)|como llego|la direccion de|llevame (a|con)|navega(r)? (a|hasta)|mapa (de|para))\b/],
     ['seguimiento', /\b(seguimiento|lo (esta )?pensando|la (esta )?pensando|lo piensa|lo va a pensar|quedo en pensar|lo tiene que (hablar|consultar|pensar|charlar)|lo (consulta|habla|charla) con)\b/],
     ['descartar', /\b(descarta(lo|la|r)?|ya compro|compro en otro lado|no le (interesa|intereso|gusto|convencio)|no quiere (saber )?nada|perdido|fuera|baja(lo)?|no califica)\b/],

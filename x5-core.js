@@ -167,7 +167,7 @@
     if (document.querySelector('script[data-hubbie]')) return;
     var src = (document.currentScript && document.currentScript.src) || '';
     var dir = src.slice(0, src.lastIndexOf('/') + 1);
-    var s = document.createElement('script'); s.src = dir + 'hubbie/flotante.js?v=2'; s.defer = true; s.setAttribute('data-hubbie', '1');
+    var s = document.createElement('script'); s.src = dir + 'hubbie/flotante.js?v=3'; s.defer = true; s.setAttribute('data-hubbie', '1');
     (document.body || document.documentElement).appendChild(s);
   } catch (e) {}
 })();
