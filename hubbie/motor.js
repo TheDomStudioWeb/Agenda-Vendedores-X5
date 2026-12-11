@@ -189,6 +189,35 @@
   const describir = (o) => o.tabla === 'leads' ? `${o.item.cliente} ${o.item.interes || ''}` : `${o.item.cliente} ${o.item.vehiculo || ''} ${diaDe(o.item.fecha)}`;
   const decirOpcion = (o, i) => `${['el primero', 'el segundo', 'el tercero', 'el cuarto'][i]}, ${o.item.cliente}${o.tabla === 'leads' ? (o.item.interes ? ' con ' + o.item.interes : '') : ', entrevista ' + H.fechaEnVoz(diaDe(o.item.fecha))}`;
 
+  /* ── Observaciones ────────────────────────────────────────────── */
+  const TEL_MAL = /\b(no pertenece|no corresponde|equivocado|incorrecto|erroneo|inexistente|no existe|fuera de servicio|sin servicio|dado de baja|apagado|buzon|ocupado)\b/;
+  function textoNota(texto, cliente) {
+    let t = I.limpiar(texto)
+      .replace(/^(anota(le|me)?|agrega(le)?|pone(le)?|carga(le)?|suma(le)?)( una| la| esta| de)?( nota| observacion| observaciones| comentario)?( que| a| en| al)?\b\s*/, '')
+      .replace(/^(nota|observacion)\s*/, '').replace(/^(en|a|al|de) (el lead de |la entrevista de |la ficha de )?/, '').trim();
+    // «anotale a Italo que…»: el nombre del cliente no va en la nota
+    if (cliente) {
+      const pal = H.norm(cliente).split(' ').filter(Boolean);
+      for (let k = pal.length; k >= 1; k--) {
+        const re = new RegExp('^(a |al |de |en )?' + pal.slice(0, k).join(' ') + '\\b( que)?\\s*');
+        if (re.test(t)) { t = t.replace(re, ''); break; }
+      }
+      t = t.replace(/^que\s+/, '');
+    }
+    if (TEL_MAL.test(t) && !/^(telefono|numero|celular|el telefono|el numero)/.test(t)) t = 'teléfono: ' + t;
+    t = t.replace(/^telefono\b/, 'teléfono').replace(/^numero\b/, 'número');
+    return t ? t[0].toUpperCase() + t.slice(1) : '';
+  }
+  function anotar(o, texto) {
+    const it = o.item, n = primerNombre(it.cliente), nt = textoNota(texto, it.cliente);
+    if (!nt) { pend = { tipo: 'nota_que', obj: o }; return ok(`¿Qué le anoto a ${n}?`); }
+    ultimo = o;
+    const extra = o.tabla === 'leads' && TEL_MAL.test(H.norm(nt)) ? ' Si no hay otro número, decime: descartalo.' : '';
+    const campos = { notas: sumarNota(it.notas, `${nt} ${sello()}`) };
+    return confirmar(o.tabla === 'leads' ? { tipo: 'lead_cambio', lead: it, campos, listo: `Anotado en ${n}.${extra}` } : { tipo: 'ent_cambio', ent: it, campos, listo: `Anotado en la entrevista de ${n}.` },
+      `Le anoto a ${it.cliente}: «${nt}». ¿Confirmo?`);
+  }
+
   /* ── Acciones sobre un cliente ya identificado ───────────────── */
   async function accionSobre(tipo, obj, texto) {
     const it = obj.item, n = primerNombre(it.cliente);
@@ -664,27 +693,42 @@
       }
       case 'ver_cliente': {
         let r = await resolverCliente(texto, /entrevista/.test(d.s) ? 'agenda' : 'leads');
-        if (/\bentrevista\b/.test(d.s) && !/\blead\b/.test(d.s)) {
-          const db0 = await Hub().datos(), ref = I.referencia(texto);
-          const E = buscar(ref, misEntrevistas(db0)).sort((a, b) => (diaDe(b.fecha) + horaDe(b.hora)).localeCompare(diaDe(a.fecha) + horaDe(a.hora)));
-          if (E.length) r = { unico: { tabla: 'agenda', item: E[0] } };
-          else if (ref) r = { nadie: true, ref };
+        const quiereRes = /\b(resultado|como (le )?(fue|salio)|que paso con)\b/.test(d.s);
+        const abrirlo = /^(abri|abrime|abrir|abrile|abreme)\b/.test(d.s);
+        if ((/\bentrevista\b/.test(d.s) || quiereRes) && !/\blead\b/.test(d.s)) {
+          // Una entrevista puntual: en todas (también las cerradas), del día que diga si lo dice, la más reciente primero
+          const db0 = await Hub().datos(), ref = I.referencia(texto), dia = H.cuando(texto).fecha;
+          const base = misEntrevistas(db0).filter(a => !dia || diaDe(a.fecha) === dia);
+          let E = buscar(ref, base);
+          if (!E.length && ref) for (const w of ref.split(' ').filter(x => x.length > 2)) { E = buscar(w, base); if (E.length) break; }
+          if (!E.length && !ref && dia) E = base;
+          E.sort((a, b) => (diaDe(b.fecha) + horaDe(b.hora)).localeCompare(diaDe(a.fecha) + horaDe(a.hora)));
+          if (E.length) r = { unico: { tabla: 'agenda', item: E[0] }, otras: E.length > 1 ? E : null };
+          else if (ref || dia) r = { nadie: true, ref: ref || '' };
         }
         if (/\blead\b/.test(d.s)) {
           const db0 = await Hub().datos(), ref = I.referencia(texto);
           const L = buscar(ref, misLeads(db0));
           r = L.length ? { unico: L.length === 1 ? { tabla: 'leads', item: L[0] } : null, varios: L.length > 1 ? L.map(item => ({ tabla: 'leads', item })) : null } : { nadie: true, ref };
         }
-        if (r.nadie) return ok(r.ref ? `No encontré a ${H.titulo(r.ref)} en tus leads ni en tus entrevistas.` : '¿A quién busco?');
+        if (r.nadie) return ok(r.ref ? `No encontré a ${H.titulo(r.ref)} en tus leads ni en tus entrevistas.` : quiereRes ? 'No encontré entrevistas ese día.' : '¿A quién busco?');
         const o = r.unico || r.varios[0], it = o.item;
         ultimo = o;
         const db = await Hub().datos();
+        if (abrirlo) return ok(`Te abro ${o.tabla === 'leads' ? 'el lead de' : 'la entrevista de'} ${it.cliente} en el Hub.`, { tarjeta: { titulo: o.tabla === 'leads' ? 'Lead' : 'Entrevista', filas: [o.tabla === 'leads' ? filaLead(it) : filaEnt(it)] }, accion: { tipo: 'hub', ruta: `crm.html?tab=${o.tabla === 'leads' ? 'leads' : 'agenda'}&q=` + encodeURIComponent(it.cliente) } });
         if (o.tabla === 'leads') {
           const e = entrevistaDeLead(db, it);
           const est = { pendiente: 'pendiente', esperando_horario: 'esperando horario', entrevista_pactada: 'con entrevista pactada', en_seguimiento: 'en seguimiento', descartado: 'descartado' }[it.estado] || it.estado;
-          return ok(`${it.cliente}: ${it.interes || 'sin interés cargado'}, ${est}${e ? ', entrevista ' + fechaHora(diaDe(e.fecha), horaDe(e.hora)) : ', para llamar ' + fechaHora(diaDe(it.fecha_asignacion), horaDe(it.hora_limite))}. Teléfono ${H.telEnVoz(it.telefono)}.${r.varios ? ' Hay otros con el mismo nombre.' : ''}`, { tarjeta: { titulo: 'Lead', filas: [filaLead(it)] } });
+          return ok(`${it.cliente}: ${it.interes || 'sin interés cargado'}, ${est}${e ? ', entrevista ' + fechaHora(diaDe(e.fecha), horaDe(e.hora)) : ', para llamar ' + fechaHora(diaDe(it.fecha_asignacion), horaDe(it.hora_limite))}. Teléfono ${H.telEnVoz(it.telefono)}.${r.varios ? ' Hay otros con el mismo nombre.' : ''}`, Object.assign({ tarjeta: { titulo: 'Lead', filas: [filaLead(it)] } }, abrirlo ? { accion: { tipo: 'hub', ruta: 'crm.html?tab=leads&q=' + encodeURIComponent(it.cliente) } } : {}));
         }
-        return ok(`Entrevista con ${it.cliente}, ${fechaHora(diaDe(it.fecha), horaDe(it.hora))}, ${lugarEnVoz(it)}${it.vehiculo ? ', por ' + it.vehiculo : ''}.`, { tarjeta: { titulo: 'Entrevista', filas: [filaEnt(it)] } });
+        const yaPaso = (diaDe(it.fecha) + ' ' + horaDe(it.hora)) < hoyISO() + ' ' + ahoraHM();
+        const ultNota = String(it.notas || '').split('\n').map(x => x.trim()).filter(Boolean).pop();
+        let res = '';
+        if (it.estado !== 'pendiente' || yaPaso || quiereRes) res = it.estado === 'pendiente' ? ' Todavía no tiene resultado cargado.' : ` Resultado: ${resultadoEnVoz(it)}.`;
+        if (quiereRes && ultNota) res += ` Nota: ${ultNota}.`;
+        if (r.otras) res += ` Hay ${r.otras.length - 1} ${r.otras.length === 2 ? 'entrevista más' : 'entrevistas más'} que coinciden.`;
+        return ok(`Entrevista con ${it.cliente}, ${fechaHora(diaDe(it.fecha), horaDe(it.hora))}, ${lugarEnVoz(it)}${it.vehiculo ? ', por ' + it.vehiculo : ''}.${res}`,
+          Object.assign({ tarjeta: { titulo: r.otras ? 'Entrevistas' : 'Entrevista', filas: (r.otras || [it]).map(filaEnt) } }, abrirlo ? { accion: { tipo: 'hub', ruta: 'crm.html?tab=agenda&q=' + encodeURIComponent(it.cliente) } } : {}));
       }
       case 'reprog_vencidos': {
         const db = await Hub().datos();
@@ -728,6 +772,19 @@
         if (r.nadie) return ok(r.ref ? `No encontré a ${H.titulo(r.ref)} en tus leads ni en tus entrevistas.` : '¿De qué cliente?');
         if (r.varios) { pend = { tipo: 'elegir', opciones: r.varios, intent: d.intent, texto }; return ok(`Tengo ${r.varios.length} con ese nombre: ${r.varios.map(decirOpcion).join('; ')}. ¿Cuál?`); }
         return accionSobre(d.intent, r.unico, texto);
+      }
+      case 'lead_nota': {
+        // «Teléfono no pertenece al abonado», «anotale que vuelve en marzo»: va al cliente nombrado o al último
+        const db = await Hub().datos(), ref = I.referencia(texto);
+        let o = null;
+        if (ref) {
+          const L = buscar(ref, misLeads(db).filter(l => ABIERTOS.includes(l.estado))), E = buscar(ref, misEntrevistas(db).filter(a => a.estado === 'pendiente'));
+          if (L.length === 1 && !E.length) o = { tabla: 'leads', item: L[0] };
+          else if (E.length === 1 && !L.length) o = { tabla: 'agenda', item: E[0] };
+        }
+        o = o || ultimo;
+        if (!o) { pend = { tipo: 'nota_quien', texto }; return ok('¿En qué cliente lo anoto?'); }
+        return anotar(o, texto);
       }
       case 'vencidos': case 'leads_hoy': case 'ent_hoy': case 'ent_vencidas': case 'ent_proxima': case 'dia': case 'meta': case 'dias': case 'ent_donde':
         return consultar(d.intent, texto);
@@ -868,7 +925,15 @@
     const p = pend, s = d.s;
     // Un pedido claramente distinto corta la pregunta abierta
     const nuevo = !['si', 'no', 'desconocido', 'vacio'].includes(d.intent);
-    const fuerte = ['reprog_vencidos', 'ver_cliente', 'borrar', 'como', 'cargar_algo', 'lead_noatiende', 'descartar', 'reprogramar', 'ent_novino', 'ent_venta', 'lead_nuevo', 'ent_nueva', 'ent_desde_lead', 'vencidos', 'leads_hoy', 'ent_hoy', 'dia', 'meta', 'radar', 'armador', 'contratos', 'padrinos', 'entrada', 'salida', 'ayuda', 'objeciones', 'abrir_hub'];
+    const fuerte = ['lead_nota', 'reprog_vencidos', 'ver_cliente', 'borrar', 'como', 'cargar_algo', 'lead_noatiende', 'descartar', 'reprogramar', 'ent_novino', 'ent_venta', 'lead_nuevo', 'ent_nueva', 'ent_desde_lead', 'vencidos', 'leads_hoy', 'ent_hoy', 'dia', 'meta', 'radar', 'armador', 'contratos', 'padrinos', 'entrada', 'salida', 'ayuda', 'objeciones', 'abrir_hub'];
+    if (p.tipo === 'nota_quien' && !fuerte.includes(d.intent)) {
+      pend = null;
+      const db = await Hub().datos(), ref = I.referencia(texto) || H.norm(texto);
+      const L = [...buscar(ref, misLeads(db)).map(item => ({ tabla: 'leads', item })), ...buscar(ref, misEntrevistas(db).filter(a => a.estado === 'pendiente')).map(item => ({ tabla: 'agenda', item }))];
+      if (!L.length) return ok(`No encontré a ${H.titulo(ref)}.`);
+      return anotar(L[0], p.texto);
+    }
+    if (p.tipo === 'nota_que' && !fuerte.includes(d.intent)) { pend = null; return anotar(p.obj, texto); }
 
     if (p.esperando === 'confirmar') {
       if (d.intent === 'si') { pend = null; return ejecutar(p); }
