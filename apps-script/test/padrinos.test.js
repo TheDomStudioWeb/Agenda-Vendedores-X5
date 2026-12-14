@@ -130,15 +130,32 @@ T('eliminar padrino: solo gerente, borra sus referidos y canjes y deja copia en 
 });
 T('canjes: cerrados antes de la fecha; después el cliente pide, gerencia aprueba y entrega', () => {
   const m = m0(); const p = alta(m, GER, { nombre: 'Lucía', telefono: '2615551234', asesor: 'Vendedor Carlos' }).padrino;
-  const pedir = () => m.post({ action: 'pase_canje', c: p.codigo, k: p.llave, premio_id: 'lavado', premio: 'Lavado completo', puntos: 80 });
+  const pedir = (premio_id = 'gangas') => m.post({ action: 'pase_canje', c: p.codigo, k: p.llave, premio_id });
   assert.strictEqual(pedir().error, 'canjes_no_habilitados');
   m.reloj('2027-02-20T10:00:00-03:00');
+  // Solo 20 puntos de bienvenida: no alcanza ni para el premio más barato; el lavado además pide haber retirado
+  assert.strictEqual(pedir().error, 'sin_puntos'); assert.strictEqual(pedir('lavado').error, 'premio_no_disponible');
+  assert(m.pad(GER, { action: 'padrinos_guardar', data: { id: p.id, nombre: 'Lucía', telefono: '2615551234', asesor: 'Vendedor Carlos', retiro: true } }).ok); // retiro: +150 → 170 disponibles
   assert(pedir().ok); assert(pedir().ok); assert(pedir().ok); assert.strictEqual(pedir().error, 'demasiados_pendientes');
   const d = m.pad(GER, { action: 'padrinos_datos' }); assert.strictEqual(d.canjes.length, 3); const id = d.canjes[0].id;
   assert.strictEqual(m.pad(JEF_OR_V1(), { action: 'padrinos_canje', id, estado: 'aprobado' }).error, 'sin_permiso');
   assert.strictEqual(m.pad(GER, { action: 'padrinos_canje', id, estado: 'entregado' }).error, 'orden_invalido');
   assert(m.pad(GER, { action: 'padrinos_canje', id, estado: 'aprobado' }).ok); assert(m.pad(GER, { action: 'padrinos_canje', id, estado: 'entregado' }).ok);
   const pase = m.api.paseCliente_(p.codigo, p.llave); assert.strictEqual(pase.canjes.length, 3); assert.strictEqual(pase.canjes_desde, '2027-02-18');
+});
+T('canjes: el servidor usa su catálogo y los puntos reales, no lo que manda la tarjeta', () => {
+  const m = m0(); const p = alta(m, GER, { nombre: 'Lucía', telefono: '2615551234', asesor: 'Vendedor Carlos' }).padrino;
+  m.pad(GER, { action: 'padrinos_guardar', data: { id: p.id, nombre: 'Lucía', telefono: '2615551234', asesor: 'Vendedor Carlos', retiro: true } }); m.reloj('2027-02-20T10:00:00-03:00');
+  assert.strictEqual(m.post({ action: 'pase_canje', c: p.codigo, k: p.llave, premio_id: 'auto-0km', premio: 'Auto 0 km', puntos: 1 }).error, 'premio_invalido');
+  assert.strictEqual(m.post({ action: 'pase_canje', c: p.codigo, k: p.llave, premio_id: 'polarizado', premio: 'Polarizado', puntos: 1 }).error, 'sin_puntos'); // vale 250, tiene 170
+  assert(m.post({ action: 'pase_canje', c: p.codigo, k: p.llave, premio_id: 'kit', premio: 'Cualquier cosa', puntos: 1 }).ok);
+  const k = m.pad(GER, { action: 'padrinos_datos' }).canjes[0]; assert.strictEqual(k.premio, 'Kit de seguridad'); assert.strictEqual(Number(k.puntos), 120);
+  assert.strictEqual(m.post({ action: 'pase_canje', c: p.codigo, k: p.llave, premio_id: 'lavado' }).error, 'sin_puntos'); // quedan 50
+});
+T('el motor de puntos del servidor es copia exacta de padrinos-core.js', () => {
+  const fs = require('fs'), core = fs.readFileSync(__dirname + '/../../padrinos-core.js', 'utf8'), gs = fs.readFileSync(__dirname + '/../Code.gs', 'utf8');
+  const cuerpo = core.match(/\(function \(\) \{\n([\s\S]*)\n\}\)\(\);\s*$/)[1], copia = gs.split('// ── inicio de la copia ──\n')[1].split('\n// ── fin de la copia ──')[0];
+  assert.strictEqual(copia, cuerpo, 'Copiá padrinos-core.js dentro de motorPadrinos_() en Code.gs');
 });
 function JEF_OR_V1() { return V1; }
 T('la tarjeta trae el teléfono del asesor (de Personal) si está activo', () => {

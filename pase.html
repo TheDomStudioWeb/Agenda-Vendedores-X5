@@ -381,7 +381,7 @@ document.addEventListener('click', async (e) => {
   b.disabled = true; b.textContent = 'Enviando…';
   try {
     const r = await (await fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'pase_canje', c: codigo, k: llave, premio_id: x.id, premio: x.t, puntos: x.p }) })).json();
-    if (!r.ok) { b.textContent = ({ canjes_no_habilitados: 'Todavía no', demasiados_pendientes: 'Tenés pedidos pendientes' })[r.error] || 'No se pudo'; return; }
+    if (!r.ok) { b.textContent = ({ canjes_no_habilitados: 'Todavía no', demasiados_pendientes: 'Tenés pedidos pendientes', sin_puntos: 'Te faltan puntos', premio_no_disponible: 'No disponible' })[r.error] || 'No se pudo'; return; }
     b.textContent = 'Pedido ✓'; actualizar();
   } catch (x2) { b.disabled = false; b.textContent = 'Sin conexión'; }
 });

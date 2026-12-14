@@ -47,6 +47,7 @@ Por el plan propio: bienvenida 20 · cada 6 cuotas al día 30 · retiro de su ve
 - Llega un aviso por Telegram al asesor y a gerencia. En el Hub, en el pase del padrino, bloque **Canjes**: el Gerente Comercial **Aprueba** o **Rechaza**, y después marca **Entregado**. Si los canjes superan sus puntos, el Hub lo marca.
 - Los pedidos, aprobados y entregados descuentan puntos; los rechazados los devuelven.
 - La fecha se cambia en dos lugares: `CANJES_DESDE` en Code.gs y `canjesDesde` en padrinos-core.js.
+- **Seguridad (14/12/2026):** el servidor no confía en lo que manda la tarjeta. Toma el premio y sus puntos de su propio catálogo, recalcula los puntos disponibles del padrino y controla el requisito (retiro o nivel Padrino). Si no alcanza, el botón dice «Te faltan puntos» o «No disponible». El motor de puntos está copiado en `motorPadrinos_()` de Code.gs: si se cambian premios o reglas en padrinos-core.js, hay que copiarlos también ahí (la prueba `padrinos.test.js` avisa si no coinciden).
 
 ## Eliminar un padrino (solo Gerente Comercial)
 En «Editar padrino» → **Eliminar padrino…**. Borra al padrino, sus referidos y sus canjes, deja una copia en la hoja «Eliminados» y su link deja de funcionar. Los leads que ya se crearon en el CRM no se borran.
