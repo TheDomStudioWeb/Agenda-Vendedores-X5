@@ -455,7 +455,7 @@ async function armarPDF(firma) {
   let yp = H - 110;
   const filaP = (k, v) => { txt(p, k, M + 10, yp, 8.5, { b: true, c: gris }); txt(p, v, M + 160, yp, 10, { b: true, c: k === 'Monto' ? azul : negro }); yp -= 19; };
   filaP('Concepto', C.pago.concepto); filaP('Monto', C.pago.monto); filaP('Medio de pago', C.pago.medio); filaP('Fecha del pago', C.pago.fecha);
-  filaP('Origen', C.pago.origen); filaP('N.º de operación', C.pago.operacion); filaP('Destinatario', 'PLAN X5 S.A. · CUIT 33-71268820-9'); filaP('Recibió', `${C.vendedor.nombre} · DNI ${C.vendedor.dni}`);
+  filaP('Origen', C.pago.origen); filaP('N.º de operación', C.pago.operacion); filaP('Destinatario', 'PLAN X5 S.A. · CUIT 33-71268820-9'); filaP('Validación', 'Comprobante enviado por el adquirente');
   yp -= 6; txt(p, 'Comprobante de la transferencia (adjuntado por el adquirente en su solicitud):', M + 10, yp, 8.5, { c: gris }); yp -= 10;
   { const im = await pdf.embedJpg(C.pago.comprobante), maxW = W - 2 * M - 120, maxH = yp - 70, e = Math.min(maxW / im.width, maxH / im.height), iw = im.width * e, ih = im.height * e;
     p.drawRectangle({ x: (W - iw) / 2 - 3, y: yp - ih - 3, width: iw + 6, height: ih + 6, borderColor: linea, borderWidth: .6 }); p.drawImage(im, { x: (W - iw) / 2, y: yp - ih, width: iw, height: ih }); }
