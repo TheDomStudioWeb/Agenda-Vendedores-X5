@@ -83,7 +83,7 @@
       <div class="dato"><span>2. Foto de tu DNI y dos selfies</span><b>📷</b></div>
       <div class="dato"><span>3. Código que te llega al mail</span><b>✉️</b></div>
       <div class="dato"><span>4. Firmás con el dedo</span><b>✍️</b></div>
-      <div class="dato"><span>Te llega la copia firmada</span><b>✅</b></div>
+      <div class="dato"><span>Te llega tu legajo firmado: contrato, anexo, DNI, pago y certificado de firma</span><b>✅</b></div>
     </div>
   </section>
 
@@ -161,9 +161,24 @@ const C = {
   adquirente: { apellido: 'DE EJEMPLO', nombres: 'CLIENTE', tipo_doc: 'DNI', dni: '99999999', nacimiento: '01/01/1990', nacionalidad: 'ARGENTINA', sexo: 'M', estado_civil: 'SOLTERO',
     calle: 'CALLE DE EJEMPLO', numero: '123', piso: '', dpto: '', block: '', acceso: '', barrio: 'CENTRO', localidad: 'MENDOZA', cp: '5500', provincia: 'MENDOZA',
     celular: '2610000000', fijo: '', vivienda: 'Propia', tarjeta: 'No', ocupacion: 'EMPLEADO', ingresos: '', tel_trabajo: '', automovil: '', email: 'cliente.ejemplo@correo.com' },
-  importes: { suscripcion: '$ XXX.XXX', cuota2: '$ XX.XXX', mensual: '$ XX.XXX' }
+  importes: { suscripcion: '$ XXX.XXX', cuota2: '$ XX.XXX', mensual: '$ XX.XXX' },
+  // Primera cuota (suscripción): en el uso real viene de la solicitud online, con el comprobante que subió el cliente
+  pago: { concepto: 'Primera cuota (suscripción) y sellado de la solicitud', monto: '$ XXX.XXX', medio: 'Transferencia bancaria', fecha: fechaTxt,
+    origen: 'Banco de ejemplo · cuenta del adquirente', operacion: '0000123456', comprobante: null }
 };
 const nombre = () => `${C.adquirente.nombres} ${C.adquirente.apellido}`;
+// Comprobante de transferencia de ejemplo (en el uso real es el que el cliente subió en la solicitud online)
+(function comprobanteEjemplo() {
+  const c = document.createElement('canvas'); c.width = 720; c.height = 900; const g2 = c.getContext('2d');
+  g2.fillStyle = '#eef1f4'; g2.fillRect(0, 0, 720, 900); g2.fillStyle = '#fff'; g2.fillRect(40, 40, 640, 820);
+  g2.fillStyle = '#2f5d8a'; g2.fillRect(40, 40, 640, 110); g2.fillStyle = '#fff'; g2.font = 'bold 34px Arial'; g2.fillText('Banco de ejemplo', 70, 105);
+  g2.fillStyle = '#1b1b1d'; g2.font = 'bold 30px Arial'; g2.fillText('Comprobante de transferencia', 70, 210);
+  g2.fillStyle = '#1b7a43'; g2.font = 'bold 26px Arial'; g2.fillText('✓ Transferencia realizada', 70, 255);
+  const filas = [['Fecha', fechaTxt + ' 10:12'], ['Importe', C.pago.monto], ['Origen', 'CLIENTE DE EJEMPLO'], ['Destino', 'PLAN X5 S.A.'], ['CUIT destino', '33-71268820-9'], ['Concepto', 'Suscripción PU 026/ 00064512'], ['N.º de operación', C.pago.operacion]];
+  filas.forEach(([k, v], i) => { const y = 330 + i * 64; g2.fillStyle = '#6b7280'; g2.font = '22px Arial'; g2.fillText(k, 70, y); g2.fillStyle = '#1b1b1d'; g2.font = 'bold 24px Arial'; g2.fillText(v, 330, y); g2.fillStyle = '#e5e7eb'; g2.fillRect(70, y + 20, 580, 2); });
+  g2.save(); g2.translate(360, 640); g2.rotate(-0.4); g2.fillStyle = 'rgba(227,24,45,.16)'; g2.font = 'bold 110px Arial'; g2.textAlign = 'center'; g2.fillText('EJEMPLO', 0, 0); g2.restore();
+  C.pago.comprobante = c.toDataURL('image/jpeg', 0.85);
+})();
 // Firma del vendedor del ejemplo (trazo dibujado); en el uso real la hace el vendedor en el Hub al generar el contrato
 (function firmaVendedorEjemplo() {
   const c = document.createElement('canvas'); c.width = 420; c.height = 140; const g2 = c.getContext('2d');
@@ -421,14 +436,39 @@ async function armarPDF(firma) {
     const mw = W - 2 * M - 120, mh = marcas.height * mw / marcas.width; p.drawImage(marcas, { x: (W - mw) / 2, y: 60, width: mw, height: mh });
   }
 
+  /* DNI del adquirente, de los dos lados */
+  const encabezado = (pp, titulo) => { const xw = 40, xh = logoX5.height * xw / logoX5.width; pp.drawImage(logoX5, { x: M + 6, y: H - 34 - xh, width: xw, height: xh });
+    txt(pp, titulo, M + 60, H - 52, 13, { b: true }); txt(pp, `Solicitud ${C.pu}/ ${C.nro} · ${nombre()} · DNI ${a.dni}`, M + 60, H - 66, 8.5, { c: gris });
+    pp.drawLine({ start: { x: M, y: H - 82 }, end: { x: W - M, y: H - 82 }, thickness: .6, color: linea }); };
+  p = pagina(); encabezado(p, 'DOCUMENTO DE IDENTIDAD DEL ADQUIRENTE');
+  let yd = H - 104;
+  for (const [k, t] of [['dni_frente', 'FRENTE'], ['dni_dorso', 'DORSO']]) {
+    const im = await pdf.embedJpg(F[k]), maxW = W - 2 * M - 80, maxH = 300, e = Math.min(maxW / im.width, maxH / im.height), iw = im.width * e, ih = im.height * e;
+    txt(p, t, M + 6, yd - 10, 9, { b: true, c: gris });
+    p.drawRectangle({ x: (W - iw) / 2 - 3, y: yd - 18 - ih - 3, width: iw + 6, height: ih + 6, borderColor: linea, borderWidth: .6 });
+    p.drawImage(im, { x: (W - iw) / 2, y: yd - 18 - ih, width: iw, height: ih }); yd -= ih + 40;
+  }
+  txt(p, `Fotos tomadas por el adquirente durante la firma electrónica ${C.fid}.`, M + 6, Math.max(60, yd), 8, { c: gris });
+
+  /* Certificado de pago de la primera cuota, con el comprobante */
+  p = pagina(); encabezado(p, 'CERTIFICADO DE PAGO · PRIMERA CUOTA');
+  let yp = H - 110;
+  const filaP = (k, v) => { txt(p, k, M + 10, yp, 8.5, { b: true, c: gris }); txt(p, v, M + 160, yp, 10, { b: true, c: k === 'Monto' ? azul : negro }); yp -= 19; };
+  filaP('Concepto', C.pago.concepto); filaP('Monto', C.pago.monto); filaP('Medio de pago', C.pago.medio); filaP('Fecha del pago', C.pago.fecha);
+  filaP('Origen', C.pago.origen); filaP('N.º de operación', C.pago.operacion); filaP('Destinatario', 'PLAN X5 S.A. · CUIT 33-71268820-9'); filaP('Recibió', `${C.vendedor.nombre} · DNI ${C.vendedor.dni}`);
+  yp -= 6; txt(p, 'Comprobante de la transferencia (adjuntado por el adquirente en su solicitud):', M + 10, yp, 8.5, { c: gris }); yp -= 10;
+  { const im = await pdf.embedJpg(C.pago.comprobante), maxW = W - 2 * M - 120, maxH = yp - 70, e = Math.min(maxW / im.width, maxH / im.height), iw = im.width * e, ih = im.height * e;
+    p.drawRectangle({ x: (W - iw) / 2 - 3, y: yp - ih - 3, width: iw + 6, height: ih + 6, borderColor: linea, borderWidth: .6 }); p.drawImage(im, { x: (W - iw) / 2, y: yp - ih, width: iw, height: ih }); }
+
   /* Constancia de firma electrónica */
   p = pagina(); let yc = H - 60;
   p.drawRectangle({ x: 0, y: H - 10, width: W, height: 10, color: L.rgb(.89, .09, .18) });
   const fila2 = (k, v) => { txt(p, k, M + 10, yc, 8.2, { b: true, c: gris }); let l = ''; const ls = []; String(v).split(' ').forEach(w => { const q = l ? l + ' ' + w : w; if (f.widthOfTextAtSize(q, 9) > W - 2 * M - 150 && l) { ls.push(l); l = w; } else l = q; }); ls.push(l); ls.forEach((li, i) => txt(p, li, M + 140, yc - i * 12, 9)); yc -= Math.max(1, ls.length) * 12 + 3; };
-  txt(p, 'CONSTANCIA DE FIRMA ELECTRÓNICA', M + 10, yc, 15, { b: true }); yc -= 16;
+  txt(p, 'CERTIFICADO DE FIRMA ELECTRÓNICA', M + 10, yc, 15, { b: true }); yc -= 16;
   txt(p, 'Firma electrónica (Ley 25.506, art. 5) con respaldo de identidad. Esta hoja forma parte del contrato.', M + 10, yc, 8.5, { c: gris }); yc -= 22;
   fila2('Código de firma', C.fid);
   fila2('Contrato', `Solicitud ${C.pu}/ ${C.nro} · ${C.sistema} · ${C.bien}${C.sistema_anexo ? ` · Anexo Nº ${C.anexo_nro}` : ''}`);
+  fila2('Legajo', `1) Contrato firmado (anverso y reverso) · ${C.sistema_anexo ? '2) Anexo de Negociación Anticipada · ' : ''}${C.sistema_anexo ? 3 : 2}) DNI ambos lados · ${C.sistema_anexo ? 4 : 3}) Certificado de pago de la primera cuota con comprobante · ${C.sistema_anexo ? 5 : 4}) Este certificado de firma`);
   fila2('Firmó', `${nombre()} · DNI ${a.dni} (adquirente) — firma aplicada en la Solicitud, las Condiciones Generales${C.sistema_anexo ? ' y el Anexo' : ''}`);
   fila2('Por PLAN X5 S.A.', `${C.vendedor.nombre} · DNI ${C.vendedor.dni} (firmó al generar el contrato)`);
   fila2('Consentimiento', 'Leyó el contrato completo, aceptó las condiciones y aceptó firmarlo de forma electrónica.');
@@ -454,7 +494,7 @@ async function firmar() {
   try {
     pdfBlob = await armarPDF(firmaPNG());
     const h = await crypto.subtle.digest('SHA-256', await pdfBlob.arrayBuffer()); hash = [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join('');
-    if (DEMO) { try { localStorage.setItem('fd_demo', JSON.stringify({ id: C.fid, hash, tipo: `Contrato ${C.pu}/ ${C.nro} (ejemplo)`, documentos: `Solicitud ${C.pu}/ ${C.nro}, Condiciones Generales` + (C.sistema_anexo ? ` y Anexo Nº ${C.anexo_nro}` : ''), verificacion: 'Código enviado al mail del cliente', firmado: new Date().toLocaleString('es-AR') })); } catch (e) {} }
+    if (DEMO) { try { localStorage.setItem('fd_demo', JSON.stringify({ id: C.fid, hash, tipo: `Contrato ${C.pu}/ ${C.nro} (ejemplo)`, documentos: `Legajo completo: contrato ${C.pu}/ ${C.nro}` + (C.sistema_anexo ? `, anexo Nº ${C.anexo_nro}` : '') + ', DNI, certificado de pago y certificado de firma', verificacion: 'Código enviado al mail del cliente', firmado: new Date().toLocaleString('es-AR') })); } catch (e) {} }
   } catch (e) { console.error(e); b.disabled = false; $('b-atras').disabled = false; b.textContent = 'Firmar contrato'; return error('No se pudo firmar. Probá de nuevo.'); }
   $('barra').hidden = true;
   $('ok-box').innerHTML = `<h2>Contrato firmado ✓</h2>Contrato <code>${esc(C.pu)}/ ${esc(C.nro)}</code><br>Código de la firma: <code>${esc(C.fid)}</code><br>` +
