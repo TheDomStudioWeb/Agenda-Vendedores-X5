@@ -49,6 +49,8 @@
  * v2.35: Firma DOM en Gestoría: firma electrónica con respaldo (consentimiento, fotos del DNI y selfies, código por mail o verificación
  *       presencial, registro en la hoja «Firmas», huella SHA-256 del PDF, copia al cliente y verificación pública: action firma_verificar).
  *       Usa MailApp: al publicar, correr una vez autorizarMail() para dar el permiso de enviar correos.
+ * v2.36: los mails de firma salen desde la casilla @x5argentina.com si está agregada en Gmail como «Enviar como»:
+ *       autorizarMail() la detecta y la guarda; si no hay alias, salen de la cuenta del script con respuesta a X5.
  * v2.34: reasignar leads en masa (leads_reasignar): gerencia a cualquier asesor activo, jefes dentro de su equipo; plazo nuevo opcional y un aviso por Telegram a cada uno.
  * v2.33: Gestoría: el legajo firmado se abre en el visor del Hub (gerente y gestoría descargan; supervisor y director solo miran).
  * v2.32: archivo de legajos en el Hub (Legajos): lista por año y mes; gerente y jefes abren y descargan (jefes, solo su equipo); supervisor y director solo ven.
@@ -3079,7 +3081,22 @@ const FIRMA_EVID = ['dni_frente', 'dni_dorso', 'selfie', 'selfie_mov'];
 const FIRMA_IMG_MAX = 1.5 * 1048576;
 
 // Correr una vez desde el editor al publicar la v2.35, para dar el permiso de enviar correos
-function autorizarMail() { Logger.log('Permiso de correo listo. Quedan ' + MailApp.getRemainingDailyQuota() + ' mails hoy.'); }
+const FIRMA_DOMINIO_MAIL = '@x5argentina.com';
+function autorizarMail() {
+  const alias = (GmailApp.getAliases() || []).filter(a => String(a).toLowerCase().endsWith(FIRMA_DOMINIO_MAIL));
+  const props = PropertiesService.getScriptProperties();
+  if (alias.length) { props.setProperty('FIRMA_REMITENTE', alias[0]); Logger.log('Listo: los mails de firma salen desde ' + alias[0] + (alias.length > 1 ? ' (hay otros: ' + alias.slice(1).join(', ') + ')' : '')); }
+  else { props.deleteProperty && props.deleteProperty('FIRMA_REMITENTE'); Logger.log('No encontré ninguna casilla ' + FIRMA_DOMINIO_MAIL + ' en «Enviar como» de Gmail. Por ahora los mails salen de ' + Session.getEffectiveUser().getEmail() + '. Agregala en Gmail (Configuración → Cuentas → Enviar como) y volvé a ejecutar autorizarMail.'); }
+  Logger.log('Quedan ' + MailApp.getRemainingDailyQuota() + ' mails hoy.');
+}
+function enviarMail_(m) {
+  const de = PropertiesService.getScriptProperties().getProperty('FIRMA_REMITENTE');
+  if (de) {
+    try { GmailApp.sendEmail(m.to, m.subject, '', { htmlBody: m.htmlBody, name: m.name, from: de, attachments: m.attachments }); return; }
+    catch (e) { Logger.log('No pude enviar desde ' + de + ': ' + e); }
+  }
+  MailApp.sendEmail(m);
+}
 function hojaFirmas_() { return hojaContratos_(HOJA_FIRMAS, COL_FIRMAS); }
 function firmaPend_(fid) { try { return JSON.parse(CacheService.getScriptCache().get('firma_' + fid) || 'null'); } catch (e) { return null; } }
 function firmaGuardarPend_(fid, p) { CacheService.getScriptCache().put('firma_' + fid, JSON.stringify(p), FIRMA_SEG); }
@@ -3115,7 +3132,7 @@ function firmaCodigo_(body, u) {
   p.codigo = sha256_(Utilities.newBlob(fid + ':' + codigo).getBytes()); p.email = email; p.envios++; p.intentos = 0;
   firmaGuardarPend_(fid, p);
   const op = firmaOp_(p.ref), emp = op ? firmaEmpresa_(op.o) : 'X5 Argentina';
-  MailApp.sendEmail({ to: email, name: emp, subject: `Tu código para firmar: ${codigo}`,
+  enviarMail_({ to: email, name: emp, subject: `Tu código para firmar: ${codigo}`,
     htmlBody: `<p>Hola${op ? ' ' + txtP_(op.o.titular) : ''}:</p><p>Tu código para firmar la documentación de ${emp} es:</p><p style="font-size:28px;font-weight:bold;letter-spacing:6px">${codigo}</p>` +
       `<p>Dáselo a la persona que te está atendiendo. Si no estás firmando nada con nosotros, ignorá este mensaje.</p><p style="color:#888;font-size:12px">Firma ${fid}</p>` });
   return { ok: true, enviado: ocultarEmail_(email) };
@@ -3168,7 +3185,7 @@ function firmaCerrar_(body, u) {
   if (verificacion === 'codigo_mail' && p.email) {
     try {
       const emp = firmaEmpresa_(op.o);
-      MailApp.sendEmail({ to: p.email, name: emp, subject: `Documentación firmada · ${emp}`,
+      enviarMail_({ to: p.email, name: emp, subject: `Documentación firmada · ${emp}`,
         htmlBody: `<p>Hola ${txtP_(op.o.titular)}:</p><p>Te enviamos la copia de la documentación que firmaste hoy (${docs.join(', ')}).</p>` +
           `<p>Código de la firma: <b>${fid}</b><br>Podés comprobar en cualquier momento que este PDF no fue modificado en <a href="${FIRMA_VERIFICAR_URL}?id=${fid}">${FIRMA_VERIFICAR_URL}</a></p>`,
         attachments: [Utilities.newBlob(pdf, 'application/pdf', leg.nombre || 'Documentacion firmada.pdf')] });
