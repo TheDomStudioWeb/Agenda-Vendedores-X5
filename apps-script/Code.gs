@@ -51,6 +51,7 @@
  *       Usa MailApp: al publicar, correr una vez autorizarMail() para dar el permiso de enviar correos.
  * v2.36: los mails de firma salen desde la casilla @x5argentina.com si está agregada en Gmail como «Enviar como»:
  *       autorizarMail() la detecta y la guarda; si no hay alias, salen de la cuenta del script con respuesta a X5.
+ *       Respuestas del cliente a FIRMA_RESPONDER_A; copia oculta del legajo firmado a FIRMA_COPIA_OCULTA (vacía hasta el OK de Administración).
  * v2.34: reasignar leads en masa (leads_reasignar): gerencia a cualquier asesor activo, jefes dentro de su equipo; plazo nuevo opcional y un aviso por Telegram a cada uno.
  * v2.33: Gestoría: el legajo firmado se abre en el visor del Hub (gerente y gestoría descargan; supervisor y director solo miran).
  * v2.32: archivo de legajos en el Hub (Legajos): lista por año y mes; gerente y jefes abren y descargan (jefes, solo su equipo); supervisor y director solo ven.
@@ -3082,8 +3083,17 @@ const FIRMA_IMG_MAX = 1.5 * 1048576;
 
 // Correr una vez desde el editor al publicar la v2.35, para dar el permiso de enviar correos
 const FIRMA_DOMINIO_MAIL = '@x5argentina.com';
+// Casilla desde la que salen los mails (tiene que estar en «Enviar como» de Gmail).
+const FIRMA_REMITENTE_PREFERIDO = 'darancibia@x5argentina.com';
+// A dónde llegan las respuestas del cliente.
+const FIRMA_RESPONDER_A = 'darancibia@x5argentina.com';
+// const FIRMA_RESPONDER_A = 'administracion@x5argentina.com';   // ← activar cuando Administración dé el OK (y borrar la línea de arriba)
+// Copia oculta del legajo firmado (solo el mail con el PDF, no el del código). Vacía = no se envía copia.
+const FIRMA_COPIA_OCULTA = '';
+// const FIRMA_COPIA_OCULTA = 'administracion@x5argentina.com';  // ← activar cuando Administración dé el OK (y borrar la línea de arriba)
 function autorizarMail() {
-  const alias = (GmailApp.getAliases() || []).filter(a => String(a).toLowerCase().endsWith(FIRMA_DOMINIO_MAIL));
+  const alias = (GmailApp.getAliases() || []).filter(a => String(a).toLowerCase().endsWith(FIRMA_DOMINIO_MAIL))
+    .sort((a, b) => (String(b).toLowerCase() === FIRMA_REMITENTE_PREFERIDO) - (String(a).toLowerCase() === FIRMA_REMITENTE_PREFERIDO));
   const props = PropertiesService.getScriptProperties();
   if (alias.length) { props.setProperty('FIRMA_REMITENTE', alias[0]); Logger.log('Listo: los mails de firma salen desde ' + alias[0] + (alias.length > 1 ? ' (hay otros: ' + alias.slice(1).join(', ') + ')' : '')); }
   else { props.deleteProperty && props.deleteProperty('FIRMA_REMITENTE'); Logger.log('No encontré ninguna casilla ' + FIRMA_DOMINIO_MAIL + ' en «Enviar como» de Gmail. Por ahora los mails salen de ' + Session.getEffectiveUser().getEmail() + '. Agregala en Gmail (Configuración → Cuentas → Enviar como) y volvé a ejecutar autorizarMail.'); }
@@ -3091,8 +3101,13 @@ function autorizarMail() {
 }
 function enviarMail_(m) {
   const de = PropertiesService.getScriptProperties().getProperty('FIRMA_REMITENTE');
+  if (FIRMA_RESPONDER_A) m.replyTo = FIRMA_RESPONDER_A;
+  if (m.conCopia && FIRMA_COPIA_OCULTA) m.bcc = FIRMA_COPIA_OCULTA;
+  delete m.conCopia;
   if (de) {
-    try { GmailApp.sendEmail(m.to, m.subject, '', { htmlBody: m.htmlBody, name: m.name, from: de, attachments: m.attachments }); return; }
+    const o = { htmlBody: m.htmlBody, name: m.name, from: de, attachments: m.attachments, replyTo: m.replyTo };
+    if (m.bcc) o.bcc = m.bcc;
+    try { GmailApp.sendEmail(m.to, m.subject, '', o); return; }
     catch (e) { Logger.log('No pude enviar desde ' + de + ': ' + e); }
   }
   MailApp.sendEmail(m);
@@ -3188,7 +3203,7 @@ function firmaCerrar_(body, u) {
       enviarMail_({ to: p.email, name: emp, subject: `Documentación firmada · ${emp}`,
         htmlBody: `<p>Hola ${txtP_(op.o.titular)}:</p><p>Te enviamos la copia de la documentación que firmaste hoy (${docs.join(', ')}).</p>` +
           `<p>Código de la firma: <b>${fid}</b><br>Podés comprobar en cualquier momento que este PDF no fue modificado en <a href="${FIRMA_VERIFICAR_URL}?id=${fid}">${FIRMA_VERIFICAR_URL}</a></p>`,
-        attachments: [Utilities.newBlob(pdf, 'application/pdf', leg.nombre || 'Documentacion firmada.pdf')] });
+        attachments: [Utilities.newBlob(pdf, 'application/pdf', leg.nombre || 'Documentacion firmada.pdf')], conCopia: true });
       copia = 'mail ' + p.email;
     } catch (e) { copia = 'no enviada: ' + String(e).slice(0, 80); }
   }

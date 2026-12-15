@@ -24,7 +24,7 @@ T('código por mail: se manda, el incorrecto se rechaza y el correcto cierra con
   const mal = cerrar(x, { codigo: codigo === '111111' ? '222222' : '111111' }); assert.strictEqual(mal.error, 'codigo_incorrecto'); assert.strictEqual(mal.quedan, 4);
   const r = cerrar(x, { codigo }); assert(r.ok, JSON.stringify(r));
   assert.strictEqual(r.hash, sha); assert(r.url && r.copia === 'mail juan@correo.com');
-  const copia = x.m.correos[1]; assert(copia.attachments && copia.attachments.length === 1 && copia.htmlBody.includes(x.fid));
+  const copia = x.m.correos[1]; assert(copia.attachments && copia.attachments.length === 1 && copia.htmlBody.includes(x.fid)); assert.strictEqual(copia.replyTo, 'darancibia@x5argentina.com'); assert(!copia.bcc && !('conCopia' in copia));
   const fila = x.m.libro.Firmas.filas; assert.strictEqual(fila.length, 2); const h = fila[0], v = fila[1], c = (k) => v[h.indexOf(k)];
   assert.strictEqual(c('verificacion'), 'codigo_mail'); assert.strictEqual(c('hash'), sha); assert.strictEqual(c('por'), 'Gestora Laura'); assert(String(c('ubicacion')).replace(/^'/, '').startsWith('-32.89000,-68.84000'));
   const d = x.m.post({ action: 'gestoria_datos', token: x.t }); assert(d.operaciones[0].legajo_url, 'el legajo quedó en la operación');
