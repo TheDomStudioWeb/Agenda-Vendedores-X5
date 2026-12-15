@@ -51,6 +51,7 @@
  *       Usa MailApp: al publicar, correr una vez autorizarMail() para dar el permiso de enviar correos.
  * v2.36: los mails de firma salen desde la casilla @x5argentina.com si está agregada en Gmail como «Enviar como»:
  *       autorizarMail() la detecta y la guarda; si no hay alias, salen de la cuenta del script con respuesta a X5.
+ * v2.37: Firma DOM guarda los controles automáticos de las fotos (cara en las selfies, DNI leído del código de barras) en la columna «controles».
  *       Respuestas del cliente a FIRMA_RESPONDER_A; copia oculta del legajo firmado a FIRMA_COPIA_OCULTA (vacía hasta el OK de Administración).
  * v2.34: reasignar leads en masa (leads_reasignar): gerencia a cualquier asesor activo, jefes dentro de su equipo; plazo nuevo opcional y un aviso por Telegram a cada uno.
  * v2.33: Gestoría: el legajo firmado se abre en el visor del Hub (gerente y gestoría descargan; supervisor y director solo miran).
@@ -3075,7 +3076,7 @@ function gestoriaGuardarLegajo_(sh, headers, fila, o, bytes, u, extra) {
    Flujo: gestoria_firma_iniciar → (gestoria_firma_codigo) → gestoria_firma_cerrar. */
 const HOJA_FIRMAS = 'Firmas';
 const COL_FIRMAS = ['id', 'origen', 'ref', 'tipo', 'empresa', 'titular', 'dni', 'email', 'verificacion', 'motivo_presencial', 'firmantes', 'documentos',
-  'hash', 'pdf_url', 'evidencias_url', 'inicio', 'cierre', 'por', 'dispositivo', 'ubicacion', 'copia_cliente'];
+  'hash', 'pdf_url', 'evidencias_url', 'inicio', 'cierre', 'por', 'dispositivo', 'ubicacion', 'copia_cliente', 'controles'];
 const FIRMA_VERIFICAR_URL = 'https://thedomstudioweb.github.io/Agenda-Vendedores-X5/verificar.html';
 const FIRMA_SEG = 21600;          // la firma en curso vive 6 horas
 const FIRMA_EVID = ['dni_frente', 'dni_dorso', 'selfie', 'selfie_mov'];
@@ -3210,7 +3211,7 @@ function firmaCerrar_(body, u) {
   const sh = hojaFirmas_(), headers = asegurarColumnas_(sh, COL_FIRMAS);
   const fila = { id: fid, origen: 'gestoria', ref: p.ref, tipo: txtP_(op.o.tipo), empresa: txtP_(op.o.empresa), titular: txtP_(op.o.titular), dni: txtP_(op.o.dni), email: p.email || '',
     verificacion, motivo_presencial: motivo, firmantes: firmantes.map(f => `${f.nombre} (${f.rol}${f.dni ? ', DNI ' + f.dni : ''})`).join(' · '), documentos: docs.join(' · '), hash,
-    pdf_url: leg.url || '', evidencias_url: carpeta.getUrl(), inicio: new Date(p.inicio), cierre, por: u.nombre, dispositivo: txtP_(body.dispositivo).slice(0, 200), ubicacion: ubic, copia_cliente: copia };
+    pdf_url: leg.url || '', evidencias_url: carpeta.getUrl(), inicio: new Date(p.inicio), cierre, por: u.nombre, dispositivo: txtP_(body.dispositivo).slice(0, 200), ubicacion: ubic, copia_cliente: copia, controles: txtP_(body.controles).slice(0, 600) };
   sh.appendRow(headers.map(k => k === 'inicio' || k === 'cierre' ? (fila[k] || '') : gestoriaCelda_(k === 'dni' ? 'dni' : 'notas', fila[k] == null ? '' : fila[k])));
   CacheService.getScriptCache().remove('firma_' + fid);
   return { ok: true, fid, hash, cierre: Utilities.formatDate(cierre, tz, "yyyy-MM-dd'T'HH:mm:ss"), url: leg.url, nombre: leg.nombre, fecha: leg.fecha, por: leg.por, copia, verificar: FIRMA_VERIFICAR_URL + '?id=' + fid };

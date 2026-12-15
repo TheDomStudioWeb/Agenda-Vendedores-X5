@@ -57,3 +57,15 @@ Desarrollado por The DOM Studio Web · thedomstudioweb@gmail.com
 - **Cómo queda el PDF del contrato (15/12/2026):** igual que el papel. Hoja 1: Solicitud / Nota de Pedido dibujada con sus casillas (una letra por casilla), número «PU 026/ …», fecha, «Plan de 100 cuotas», descripción del bien **«Vehículo a determinar»** (el contrato nunca lleva un vehículo específico), suscripción, cuota 2 y mensual, y las firmas **por PLAN X5 S.A.** (vendedor, con aclaración y DNI) y **del solicitante** (cliente, con aclaración y DNI). Hoja 2: Condiciones Generales a dos columnas, con el nombre y el DNI del cliente en la cláusula primera, firmadas por el adquirente y por PLAN X5 S.A. Hoja 3: Anexo de Negociación Anticipada con su número, solicitud, nombre, DNI y firma. Hoja 4: constancia de la firma electrónica. El cliente firma una sola vez y su firma se coloca en las tres partes (lo acepta expresamente antes de firmar). El vendedor firma en el Hub al generar el contrato.
 - **Fotos:** hoy la app pide las fotos pero no comprueba que se vea una cara o un DNI. Lo previsto para la etapa real: detección de cara en las selfies y lectura del código de barras del DNI para comparar número y nombre con los del contrato.
 - **Legajo completo del contrato electrónico (15/12/2026), en un solo PDF y en este orden:** 1) contrato firmado, anverso (Solicitud / Nota de Pedido) y reverso (Condiciones Generales); 2) Anexo de Negociación Anticipada, si corresponde; 3) DNI del adquirente de los dos lados; 4) certificado de pago de la primera cuota (suscripción): concepto, monto, medio de pago, fecha, origen, n.º de operación, quién lo recibió y el comprobante de la transferencia que el cliente subió en la solicitud; 5) certificado de firma electrónica. El número de solicitud y el código de firma van al pie de cada hoja.
+
+## Controles automáticos de las fotos (15/12/2026)
+En el paso de identidad, el celular revisa cada foto apenas se saca (no se manda a ningún servicio externo):
+- **Selfie de frente:** que haya una sola cara, mirando a la cámara.
+- **Selfie girando:** que haya una cara con la cabeza girada hacia un costado. Así se nota si repiten la misma foto o fotografían una foto.
+- **DNI frente:** lee el código de barras del DNI y compara el número con el DNI cargado en la operación. Si coincide, muestra «DNI 12.345.678 leído del código: coincide» con el apellido y nombre.
+- **DNI dorso:** no se revisa; queda como respaldo.
+
+Qué pasa si un control falla: la foto se marca en rojo con el motivo y se pide sacarla de nuevo. Si falla dos veces (mala luz, DNI gastado), se puede seguir igual y queda registrado como «no verificado». La única excepción: si el código del DNI dice **otro número**, no deja seguir hasta sacar la foto del DNI correcto o corregir el dato de la operación.
+Sin conexión, los controles quedan «sin verificar» y no frenan la firma.
+**No se compara la cara del DNI con la selfie:** eso es biometría y con fotos de DNI de hace años falla seguido.
+El resultado de los controles aparece en la constancia (fila «Controles automáticos», dentro del PDF y de su huella) y en la columna «controles» de la hoja Firmas (Code.gs v2.37).

@@ -159,6 +159,12 @@
   .fd-foto b { display: block; color: var(--text); font-size: .84rem; margin-bottom: 2px; }
   .fd-foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .fd-foto.ok { border-style: solid; border-color: var(--ok); }
+  .fd-foto.mal { border-style: solid; border-color: var(--bad); }
+  .fd-foto.mal::after { content: '!'; position: absolute; top: 6px; right: 8px; width: 22px; height: 22px; border-radius: 50%; background: var(--bad); color: #fff; font-weight: 800; display: grid; place-items: center; font-size: .8rem; }
+  .fd-foto.rev::after { content: '…'; position: absolute; top: 6px; right: 8px; width: 22px; height: 22px; border-radius: 50%; background: var(--muted); color: #fff; font-weight: 800; display: grid; place-items: center; font-size: .8rem; }
+  .fd-ctl { font-size: .78rem; margin: -6px 0 12px; line-height: 1.4; }
+  .fd-ctl div { margin: 2px 0; }
+  .fd-ctl .si { color: var(--ok); } .fd-ctl .no { color: var(--bad); } .fd-ctl .nd { color: var(--muted); }
   .fd-foto.ok::after { content: '✓'; position: absolute; top: 6px; right: 8px; width: 22px; height: 22px; border-radius: 50%; background: var(--ok); color: #fff; font-weight: 800; display: grid; place-items: center; font-size: .8rem; }
   .fd-check { display: flex; gap: 10px; align-items: flex-start; font-size: .86rem; line-height: 1.45; padding: 12px; border-radius: 12px; background: var(--surface-2); margin-bottom: 12px; cursor: pointer; }
   .fd-check input { width: 22px; height: 22px; flex: none; margin-top: 1px; accent-color: var(--x5); }
@@ -283,6 +289,7 @@
 <script src="x5-core.js"></script>
 <script src="gestoria-docs.js?v=3"></script>
 <script src="x5-visor.js"></script>
+<script src="fd-control.js?v=1"></script>
 <script>
 (() => {
 'use strict';
@@ -750,14 +757,30 @@ function elegirFirma(compartir) {
    del cliente (o verificación presencial con el motivo) · 4) firmas. El servidor pone la hora, guarda el
    legajo, las fotos de respaldo y la huella SHA-256 del PDF; el cliente recibe la copia y puede verificarla. */
 const FD_FOTOS = [
-  { k: 'dni_frente', t: 'DNI · frente', s: 'Foto clara, sin reflejos', cap: 'environment' },
-  { k: 'dni_dorso', t: 'DNI · dorso', s: 'Que se lea el código', cap: 'environment' },
+  { k: 'dni_frente', t: 'DNI · frente', s: 'Que se lea el código de barras', cap: 'environment' },
+  { k: 'dni_dorso', t: 'DNI · dorso', s: 'Foto clara, sin reflejos', cap: 'environment' },
   { k: 'selfie', t: 'Selfie de frente', s: 'Mirando a la cámara, quieto', cap: 'user' },
   { k: 'selfie_mov', t: 'Selfie girando', s: 'Con la cabeza girada a un costado', cap: 'user' }
 ];
 const FD_ERR = { firma_vencida: 'Pasaron más de 6 horas: empezá la firma de nuevo.', email_invalido: 'Revisá el mail.', demasiados_envios: 'Ya se mandaron 3 códigos. Usá la verificación presencial.',
   codigo_incorrecto: 'El código no es correcto.', demasiados_intentos: 'Demasiados códigos incorrectos. Empezá la firma de nuevo.', falta_consentimiento: 'Falta el consentimiento del cliente.',
   falta_verificacion: 'Falta confirmar la identidad (código o presencial).', faltan_fotos: 'Falta alguna foto de identidad.', accion_invalida: 'Falta publicar el Code.gs nuevo (v2.35) en Apps Script.' };
+// Una foto con control fallido se acepta igual después del segundo intento (mala luz, DNI gastado),
+// salvo que el código del DNI diga otro número: eso hay que corregirlo. En el ejemplo nunca bloquea.
+function fotoAceptada(W, i, k) {
+  const c = W.ctrl[i][k];
+  if (!c || c.ok !== false) return true;
+  if (DEMO) return true;
+  return !c.distinto && (W.intentos[i][k] || 0) >= 2;
+}
+function ctlLinea(W, i, x) {
+  if (W.revisando[i + x.k]) return `<div class="nd">${x.t}: revisando…</div>`;
+  const c = W.ctrl[i][x.k]; if (!c) return '';
+  if (c.ok === true) return `<div class="si">✓ ${esc(x.t)}: ${esc(c.txt)}</div>`;
+  if (c.ok === null) return `<div class="nd">${esc(x.t)}: ${esc(c.txt)}</div>`;
+  const pasa = fotoAceptada(W, i, x.k);
+  return `<div class="no">✗ ${esc(x.t)}: ${esc(c.txt)}${pasa ? ' Se puede seguir igual: queda registrado como no verificado.' : c.distinto ? '' : ' Sacala de nuevo.'}</div>`;
+}
 function fotoComprimida(file, max) {
   return new Promise((ok, mal) => {
     const url = URL.createObjectURL(file), im = new Image();
@@ -795,6 +818,7 @@ async function hojaConstancia(blob, W) {
   W.quienes.forEach((q, i) => fila(i ? 'Firmó también' : 'Firmó', `${q.nombre || '-'}${q.dni ? ' · DNI ' + q.dni : ''} (${q.id === 'receptor' ? 'quien retira' : 'titular'})`));
   fila('Consentimiento', 'Leyó los documentos y aceptó firmarlos de forma electrónica en este dispositivo.');
   fila('Identidad', W.presencial ? `Verificada en persona con el DNI a la vista (${W.motivo}). Fotos del DNI y selfies guardadas como respaldo.` : `Código de un solo uso enviado a ${W.enviado} e ingresado por el cliente. Fotos del DNI y selfies guardadas como respaldo.`);
+  if (window.FDControl && W.ctrl) W.quienes.forEach((q, i) => { const t = FDControl.resumen(W.ctrl[i]); if (t) fila(i ? 'Controles (' + (q.nombre || 'firmante') + ')' : 'Controles automáticos', t); });
   fila('Inicio (servidor)', new Date(W.inicio).toLocaleString('es-AR'));
   fila('Firma (dispositivo)', new Date().toLocaleString('es-AR'));
   fila('Atendió', `${user.nombre} · ${user.rol}`);
@@ -820,7 +844,7 @@ async function firmarEnPantalla() {
   const ids = seleccion.ids.slice(); if (!ids.length) return X5.toast('Elegí al menos un documento.', 'bad');
   const copias = {}; ids.forEach(id => { copias[id] = 1; });
   const W = { paso: 1, docs: GDocs.documentos(actual, ajustes(), ids, copias), quienes: GDocs.firmantes(actual, ids), consent: false, presencial: false, motivo: '', email: '', enviado: '', codigo: '' };
-  W.fotos = W.quienes.map(() => ({}));
+  W.fotos = W.quienes.map(() => ({})); W.ctrl = W.quienes.map(() => ({})); W.intentos = W.quienes.map(() => ({})); W.revisando = {};
   const t0 = X5.toast('Preparando la firma…', '', 30000);
   let r; try { r = await post({ action: 'gestoria_firma_iniciar', id: actual.id }); } catch (e) { r = { ok: false, error: e.message }; } finally { t0.remove(); }
   if (r.error === 'sesion_vencida') return vencida();
@@ -846,15 +870,27 @@ async function firmarEnPantalla() {
         b.onclick = () => { b.remove(); d.style.display = ''; }; document.body.appendChild(b); window.scrollTo(0, 0);
       };
     } else if (W.paso === 2) {
-      const listo = W.fotos.every(fo => FD_FOTOS.every(x => fo[x.k]));
-      d = capa(`${barra()}<h2>Identidad</h2><p>Sacale las fotos con este celular. Quedan guardadas como respaldo de la firma, fuera del documento.</p>
+      if (window.FDControl) FDControl.precargar();
+      const listo = W.fotos.every((fo, i) => FD_FOTOS.every(x => fo[x.k] && fotoAceptada(W, i, x.k))) && !Object.keys(W.revisando).length;
+      const estado = (i, k) => { const c = W.ctrl[i][k]; return W.revisando[i + k] ? 'rev' : !W.fotos[i][k] ? '' : !c || c.ok !== false ? 'ok' : 'mal'; };
+      d = capa(`${barra()}<h2>Identidad</h2><p>Sacale las fotos con este celular. Quedan guardadas como respaldo de la firma, fuera del documento. Se revisa que haya una cara en las selfies y se lee el código de barras del DNI.</p>
         ${W.quienes.map((q, i) => `<div class="fd-quien">${esc(q.nombre || (q.id === 'receptor' ? 'Quien retira' : 'Titular'))}${q.dni ? ' · DNI ' + esc(q.dni) : ''}</div>
-          <div class="fd-fotos">${FD_FOTOS.map(x => `<label class="fd-foto ${W.fotos[i][x.k] ? 'ok' : ''}">${W.fotos[i][x.k] ? `<img src="${W.fotos[i][x.k]}" alt="">` : `<span><b>${x.t}</b>${x.s}</span>`}<input type="file" accept="image/*" capture="${x.cap}" data-i="${i}" data-k="${x.k}" hidden></label>`).join('')}</div>`).join('')}
+          <div class="fd-fotos">${FD_FOTOS.map(x => `<label class="fd-foto ${estado(i, x.k)}">${W.fotos[i][x.k] ? `<img src="${W.fotos[i][x.k]}" alt="">` : `<span><b>${x.t}</b>${x.s}</span>`}<input type="file" accept="image/*" capture="${x.cap}" data-i="${i}" data-k="${x.k}" hidden></label>`).join('')}</div>
+          <div class="fd-ctl">${FD_FOTOS.map(x => ctlLinea(W, i, x)).join('')}</div>`).join('')}
         ${pie(listo)}`);
       d.querySelectorAll('input[type=file]').forEach(inp => inp.onchange = async () => {
         const fl = inp.files[0]; if (!fl) return;
-        try { W.fotos[+inp.dataset.i][inp.dataset.k] = await fotoComprimida(fl); } catch (e) { return X5.toast('No se pudo leer la foto. Probá de nuevo.', 'bad'); }
-        const sc = d.querySelector('.firmar').scrollTop; pintar(); document.querySelector('#capa .firmar').scrollTop = sc;
+        const i = +inp.dataset.i, k = inp.dataset.k, clave = i + k;
+        try { W.fotos[i][k] = await fotoComprimida(fl); } catch (e) { return X5.toast('No se pudo leer la foto. Probá de nuevo.', 'bad'); }
+        delete W.ctrl[i][k];
+        const repintar = () => { if (W.paso !== 2) return; const f = document.querySelector('#capa .firmar'), sc = f ? f.scrollTop : 0; pintar(); const g = document.querySelector('#capa .firmar'); if (g) g.scrollTop = sc; };
+        if (window.FDControl && ['selfie', 'selfie_mov', 'dni_frente'].includes(k)) {
+          W.revisando[clave] = true; repintar();
+          let c; try { c = await FDControl.revisar(k, fl, W.quienes[i].dni); } catch (e) { c = { ok: null, txt: 'No se pudo revisar la foto.' }; }
+          delete W.revisando[clave];
+          if (c) { W.ctrl[i][k] = c; if (c.ok === false) W.intentos[i][k] = (W.intentos[i][k] || 0) + 1; }
+        }
+        repintar();
       });
     } else if (W.paso === 3) {
       const listo = W.presencial ? !!W.motivo.trim() : /^\d{6}$/.test(W.codigo) && !!W.enviado;
@@ -914,7 +950,8 @@ async function firmarEnPantalla() {
     try {
       r = await post({ action: 'gestoria_firma_cerrar', id: actual.id, fid: W.fid, consentimiento: W.consent, codigo: W.presencial ? '' : W.codigo, motivo_presencial: W.presencial ? W.motivo : '',
         firmantes: W.quienes.map(q => ({ rol: q.id === 'receptor' ? 'retira' : 'titular', nombre: q.nombre || '', dni: q.dni || '' })), evidencias: W.fotos, pdf: b64,
-        documentos: W.docs.map(x => x.titulo), dispositivo: dispositivoTxt(), ubicacion: W.ubic }, 180000);
+        documentos: W.docs.map(x => x.titulo), dispositivo: dispositivoTxt(), ubicacion: W.ubic,
+        controles: window.FDControl ? W.quienes.map((q, i) => FDControl.resumen(W.ctrl[i])).filter(Boolean).join(' | ') : '' }, 180000);
     } catch (e) { r = { ok: false, error: e.message }; }
     if (r.error === 'sesion_vencida') return vencida();
     if (!r.ok) {

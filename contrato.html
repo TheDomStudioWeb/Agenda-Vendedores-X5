@@ -43,6 +43,11 @@
   .foto b { display: block; color: var(--graphite); font-size: 13px; margin-bottom: 2px; }
   .foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .foto.ok { border-style: solid; border-color: var(--ok); }
+  .foto.mal { border-style: solid; border-color: #E30613; }
+  .foto.mal::after { content: '!'; position: absolute; top: 6px; right: 8px; width: 22px; height: 22px; border-radius: 50%; background: #E30613; color: #fff; font-weight: 800; display: grid; place-items: center; font-size: 12px; }
+  .foto.rev::after { content: '…'; position: absolute; top: 6px; right: 8px; width: 22px; height: 22px; border-radius: 50%; background: #8A8F96; color: #fff; font-weight: 800; display: grid; place-items: center; font-size: 12px; }
+  .fotos-ctl { font-size: 12.5px; line-height: 1.45; margin-top: 10px; }
+  .fotos-ctl div { margin: 3px 0; } .fotos-ctl .si { color: var(--ok); } .fotos-ctl .no { color: #C0050F; } .fotos-ctl .nd { color: #8A8F96; }
   .foto.ok::after { content: '✓'; position: absolute; top: 6px; right: 8px; width: 22px; height: 22px; border-radius: 50%; background: var(--ok); color: #fff; font-weight: 800; display: grid; place-items: center; font-size: 12px; }
   label.l { display: block; font-size: 12px; font-weight: 700; color: var(--steel); margin-bottom: 6px; }
   input.cod { width: 100%; font: inherit; font-size: 28px; font-weight: 800; letter-spacing: .4em; text-align: center; padding: 14px; border: 1.5px solid var(--silver); border-radius: 14px; }
@@ -104,6 +109,7 @@
     <p class="lead">Sacá las fotos con buena luz. Quedan guardadas como respaldo de tu firma, fuera del contrato.</p>
     <div class="pasos"><span class="on"></span><span class="on"></span><span class="on"></span><span></span><span></span></div>
     <div class="fotos" id="fotos"></div>
+    <div class="fotos-ctl" id="fotos-ctl"></div>
   </section>
 
   <!-- 4. Código -->
@@ -142,6 +148,7 @@
 
 <script src="libs/pdf-lib.min.js"></script>
 <script src="contrato-textos.js"></script>
+<script src="fd-control.js?v=1"></script>
 <script>
 'use strict';
 /* Contrato electrónico (Firma DOM). El asesor manda un enlace; el cliente lee su contrato (con el número real del
@@ -189,12 +196,12 @@ const nombre = () => `${C.adquirente.nombres} ${C.adquirente.apellido}`;
 })();
 
 const FOTOS = [
-  { k: 'dni_frente', t: 'DNI · frente', s: 'Foto clara, sin reflejos', cap: 'environment' },
-  { k: 'dni_dorso', t: 'DNI · dorso', s: 'Que se lea el código', cap: 'environment' },
+  { k: 'dni_frente', t: 'DNI · frente', s: 'Que se lea el código de barras', cap: 'environment' },
+  { k: 'dni_dorso', t: 'DNI · dorso', s: 'Foto clara, sin reflejos', cap: 'environment' },
   { k: 'selfie', t: 'Selfie de frente', s: 'Mirando a la cámara', cap: 'user' },
   { k: 'selfie_mov', t: 'Selfie girando', s: 'Con la cabeza girada a un costado', cap: 'user' }
 ];
-const F = {}; let paso = 1, enviado = '', pdfBlob = null, hash = '';
+const F = {}, CTL = {}, INT = {}, REV = {}; let paso = 1, enviado = '', pdfBlob = null, hash = '';
 
 /* ── Pantallas ── */
 function iniciar() {
@@ -208,10 +215,19 @@ function iniciar() {
   $('fotos').innerHTML = FOTOS.map(x => `<label class="foto" data-k="${x.k}"><span><b>${x.t}</b>${x.s}</span><input type="file" accept="image/*" capture="${x.cap}" hidden></label>`).join('');
   document.querySelectorAll('.foto input').forEach(inp => inp.onchange = async () => {
     const fl = inp.files[0]; if (!fl) return; const lab = inp.closest('.foto');
-    try { F[lab.dataset.k] = await comprimir(fl); } catch (e) { return error('No se pudo leer la foto. Probá de nuevo.'); }
-    lab.classList.add('ok'); lab.querySelector('span') && lab.querySelector('span').remove();
-    let im = lab.querySelector('img'); if (!im) { im = document.createElement('img'); lab.prepend(im); } im.src = F[lab.dataset.k]; botones();
+    const k = lab.dataset.k;
+    try { F[k] = await comprimir(fl); } catch (e) { return error('No se pudo leer la foto. Probá de nuevo.'); }
+    lab.querySelector('span') && lab.querySelector('span').remove();
+    let im = lab.querySelector('img'); if (!im) { im = document.createElement('img'); lab.prepend(im); } im.src = F[k];
+    delete CTL[k];
+    if (window.FDControl && ['selfie', 'selfie_mov', 'dni_frente'].includes(k)) {
+      REV[k] = true; pintarCtl(); botones();
+      let c; try { c = await FDControl.revisar(k, fl, C.adquirente.dni); } catch (e) { c = { ok: null, txt: 'No se pudo revisar la foto.' }; }
+      delete REV[k]; if (c) { CTL[k] = c; if (c.ok === false) INT[k] = (INT[k] || 0) + 1; }
+    }
+    pintarCtl(); botones();
   });
+  if (window.FDControl) FDControl.precargar();
   ['c-cond', 'c-anexo', 'c-firma'].forEach(id => { $(id).onchange = botones; });
   $('cod').oninput = (e) => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); botones(); };
   $('b-reenviar').onclick = () => { mandarCodigo(); };
@@ -228,9 +244,20 @@ function contratoHTML() {
     ${C.sistema_anexo ? `<h3>Anexo negociación anticipada · Nº ${esc(C.anexo_nro)}</h3>${window.X5_ANEXO.map(x => `<p>${esc(x)}</p>`).join('')}` : ''}
     <p style="color:#55595F">Firmado por PLAN X5 S.A.: ${esc(C.vendedor.nombre)} · DNI ${esc(C.vendedor.dni)}. Tu firma se coloca en la Solicitud, en las Condiciones Generales${C.sistema_anexo ? ' y en el Anexo' : ''}.</p>`;
 }
+// Control fallido: se acepta después del segundo intento, salvo que el DNI del código sea otro. En el ejemplo nunca bloquea.
+const aceptada = (k) => { const c = CTL[k]; return !c || c.ok !== false || DEMO || (!c.distinto && (INT[k] || 0) >= 2); };
+function pintarCtl() {
+  document.querySelectorAll('.foto').forEach(l => { const k = l.dataset.k, c = CTL[k]; l.classList.remove('ok', 'mal', 'rev'); if (!F[k]) return; l.classList.add(REV[k] ? 'rev' : c && c.ok === false ? 'mal' : 'ok'); });
+  $('fotos-ctl').innerHTML = FOTOS.map(x => { const c = CTL[x.k];
+    if (REV[x.k]) return `<div class="nd">${x.t}: revisando…</div>`;
+    if (!c) return '';
+    if (c.ok === true) return `<div class="si">✓ ${esc(x.t)}: ${esc(c.txt)}</div>`;
+    if (c.ok === null) return `<div class="nd">${esc(x.t)}: ${esc(c.txt)}</div>`;
+    return `<div class="no">✗ ${esc(x.t)}: ${esc(c.txt)}${aceptada(x.k) ? (DEMO ? ' (En el ejemplo se puede seguir igual.)' : ' Se puede seguir igual: queda registrado como no verificado.') : c.distinto ? '' : ' Sacala de nuevo.'}</div>`; }).join('');
+}
 function listo(n) {
   if (n === 2) return $('c-cond').checked && $('c-firma').checked && (!C.sistema_anexo || $('c-anexo').checked);
-  if (n === 3) return FOTOS.every(x => F[x.k]);
+  if (n === 3) return FOTOS.every(x => F[x.k] && aceptada(x.k)) && !Object.keys(REV).length;
   if (n === 4) return /^\d{6}$/.test($('cod').value);
   if (n === 5) return trazos > 0;
   return true;
@@ -473,6 +500,7 @@ async function armarPDF(firma) {
   fila2('Por PLAN X5 S.A.', `${C.vendedor.nombre} · DNI ${C.vendedor.dni} (firmó al generar el contrato)`);
   fila2('Consentimiento', 'Leyó el contrato completo, aceptó las condiciones y aceptó firmarlo de forma electrónica.');
   fila2('Identidad', `Código de un solo uso enviado a ${enviado} (mail declarado en la solicitud) e ingresado por el cliente. Fotos del DNI y selfies guardadas como respaldo.`);
+  if (window.FDControl) { const t = FDControl.resumen(CTL); if (t) fila2('Controles automáticos', t); }
   fila2('Inicio (servidor)', new Date(C.inicio).toLocaleString('es-AR')); fila2('Firma (dispositivo)', new Date().toLocaleString('es-AR'));
   fila2('Canal', 'Enlace personal enviado por el asesor · firmado desde el celular del cliente'); fila2('Dispositivo', dispositivo());
   yc -= 8;
