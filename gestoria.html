@@ -148,6 +148,25 @@
   .pad-h b { font-size: .88rem; }
   .pad-w { position: relative; border-radius: 14px; overflow: hidden; border: 1.5px dashed var(--line-strong); background: #fff; }
   .pad-w canvas { display: block; width: 100%; height: 200px; touch-action: none; }
+  /* Firma DOM: pasos, fotos de identidad y código */
+  .fd-pasos { display: flex; gap: 4px; margin: 2px 0 12px; }
+  .fd-pasos i { flex: 1; height: 4px; border-radius: 2px; background: var(--line-strong); }
+  .fd-pasos i.on { background: var(--x5); }
+  .fd-paso { font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--x5); margin-bottom: 4px; }
+  .fd-quien { font-size: .9rem; font-weight: 700; margin: 6px 0 8px; }
+  .fd-fotos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .fd-foto { position: relative; aspect-ratio: 4 / 3; border: 1.5px dashed var(--line-strong); border-radius: 12px; display: grid; place-items: center; text-align: center; padding: 8px; font-size: .76rem; color: var(--muted); overflow: hidden; cursor: pointer; background: var(--surface-2); line-height: 1.3; }
+  .fd-foto b { display: block; color: var(--text); font-size: .84rem; margin-bottom: 2px; }
+  .fd-foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .fd-foto.ok { border-style: solid; border-color: var(--ok); }
+  .fd-foto.ok::after { content: '✓'; position: absolute; top: 6px; right: 8px; width: 22px; height: 22px; border-radius: 50%; background: var(--ok); color: #fff; font-weight: 800; display: grid; place-items: center; font-size: .8rem; }
+  .fd-check { display: flex; gap: 10px; align-items: flex-start; font-size: .86rem; line-height: 1.45; padding: 12px; border-radius: 12px; background: var(--surface-2); margin-bottom: 12px; cursor: pointer; }
+  .fd-check input { width: 22px; height: 22px; flex: none; margin-top: 1px; accent-color: var(--x5); }
+  .fd-docs { margin: 0 0 12px; padding-left: 18px; font-size: .86rem; }
+  .fd-cod { font-size: 1.5rem !important; letter-spacing: .35em; text-align: center; font-weight: 800; }
+  .fd-ok { padding: 12px; border-radius: 12px; background: var(--ok-soft); font-size: .84rem; line-height: 1.5; margin-bottom: 12px; word-break: break-word; }
+  .fd-ok code { font-weight: 800; font-size: .95rem; }
+  #fd-volver-firma { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(18px + var(--safe-bottom)); z-index: 960; box-shadow: 0 8px 24px rgba(0,0,0,.45); }
   .pad-w span { position: absolute; left: 24px; right: 24px; bottom: 34px; border-top: 1px solid #d9dde2; padding-top: 4px; text-align: center; color: #a3a9b1; font-size: .74rem; pointer-events: none; }
   .firmar .row { margin-top: 6px; }
   .opc { display: grid; gap: 8px; margin: 10px 0 14px; }
@@ -690,46 +709,203 @@ function elegirFirma(compartir) {
   if (!edita() || actual.anulada) return hacerPDF(compartir);
   const d = capa(`<h2>¿Cómo se firma?</h2><div class="opc">
       <button id="e-papel"><b>En papel</b><span>PDF para imprimir, con original y duplicado según lo elegido.</span></button>
-      <button id="e-pantalla"><b>En pantalla, ahora</b><span>Una copia de cada documento, firmada en el celular. Se guarda como legajo en Drive.</span></button></div>
+      <button id="e-pantalla"><b>En pantalla, ahora (Firma DOM)</b><span>Una copia firmada en el celular, con fotos del DNI y selfie, código al mail del cliente y constancia verificable. Se guarda como legajo en Drive.</span></button></div>
     <button class="btn btn-ghost" id="e-no">Cancelar</button>`);
   d.querySelector('#e-no').onclick = cerrarCapa;
   d.querySelector('#e-papel').onclick = () => { cerrarCapa(); hacerPDF(compartir); };
   d.querySelector('#e-pantalla').onclick = () => { cerrarCapa(); firmarEnPantalla(); };
 }
 
-function firmarEnPantalla() {
+/* ── Firma DOM: firma electrónica con respaldo (v2.35) ──────────────
+   Pasos: 1) lectura y consentimiento · 2) identidad (DNI y selfies de cada firmante) · 3) código al mail
+   del cliente (o verificación presencial con el motivo) · 4) firmas. El servidor pone la hora, guarda el
+   legajo, las fotos de respaldo y la huella SHA-256 del PDF; el cliente recibe la copia y puede verificarla. */
+const FD_FOTOS = [
+  { k: 'dni_frente', t: 'DNI · frente', s: 'Foto clara, sin reflejos', cap: 'environment' },
+  { k: 'dni_dorso', t: 'DNI · dorso', s: 'Que se lea el código', cap: 'environment' },
+  { k: 'selfie', t: 'Selfie de frente', s: 'Mirando a la cámara, quieto', cap: 'user' },
+  { k: 'selfie_mov', t: 'Selfie girando', s: 'Con la cabeza girada a un costado', cap: 'user' }
+];
+const FD_ERR = { firma_vencida: 'Pasaron más de 6 horas: empezá la firma de nuevo.', email_invalido: 'Revisá el mail.', demasiados_envios: 'Ya se mandaron 3 códigos. Usá la verificación presencial.',
+  codigo_incorrecto: 'El código no es correcto.', demasiados_intentos: 'Demasiados códigos incorrectos. Empezá la firma de nuevo.', falta_consentimiento: 'Falta el consentimiento del cliente.',
+  falta_verificacion: 'Falta confirmar la identidad (código o presencial).', faltan_fotos: 'Falta alguna foto de identidad.', accion_invalida: 'Falta publicar el Code.gs nuevo (v2.35) en Apps Script.' };
+function fotoComprimida(file, max) {
+  return new Promise((ok, mal) => {
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => { const e = Math.min(1, (max || 1100) / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * e); c.height = Math.round(im.height * e); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg', 0.74)); };
+    im.onerror = () => { URL.revokeObjectURL(url); mal(new Error('foto')); };
+    im.src = url;
+  });
+}
+function ubicacionActual() {
+  return new Promise((ok) => {
+    if (!navigator.geolocation) return ok(null);
+    const t = setTimeout(() => ok(null), 7000);
+    navigator.geolocation.getCurrentPosition((p) => { clearTimeout(t); ok({ lat: p.coords.latitude, lng: p.coords.longitude, precision: p.coords.accuracy }); }, () => { clearTimeout(t); ok(null); }, { enableHighAccuracy: true, timeout: 6500, maximumAge: 60000 });
+  });
+}
+const dispositivoTxt = () => { const u = navigator.userAgent; const so = /Android [\d.]+/.exec(u) || /iPhone OS [\d_]+/.exec(u) || /Windows NT [\d.]+/.exec(u) || /Mac OS X [\d_]+/.exec(u); const nav = /(Chrome|CriOS|Firefox|Safari|Edg)\/[\d.]+/.exec(u); return [so && so[0].replace(/_/g, '.'), nav && nav[0], screen.width + '×' + screen.height].filter(Boolean).join(' · '); };
+
+// Hoja de constancia al final del PDF: qué se firmó, quién, cómo se verificó la identidad y cómo comprobarlo
+async function hojaConstancia(blob, W) {
+  const P = PDFLib, pdf = await P.PDFDocument.load(await blob.arrayBuffer());
+  const f = await pdf.embedFont(P.StandardFonts.Helvetica), fb = await pdf.embedFont(P.StandardFonts.HelveticaBold);
+  const pg = pdf.addPage([595.28, 841.89]), M = 48, gris = P.rgb(.38, .38, .4), rojo = P.rgb(.89, .09, .18);
+  let y = 790;
+  const txt = (t, o) => { o = o || {}; const fu = o.b ? fb : f, s = o.s || 10, ancho = 595.28 - 2 * M - (o.x || 0);
+    const pal = String(t).split(' '); let l = '';
+    const lineas = []; pal.forEach(w => { const p = l ? l + ' ' + w : w; if (fu.widthOfTextAtSize(p, s) > ancho) { lineas.push(l); l = w; } else l = p; }); if (l) lineas.push(l);
+    lineas.forEach(li => { pg.drawText(li, { x: M + (o.x || 0), y, size: s, font: fu, color: o.c || P.rgb(.1, .1, .12) }); y -= s * 1.42; }); y -= o.gap || 0; };
+  const fila = (k, v) => { pg.drawText(k, { x: M, y, size: 9, font: fb, color: gris }); const y0 = y; txt(v, { x: 150, s: 9.5 }); if (y > y0 - 13) y = y0 - 13; y -= 2; };
+  pg.drawRectangle({ x: 0, y: 812, width: 595.28, height: 30, color: rojo });
+  txt('CONSTANCIA DE FIRMA ELECTRÓNICA', { b: true, s: 15, gap: 2 });
+  txt('Firma electrónica (Ley 25.506, art. 5) con respaldo de identidad. Esta hoja forma parte del documento.', { s: 9, c: gris, gap: 10 });
+  fila('Código de firma', W.fid);
+  fila('Operación', `${actual.tipo === 'rescision' ? 'Rescisión' : 'Entrega de unidad'} · ${GDocs.empresa(ajustes(), actual.empresa).nombre} · ${[actual.marca, actual.modelo].filter(Boolean).join(' ')}${actual.dominio ? ' · dominio ' + actual.dominio : ''}`);
+  fila('Documentos firmados', W.docs.map(d => d.titulo).join(', '));
+  W.quienes.forEach((q, i) => fila(i ? 'Firmó también' : 'Firmó', `${q.nombre || '-'}${q.dni ? ' · DNI ' + q.dni : ''} (${q.id === 'receptor' ? 'quien retira' : 'titular'})`));
+  fila('Consentimiento', 'Leyó los documentos y aceptó firmarlos de forma electrónica en este dispositivo.');
+  fila('Identidad', W.presencial ? `Verificada en persona con el DNI a la vista (${W.motivo}). Fotos del DNI y selfies guardadas como respaldo.` : `Código de un solo uso enviado a ${W.enviado} e ingresado por el cliente. Fotos del DNI y selfies guardadas como respaldo.`);
+  fila('Inicio (servidor)', new Date(W.inicio).toLocaleString('es-AR'));
+  fila('Firma (dispositivo)', new Date().toLocaleString('es-AR'));
+  fila('Atendió', `${user.nombre} · ${user.rol}`);
+  fila('Dispositivo', dispositivoTxt());
+  fila('Ubicación', W.ubic ? `${W.ubic.lat.toFixed(5)}, ${W.ubic.lng.toFixed(5)} (±${Math.round(W.ubic.precision)} m)` : 'No disponible');
+  y -= 6;
+  // Miniaturas de las selfies de frente (las fotos completas quedan en el respaldo, fuera del PDF)
+  let x = M;
+  for (let i = 0; i < W.fotos.length; i++) {
+    const im = await pdf.embedJpg(W.fotos[i].selfie), h = 92, w = im.width * h / im.height;
+    pg.drawImage(im, { x, y: y - h, width: w, height: h }); pg.drawText(W.quienes[i].nombre || '', { x, y: y - h - 11, size: 7.5, font: f, color: gris }); x += w + 14;
+  }
+  y -= 120;
+  txt('Cómo comprobar este documento', { b: true, s: 11, gap: 2 });
+  txt(`Entrá a ${W.verificar.split('?')[0]} y escribí el código ${W.fid}. Si además subís este PDF, la página calcula su huella digital (SHA-256) y la compara con la que se registró al firmar: cualquier cambio en el archivo, por mínimo que sea, hace que no coincida.`, { s: 9.5, gap: 8 });
+  txt('X5 Cuyo · Hub Comercial · Firma DOM by The DOM Studio Web', { s: 8, c: gris });
+  pdf.setTitle(GDocs.nombreLegajo(actual) + ' (firmado ' + W.fid + ')'); pdf.setSubject('Firma electrónica ' + W.fid);
+  pdf.getInfoDict().set(P.PDFName.of('FirmaDOM'), P.PDFString.of(W.fid)); // en texto plano: la página de verificación lo encuentra sola
+  return new Blob([await pdf.save({ useObjectStreams: false })], { type: 'application/pdf' });
+}
+
+async function firmarEnPantalla() {
   const ids = seleccion.ids.slice(); if (!ids.length) return X5.toast('Elegí al menos un documento.', 'bad');
   const copias = {}; ids.forEach(id => { copias[id] = 1; });
-  const docs = GDocs.documentos(actual, ajustes(), ids, copias), quienes = GDocs.firmantes(actual, ids);
-  const d = capa(`<h2>Firma en pantalla</h2>
-    <p>Se arma <b>una copia</b> de: ${esc(docs.map(x => x.titulo).join(', '))}. Al terminar se guarda como legajo en Drive.</p>
-    ${quienes.map(q => `<div class="pad" data-q="${q.id}"><div class="pad-h"><b>Firma de ${esc(q.nombre || (q.id === 'receptor' ? 'quien retira' : 'el titular'))}${q.dni ? ' · DNI ' + esc(q.dni) : ''}</b><button type="button" class="btn btn-ghost btn-sm" data-borrar>Borrar</button></div>
-      <div class="pad-w"><canvas></canvas><span>Firmá con el dedo dentro del recuadro</span></div></div>`).join('')}
-    ${actual.legajo_url ? '<p style="color:var(--warn)">Esta operación ya tiene legajo: el firmado lo reemplaza (el anterior queda 30 días en la papelera de Drive).</p>' : ''}
-    <div class="row"><button class="btn btn-ghost" id="f-no">Cancelar</button><button class="btn" id="f-si">Firmar y guardar</button></div>`);
-  const pads = {};
-  d.querySelectorAll('.pad').forEach(el => { const p = crearPad(el.querySelector('canvas')); pads[el.dataset.q] = p; el.querySelector('[data-borrar]').onclick = p.borrar; });
-  d.querySelector('#f-no').onclick = cerrarCapa;
-  d.querySelector('#f-si').onclick = async () => {
-    const falta = quienes.find(q => pads[q.id].vacia());
+  const W = { paso: 1, docs: GDocs.documentos(actual, ajustes(), ids, copias), quienes: GDocs.firmantes(actual, ids), consent: false, presencial: false, motivo: '', email: '', enviado: '', codigo: '' };
+  W.fotos = W.quienes.map(() => ({}));
+  const t0 = X5.toast('Preparando la firma…', '', 30000);
+  let r; try { r = await post({ action: 'gestoria_firma_iniciar', id: actual.id }); } catch (e) { r = { ok: false, error: e.message }; } finally { t0.remove(); }
+  if (r.error === 'sesion_vencida') return vencida();
+  if (!r.ok) return X5.toast(FD_ERR[r.error] || ERR[r.error] || 'No se pudo empezar la firma.', 'bad', 4500);
+  Object.assign(W, { fid: r.fid, inicio: r.inicio, verificar: r.verificar });
+  const barra = () => `<div class="fd-pasos">${[1, 2, 3, 4].map(n => `<i class="${n <= W.paso ? 'on' : ''}"></i>`).join('')}</div><div class="fd-paso">Paso ${W.paso} de 4 · Firma ${esc(W.fid)}</div>`;
+  const pie = (sig, txtSig) => `<div class="row"><button class="btn btn-ghost" id="w-atras">${W.paso === 1 ? 'Cancelar' : 'Atrás'}</button><button class="btn" id="w-sig" ${sig ? '' : 'disabled'}>${txtSig || 'Seguir'}</button></div>`;
+  const ir = (n) => { W.paso = n; pintar(); };
+  const atras = () => { if (W.paso === 1) { if (confirm('¿Cancelar la firma?')) cerrarCapa(); } else ir(W.paso - 1); };
+
+  function pintar() {
+    let d;
+    if (W.paso === 1) {
+      d = capa(`${barra()}<h2>Antes de firmar</h2>
+        <p>El cliente va a firmar <b>una copia</b> de:</p><ol class="fd-docs">${W.docs.map(x => `<li>${esc(x.titulo)}</li>`).join('')}</ol>
+        <button class="btn btn-ghost" id="w-leer" style="margin-bottom:12px">Ver los documentos</button>
+        <label class="fd-check"><input type="checkbox" id="w-cons" ${W.consent ? 'checked' : ''}><span><b>${esc(W.quienes.map(q => q.nombre || 'El cliente').join(' y '))}:</b> leí los documentos y acepto firmarlos de forma electrónica en este dispositivo. Mis fotos, mi firma y los datos de esta firma quedan registrados como respaldo.</span></label>
+        ${actual.legajo_url ? '<p style="color:var(--warn)">Esta operación ya tiene legajo: el firmado lo reemplaza (el anterior queda 30 días en la papelera de Drive).</p>' : ''}
+        ${pie(W.consent)}`);
+      d.querySelector('#w-cons').onchange = (e) => { W.consent = e.target.checked; d.querySelector('#w-sig').disabled = !W.consent; };
+      d.querySelector('#w-leer').onclick = () => {
+        d.style.display = 'none'; const b = document.createElement('button'); b.className = 'btn'; b.id = 'fd-volver-firma'; b.textContent = 'Volver a la firma';
+        b.onclick = () => { b.remove(); d.style.display = ''; }; document.body.appendChild(b); window.scrollTo(0, 0);
+      };
+    } else if (W.paso === 2) {
+      const listo = W.fotos.every(fo => FD_FOTOS.every(x => fo[x.k]));
+      d = capa(`${barra()}<h2>Identidad</h2><p>Sacale las fotos con este celular. Quedan guardadas como respaldo de la firma, fuera del documento.</p>
+        ${W.quienes.map((q, i) => `<div class="fd-quien">${esc(q.nombre || (q.id === 'receptor' ? 'Quien retira' : 'Titular'))}${q.dni ? ' · DNI ' + esc(q.dni) : ''}</div>
+          <div class="fd-fotos">${FD_FOTOS.map(x => `<label class="fd-foto ${W.fotos[i][x.k] ? 'ok' : ''}">${W.fotos[i][x.k] ? `<img src="${W.fotos[i][x.k]}" alt="">` : `<span><b>${x.t}</b>${x.s}</span>`}<input type="file" accept="image/*" capture="${x.cap}" data-i="${i}" data-k="${x.k}" hidden></label>`).join('')}</div>`).join('')}
+        ${pie(listo)}`);
+      d.querySelectorAll('input[type=file]').forEach(inp => inp.onchange = async () => {
+        const fl = inp.files[0]; if (!fl) return;
+        try { W.fotos[+inp.dataset.i][inp.dataset.k] = await fotoComprimida(fl); } catch (e) { return X5.toast('No se pudo leer la foto. Probá de nuevo.', 'bad'); }
+        const sc = d.querySelector('.firmar').scrollTop; pintar(); document.querySelector('#capa .firmar').scrollTop = sc;
+      });
+    } else if (W.paso === 3) {
+      const listo = W.presencial ? !!W.motivo.trim() : /^\d{6}$/.test(W.codigo) && !!W.enviado;
+      d = capa(`${barra()}<h2>Confirmar la identidad</h2>
+        ${W.presencial ? `<p>Sin código: confirmás vos, en persona, que el DNI corresponde a quien firma.</p>
+          <div class="field"><label for="w-mot">Motivo</label><input id="w-mot" value="${esc(W.motivo)}" placeholder="Ej.: el cliente no tiene mail; DNI a la vista"></div>
+          <button type="button" class="btn btn-ghost btn-sm" id="w-amail" style="margin-bottom:12px">Mejor mandar el código por mail</button>`
+        : `<p>Le mandamos un código de 6 números al mail del cliente. También le llega ahí la copia firmada.</p>
+          <div class="field"><label for="w-mail">Mail del cliente</label><input id="w-mail" type="email" inputmode="email" autocomplete="off" value="${esc(W.email)}" placeholder="nombre@correo.com"></div>
+          <button type="button" class="btn ${W.enviado ? 'btn-ghost' : ''}" id="w-env" style="margin-bottom:12px">${W.enviado ? 'Volver a mandar el código' : 'Mandar el código'}</button>
+          ${W.enviado ? `<p>Enviado a <b>${esc(W.enviado)}</b>. Que el cliente lo busque (también en Spam) y lo escriba acá:</p>
+          <div class="field"><input id="w-cod" class="fd-cod" inputmode="numeric" maxlength="6" autocomplete="one-time-code" value="${esc(W.codigo)}" placeholder="······"></div>` : ''}
+          <button type="button" class="btn btn-ghost btn-sm" id="w-apres" style="margin-bottom:12px">El cliente no tiene mail</button>`}
+        ${pie(listo)}`);
+      const sig = d.querySelector('#w-sig'), chk = () => { sig.disabled = !(W.presencial ? !!W.motivo.trim() : /^\d{6}$/.test(W.codigo) && !!W.enviado); };
+      if (W.presencial) { d.querySelector('#w-mot').oninput = (e) => { W.motivo = e.target.value; chk(); }; d.querySelector('#w-amail').onclick = () => { W.presencial = false; pintar(); }; }
+      else {
+        d.querySelector('#w-mail').oninput = (e) => { W.email = e.target.value.trim(); };
+        d.querySelector('#w-apres').onclick = () => { W.presencial = true; if (!W.motivo) W.motivo = 'El cliente no tiene mail; DNI a la vista'; pintar(); };
+        if (d.querySelector('#w-cod')) d.querySelector('#w-cod').oninput = (e) => { W.codigo = e.target.value.replace(/\D/g, '').slice(0, 6); e.target.value = W.codigo; chk(); };
+        d.querySelector('#w-env').onclick = async (ev) => {
+          const b = ev.target; b.disabled = true; b.textContent = 'Mandando…';
+          let x; try { x = await post({ action: 'gestoria_firma_codigo', fid: W.fid, email: W.email }); } catch (e) { x = { ok: false, error: e.message }; }
+          if (x.error === 'sesion_vencida') return vencida();
+          if (!x.ok) { b.disabled = false; b.textContent = 'Mandar el código'; return X5.toast(FD_ERR[x.error] || ERR[x.error] || 'No se pudo mandar el código.', 'bad', 4500); }
+          W.enviado = x.enviado; W.codigo = ''; pintar(); const c = document.getElementById('w-cod'); if (c) c.focus();
+        };
+      }
+    } else {
+      d = capa(`${barra()}<h2>Firmas</h2><p>Que cada uno firme con el dedo. Al terminar se arma el PDF, se guarda como legajo y queda la constancia de la firma.</p>
+        ${W.quienes.map(q => `<div class="pad" data-q="${q.id}"><div class="pad-h"><b>Firma de ${esc(q.nombre || (q.id === 'receptor' ? 'quien retira' : 'el titular'))}${q.dni ? ' · DNI ' + esc(q.dni) : ''}</b><button type="button" class="btn btn-ghost btn-sm" data-borrar>Borrar</button></div>
+          <div class="pad-w"><canvas></canvas><span>Firmá con el dedo dentro del recuadro</span></div></div>`).join('')}
+        ${pie(true, 'Firmar y guardar')}`);
+      const pads = {};
+      d.querySelectorAll('.pad').forEach(el => { const p = crearPad(el.querySelector('canvas')); pads[el.dataset.q] = p; el.querySelector('[data-borrar]').onclick = p.borrar; });
+      d.querySelector('#w-sig').onclick = () => terminar(d, pads);
+    }
+    d.querySelector('#w-atras').onclick = atras;
+    if (W.paso < 4) d.querySelector('#w-sig').onclick = () => ir(W.paso + 1);
+  }
+
+  async function terminar(d, pads) {
+    const falta = W.quienes.find(q => pads[q.id].vacia());
     if (falta) return X5.toast('Falta la firma de ' + (falta.nombre || 'quien retira') + '.', 'bad', 3500);
+    const b = d.querySelector('#w-sig'), atr = d.querySelector('#w-atras'); b.disabled = atr.disabled = true; b.textContent = 'Ubicación…';
+    W.ubic = await ubicacionActual();
     const ahora = new Date(), z = (n) => String(n).padStart(2, '0');
-    const firmas = { cuando: `${z(ahora.getDate())}/${z(ahora.getMonth() + 1)}/${ahora.getFullYear()} ${z(ahora.getHours())}:${z(ahora.getMinutes())}`, ante: user.nombre };
-    quienes.forEach(q => { firmas[q.id] = pads[q.id].imagen(); });
-    const b = d.querySelector('#f-si'); b.disabled = true; b.textContent = 'Armando el PDF firmado…';
+    const firmas = { cuando: `${z(ahora.getDate())}/${z(ahora.getMonth() + 1)}/${ahora.getFullYear()} ${z(ahora.getHours())}:${z(ahora.getMinutes())}`, ante: `${user.nombre} · Firma ${W.fid}` };
+    W.quienes.forEach(q => { firmas[q.id] = pads[q.id].imagen(); });
+    b.textContent = 'Armando el PDF firmado…';
     let blob;
-    try { blob = await hojasPDF(docs, firmas); }
-    catch (e) { b.disabled = false; b.textContent = 'Firmar y guardar'; return X5.toast('No se pudo armar el PDF firmado.', 'bad', 4000); }
-    b.textContent = 'Guardando en Drive…';
-    const nom = GDocs.nombreLegajo(actual) + ' (firmado).pdf';
-    const ok = await subirBlob(blob);
-    const r = capa(`<h2>${ok ? 'Legajo firmado guardado ✓' : 'Firmado, pero no se guardó en Drive'}</h2>
-      <p>${ok ? 'Quedó en Drive como <b>' + esc(GDocs.nombreLegajo(actual)) + '.pdf</b>.' : 'Se cortó la conexión. Descargalo ahora para no perderlo y subilo después con «Subir legajo firmado».'} También podés mandárselo al cliente.</p>
-      <div class="acc"><button class="btn" id="r-comp">Compartir</button><button class="btn btn-ghost" id="r-desc">Descargar</button><button class="btn btn-ghost ancho" id="r-listo">Listo</button></div>`);
-    r.querySelector('#r-comp').onclick = () => X5.compartirArchivo(blob, nom, 'Documentación firmada');
-    r.querySelector('#r-desc').onclick = () => X5.guardarArchivo(blob, nom);
-    r.querySelector('#r-listo').onclick = cerrarCapa;
-  };
+    try { blob = await hojaConstancia(await hojasPDF(W.docs, firmas), W); }
+    catch (e) { console.error(e); b.disabled = atr.disabled = false; b.textContent = 'Firmar y guardar'; return X5.toast('No se pudo armar el PDF firmado.', 'bad', 4000); }
+    b.textContent = 'Guardando y registrando…';
+    const b64 = await new Promise(ok => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.readAsDataURL(blob); });
+    let r;
+    try {
+      r = await post({ action: 'gestoria_firma_cerrar', id: actual.id, fid: W.fid, consentimiento: W.consent, codigo: W.presencial ? '' : W.codigo, motivo_presencial: W.presencial ? W.motivo : '',
+        firmantes: W.quienes.map(q => ({ rol: q.id === 'receptor' ? 'retira' : 'titular', nombre: q.nombre || '', dni: q.dni || '' })), evidencias: W.fotos, pdf: b64,
+        documentos: W.docs.map(x => x.titulo), dispositivo: dispositivoTxt(), ubicacion: W.ubic }, 180000);
+    } catch (e) { r = { ok: false, error: e.message }; }
+    if (r.error === 'sesion_vencida') return vencida();
+    if (!r.ok) {
+      b.disabled = atr.disabled = false; b.textContent = 'Firmar y guardar';
+      if (r.error === 'codigo_incorrecto' || r.error === 'faltan_fotos') { X5.toast(FD_ERR[r.error] + (r.quedan != null ? ` Quedan ${r.quedan} intentos.` : ''), 'bad', 4500); return ir(r.error === 'faltan_fotos' ? 2 : 3); }
+      return X5.toast(FD_ERR[r.error] || ERR[r.error] || 'Se cortó la conexión: la firma no se guardó. Probá de nuevo.', 'bad', 5000);
+    }
+    Object.assign(actual, { legajo_url: r.url, legajo_fecha: r.fecha, legajo_por: r.por }); store.set('x5_gestoria', D);
+    const nom = GDocs.nombreLegajo(actual) + ' (firmado).pdf', tel = String(actual.telefono || '').replace(/\D/g, '').replace(/^0/, '');
+    const msg = `Hola ${actual.titular || ''}, te comparto la constancia de la documentación que firmaste hoy. Código de la firma: ${r.fid}. Podés verificarla acá: ${r.verificar}`;
+    const res = capa(`<h2>Firma registrada ✓</h2>
+      <div class="fd-ok">Código: <code>${esc(r.fid)}</code><br>Legajo guardado en Drive como <b>${esc(r.nombre || nom)}</b>.<br>
+      ${r.copia && r.copia.indexOf('mail') === 0 ? 'Copia enviada al mail del cliente.' : 'Sin copia por mail: compartísela por WhatsApp o descargala.'}<br>
+      <span class="muted">Huella SHA-256: ${esc(r.hash.slice(0, 16))}…</span></div>
+      <div class="acc">${tel ? `<a class="btn" id="r-wa" href="https://wa.me/${tel.length === 10 ? '549' + tel : tel}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">WhatsApp al cliente</a>` : ''}<button class="btn ${tel ? 'btn-ghost' : ''}" id="r-comp">Compartir PDF</button><button class="btn btn-ghost" id="r-desc">Descargar</button><button class="btn btn-ghost ancho" id="r-listo">Listo</button></div>`);
+    res.querySelector('#r-comp').onclick = () => X5.compartirArchivo(blob, nom, msg);
+    res.querySelector('#r-desc').onclick = () => X5.guardarArchivo(blob, nom);
+    res.querySelector('#r-listo').onclick = () => { cerrarCapa(); pintarOperacion(); };
+  }
+  pintar();
 }
 
 function anular() {

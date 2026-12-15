@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#E3182D">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="icon-192.png">
+<title>Verificar una firma · X5 Argentina</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --red: #E3182D; --graphite: #1B1B1D; --steel: #55595F; --silver: #D6D8DB; --smoke: #F2F2F3; --ok: #1B7A43; --ok-soft: #E6F4EC; --bad: #B5101F; --bad-soft: #FBE9EB;
+    --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px); }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; background: var(--smoke); color: var(--graphite); font-family: 'Montserrat', 'Helvetica Neue', Arial, sans-serif; }
+  .app { max-width: 560px; margin: 0 auto; min-height: 100vh; background: #fff; padding: calc(18px + var(--safe-top)) 20px calc(28px + var(--safe-bottom)); display: flex; flex-direction: column; }
+  .top { display: flex; align-items: center; justify-content: space-between; }
+  .top img { width: 60px; height: auto; display: block; }
+  .chip { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--steel); border: 1px solid var(--silver); border-radius: 999px; padding: 4px 10px; letter-spacing: .4px; }
+  .ttl { display: flex; align-items: center; gap: 12px; margin: 18px 0 4px; }
+  .ttl::before { content: ""; width: 8px; height: 30px; background: var(--red); transform: skewX(-20deg); border-radius: 1px; flex: none; }
+  .ttl h1 { margin: 0; font-size: 22px; line-height: 1.15; font-weight: 800; text-transform: uppercase; }
+  .lead { color: var(--steel); font-size: 14px; line-height: 1.5; margin: 6px 0 18px; }
+  .card { border: 1px solid var(--silver); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+  .card h2 { margin: 0 0 10px; font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: .3px; }
+  label.l { display: block; font-size: 12px; font-weight: 700; color: var(--steel); margin-bottom: 6px; }
+  input[type=text] { width: 100%; font: inherit; font-size: 18px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 14px; border: 1.5px solid var(--silver); border-radius: 12px; }
+  input[type=text]:focus { outline: none; border-color: var(--red); }
+  .btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; border: 0; border-radius: 14px; background: var(--red); color: #fff; font: inherit; font-weight: 800; font-size: 15px; cursor: pointer; margin-top: 12px; }
+  .btn.sec { background: #fff; color: var(--graphite); border: 1.5px solid var(--silver); }
+  .btn:disabled { opacity: .5; }
+  .res { border-radius: 16px; padding: 16px; margin-bottom: 14px; font-size: 14px; line-height: 1.5; }
+  .res.ok { background: var(--ok-soft); border: 1px solid #b9dfc8; }
+  .res.mal { background: var(--bad-soft); border: 1px solid #f0c3c8; }
+  .res h3 { margin: 0 0 8px; font-size: 17px; }
+  .res.ok h3 { color: var(--ok); } .res.mal h3 { color: var(--bad); }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 10px 0 0; font-size: 13px; }
+  dt { font-weight: 700; color: var(--steel); } dd { margin: 0; word-break: break-word; }
+  .hash { font-family: ui-monospace, Menlo, monospace; font-size: 11px; }
+  .nota { font-size: 12px; color: var(--steel); line-height: 1.5; }
+  footer { margin-top: auto; padding-top: 22px; text-align: center; font-size: 11px; color: #8a8f96; line-height: 1.6; }
+  footer a { color: #8a8f96; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top"><img src="brand/x5-logo-rojo.png" alt="X5 Argentina"><span class="chip">Verificar firma</span></div>
+  <div class="ttl"><h1>Verificar una firma</h1></div>
+  <p class="lead">Escribí el código que figura en la constancia del documento (empieza con <b>FD-</b>). Si además subís el PDF, comprobamos que sea exactamente el mismo que se firmó.</p>
+
+  <div class="card">
+    <h2>1. Código de la firma</h2>
+    <label class="l" for="cod">Código</label>
+    <input type="text" id="cod" placeholder="FD-20261215-ABC123" autocomplete="off" spellcheck="false">
+    <h2 style="margin-top:16px">2. El PDF (opcional)</h2>
+    <p class="nota" style="margin:0 0 6px">El archivo no se sube a ningún lado: su huella digital se calcula en este dispositivo.</p>
+    <input type="file" id="pdf" accept="application/pdf" hidden>
+    <button class="btn sec" id="b-pdf" type="button">Elegir el PDF</button>
+    <p class="nota" id="pdf-nom" hidden></p>
+    <button class="btn" id="b-ver" type="button">Verificar</button>
+  </div>
+
+  <div id="res" hidden></div>
+
+  <p class="nota">Las firmas de esta página son <b>firmas electrónicas</b> (Ley 25.506, art. 5) con respaldo de identidad: consentimiento del firmante, fotos del DNI y selfie, código al mail o verificación presencial, y la hora registrada en el servidor. Cualquier cambio en el PDF, por mínimo que sea, cambia su huella digital.</p>
+
+  <footer>X5 Argentina · Firma DOM<br>Desarrollado por <a href="https://thedomstudioweb.github.io/" target="_blank" rel="noopener">The DOM Studio Web</a> · thedomstudioweb@gmail.com</footer>
+</div>
+<script>
+(() => {
+'use strict';
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwd9HUXBTCrmuZKglXS7cvPa56RHW3LcQQuXz-OgaMzYVQvcTnUZDA-QOukvf0bWqTu/exec';
+const $ = (id) => document.getElementById(id);
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let huella = '';
+
+const q = new URLSearchParams(location.search).get('id'); if (q) $('cod').value = q.toUpperCase();
+$('b-pdf').onclick = () => $('pdf').click();
+$('pdf').onchange = async () => {
+  const f = $('pdf').files[0]; huella = ''; if (!f) return;
+  $('pdf-nom').hidden = false; $('pdf-nom').textContent = 'Calculando la huella de ' + f.name + '…';
+  try {
+    const h = await crypto.subtle.digest('SHA-256', await f.arrayBuffer());
+    huella = [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join('');
+    $('pdf-nom').textContent = f.name + ' · huella ' + huella.slice(0, 16) + '…';
+    // Si el código no se escribió, se busca dentro del PDF (queda en sus datos)
+    if (!$('cod').value.trim()) { const t = new TextDecoder('latin1').decode(new Uint8Array(await f.arrayBuffer())); const m = t.match(/FD-\d{8}-[A-Z0-9]{6}/); if (m) $('cod').value = m[0]; }
+  } catch (e) { $('pdf-nom').textContent = 'No se pudo leer el archivo.'; }
+};
+$('b-ver').onclick = async () => {
+  const id = $('cod').value.trim().toUpperCase();
+  if (!/^FD-\d{8}-[A-Z0-9]{6}$/.test(id)) { mostrar('mal', 'Revisá el código', 'Tiene la forma FD-20261215-ABC123 y figura en la constancia de firma, al final del PDF.'); return; }
+  const b = $('b-ver'); b.disabled = true; b.textContent = 'Verificando…';
+  let r;
+  try { const x = await fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'firma_verificar', id, hash: huella }) }); r = await x.json(); }
+  catch (e) { r = { ok: false, error: 'red' }; }
+  b.disabled = false; b.textContent = 'Verificar';
+  if (!r.ok) return mostrar('mal', 'No se pudo verificar', r.error === 'muchos_pedidos' ? 'Hay muchas consultas en este momento. Probá en un minuto.' : 'Revisá la conexión y probá de nuevo.');
+  if (!r.existe) return mostrar('mal', 'No encontramos esa firma', 'No hay ninguna firma registrada con el código ' + esc(id) + '. Revisá que esté bien escrito.');
+  const datos = `<dl><dt>Código</dt><dd>${esc(r.id)}</dd><dt>Empresa</dt><dd>${esc(r.empresa)}</dd><dt>Operación</dt><dd>${esc(r.tipo)}</dd><dt>Titular</dt><dd>${esc(r.titular)}</dd>
+    <dt>Documentos</dt><dd>${esc(r.documentos)}</dd><dt>Identidad</dt><dd>${esc(r.verificacion)}</dd><dt>Firmado</dt><dd>${esc(r.firmado)} (hora del servidor)</dd><dt>Huella</dt><dd class="hash">${esc(r.hash)}</dd></dl>`;
+  if (r.coincide === true) mostrar('ok', 'Firma válida · el PDF es el original', 'El archivo que subiste es exactamente el que se firmó: no tiene ningún cambio.' + datos);
+  else if (r.coincide === false) mostrar('mal', 'El PDF no coincide', 'La firma existe, pero el archivo que subiste <b>no es igual</b> al que se firmó: fue modificado o es otro documento.' + datos);
+  else mostrar('ok', 'La firma existe', 'Para comprobar que tu PDF no fue modificado, elegilo arriba y tocá Verificar otra vez.' + datos);
+};
+function mostrar(tipo, t, html) { const r = $('res'); r.hidden = false; r.className = 'res ' + tipo; r.innerHTML = `<h3>${esc(t)}</h3>${html}`; r.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+if (q) $('b-ver').click();
+})();
+</script>
+</body>
+</html>

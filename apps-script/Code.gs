@@ -46,6 +46,9 @@
  * v2.21: la facturación de la venta es la cuota del plan; el aviso de venta sale al cargar el código del plan (sin exigir monto).
  * v2.28: módulo Gestoría (hoja «Gestoria», rol «Gestoría»): entregas y rescisiones de X5 y MotorPlan, documentos para firmar
  *       y legajo firmado en Drive («Titular-Auto-Sucursal»). Ven Gerencia, Gestoría, Dirección y Supervisión; editan Gerencia y Gestoría.
+ * v2.35: Firma DOM en Gestoría: firma electrónica con respaldo (consentimiento, fotos del DNI y selfies, código por mail o verificación
+ *       presencial, registro en la hoja «Firmas», huella SHA-256 del PDF, copia al cliente y verificación pública: action firma_verificar).
+ *       Usa MailApp: al publicar, correr una vez autorizarMail() para dar el permiso de enviar correos.
  * v2.34: reasignar leads en masa (leads_reasignar): gerencia a cualquier asesor activo, jefes dentro de su equipo; plazo nuevo opcional y un aviso por Telegram a cada uno.
  * v2.33: Gestoría: el legajo firmado se abre en el visor del Hub (gerente y gestoría descargan; supervisor y director solo miran).
  * v2.32: archivo de legajos en el Hub (Legajos): lista por año y mes; gerente y jefes abren y descargan (jefes, solo su equipo); supervisor y director solo ven.
@@ -170,6 +173,8 @@ function doPost(e) {
       avisos.forEach(fn => { try { fn(); } catch (e) { console.warn('Aviso no enviado: ' + e); } });
       return json_(r);
     }
+    // Verificación pública de una firma (sin sesión): con el código de la firma y, si se quiere, la huella del PDF
+    if (body.action === 'firma_verificar') return json_(firmaVerificar_(body));
     if (body.action === 'pase_referido') {
       const avisos = [], lk = LockService.getScriptLock(); lk.waitLock(15000); let r;
       try { r = paseReferido_(body, avisos); } finally { lk.releaseLock(); }
@@ -2905,6 +2910,9 @@ function despacharGestoria_(body, u) {
     if (a === 'gestoria_anular') return gestoriaAnular_(body, u);
     if (a === 'gestoria_ajustes') return gestoriaAjustesGuardar_(body, u);
     if (a === 'gestoria_legajo') return gestoriaLegajo_(body, u);
+    if (a === 'gestoria_firma_iniciar') return firmaIniciar_(body, u);
+    if (a === 'gestoria_firma_codigo') return firmaCodigo_(body, u);
+    if (a === 'gestoria_firma_cerrar') return firmaCerrar_(body, u);
     return { ok: false, error: 'accion_invalida' };
   } finally { lock.releaseLock(); }
 }
@@ -3035,17 +3043,163 @@ function gestoriaLegajo_(body, u) {
   let bytes; try { bytes = Utilities.base64Decode(b64.replace(/^data:[^,]*,/, '')); } catch (e) { return { ok: false, error: 'archivo_invalido' }; }
   if (bytes.length > LEGAJO_MAX_MB * 1048576) return { ok: false, error: 'muy_grande', max_mb: LEGAJO_MAX_MB };
   if (String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3]) !== '%PDF') return { ok: false, error: 'no_es_pdf' };
+  return gestoriaGuardarLegajo_(sh, headers, fila, o, bytes, u, '');
+}
+function gestoriaGuardarLegajo_(sh, headers, fila, o, bytes, u, extra) {
   const nombre = gestoriaNombreLegajo_(o) + '.pdf';
   const empresa = o.empresa === 'motorplan' ? 'MotorPlan' : 'X5';
   const carpeta = subcarpeta_(subcarpeta_(carpetaGestoria_(), empresa), String(txtP_(o.fecha) || hoyP_()).slice(0, 7));
   const archivo = carpeta.createFile(Utilities.newBlob(bytes, 'application/pdf', nombre));
-  archivo.setDescription(`${o.tipo === 'rescision' ? 'Rescisión' : 'Entrega'} ${empresa} · ${txtP_(o.titular)} · cargado por ${u.nombre}`);
+  archivo.setDescription(`${o.tipo === 'rescision' ? 'Rescisión' : 'Entrega'} ${empresa} · ${txtP_(o.titular)} · cargado por ${u.nombre}${extra ? ' · ' + extra : ''}`);
   const previo = txtP_(o.legajo_url), mPrev = previo.match(/\/d\/([\w-]{20,})/);
   if (mPrev) { try { DriveApp.getFileById(mPrev[1]).setTrashed(true); } catch (e) {} }   // el anterior queda 30 días en la papelera
   const url = archivo.getUrl(), cuando = new Date();
   const put = (h, v) => sh.getRange(fila, headers.indexOf(h) + 1).setValue(v);
   put('legajo_url', url); put('legajo_fecha', cuando); put('legajo_por', u.nombre);
   return { ok: true, url, nombre, fecha: Utilities.formatDate(cuando, Session.getScriptTimeZone(), "yyyy-MM-dd'T'HH:mm:ss"), por: u.nombre, reemplazo: !!previo };
+}
+
+
+/* ══ Firma DOM (v2.35) ═════════════════════════════════════════════════
+   Firma electrónica con respaldo para la entrega de unidades (Ley 25.506, art. 5: firma electrónica).
+   No es firma digital con certificado: lo que le da peso es la prueba que se guarda de cada firma:
+     1. consentimiento del firmante para firmar en pantalla;
+     2. identidad: fotos del DNI (frente y dorso) y dos selfies (de frente y girando la cabeza) de cada firmante;
+     3. código de 6 dígitos al mail del cliente (o verificación presencial con DNI a la vista, con el motivo);
+     4. hora de inicio y de cierre puestas por el servidor, quién la tomó, dispositivo y ubicación;
+     5. huella SHA-256 del PDF firmado (cualquier cambio en el archivo la cambia) y verificación pública por código;
+     6. copia del PDF al mail del cliente.
+   Flujo: gestoria_firma_iniciar → (gestoria_firma_codigo) → gestoria_firma_cerrar. */
+const HOJA_FIRMAS = 'Firmas';
+const COL_FIRMAS = ['id', 'origen', 'ref', 'tipo', 'empresa', 'titular', 'dni', 'email', 'verificacion', 'motivo_presencial', 'firmantes', 'documentos',
+  'hash', 'pdf_url', 'evidencias_url', 'inicio', 'cierre', 'por', 'dispositivo', 'ubicacion', 'copia_cliente'];
+const FIRMA_VERIFICAR_URL = 'https://thedomstudioweb.github.io/Agenda-Vendedores-X5/verificar.html';
+const FIRMA_SEG = 21600;          // la firma en curso vive 6 horas
+const FIRMA_EVID = ['dni_frente', 'dni_dorso', 'selfie', 'selfie_mov'];
+const FIRMA_IMG_MAX = 1.5 * 1048576;
+
+// Correr una vez desde el editor al publicar la v2.35, para dar el permiso de enviar correos
+function autorizarMail() { Logger.log('Permiso de correo listo. Quedan ' + MailApp.getRemainingDailyQuota() + ' mails hoy.'); }
+function hojaFirmas_() { return hojaContratos_(HOJA_FIRMAS, COL_FIRMAS); }
+function firmaPend_(fid) { try { return JSON.parse(CacheService.getScriptCache().get('firma_' + fid) || 'null'); } catch (e) { return null; } }
+function firmaGuardarPend_(fid, p) { CacheService.getScriptCache().put('firma_' + fid, JSON.stringify(p), FIRMA_SEG); }
+function hex_(bytes) { return bytes.map(b => ('0' + ((b + 256) % 256).toString(16)).slice(-2)).join(''); }
+function sha256_(bytes) { return hex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, bytes)); }
+function emailValido_(e) { return /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(String(e || '')); }
+function ocultarEmail_(e) { const [a, d] = String(e).split('@'); return a.slice(0, 2) + '***@' + d; }
+function firmaOp_(id) {
+  const sh = hojaGestoria_(), headers = asegurarColumnas_(sh, COL_GESTORIA), fila = buscarFila_(sh, String(id || '').trim());
+  if (fila < 0) return null;
+  const vals = sh.getRange(fila, 1, 1, headers.length).getValues()[0], o = {}; headers.forEach((h, i) => o[h] = vals[i]);
+  return { sh, headers, fila, o };
+}
+function firmaEmpresa_(o) { return txtP_(o.empresa) === 'motorplan' ? 'MotorPlan' : 'X5 Argentina'; }
+
+function firmaIniciar_(body, u) {
+  const op = firmaOp_(body.id); if (!op) return { ok: false, error: 'no_encontrado' };
+  if (txtP_(op.o.anulada)) return { ok: false, error: 'anulada' };
+  const ahora = new Date(), letras = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let r = ''; for (let i = 0; i < 6; i++) r += letras[Math.floor(Math.random() * letras.length)];
+  const fid = 'FD-' + Utilities.formatDate(ahora, Session.getScriptTimeZone(), 'yyyy-MM-dd').replace(/-/g, '') + '-' + r;
+  firmaGuardarPend_(fid, { ref: String(op.o.id), por: u.nombre, inicio: ahora.toISOString(), envios: 0, intentos: 0 });
+  return { ok: true, fid, inicio: ahora.toISOString(), verificar: FIRMA_VERIFICAR_URL + '?id=' + fid };
+}
+
+function firmaCodigo_(body, u) {
+  const fid = String(body.fid || ''), p = firmaPend_(fid);
+  if (!p) return { ok: false, error: 'firma_vencida' };
+  const email = String(body.email || '').trim().toLowerCase();
+  if (!emailValido_(email)) return { ok: false, error: 'email_invalido' };
+  if (p.envios >= 3) return { ok: false, error: 'demasiados_envios' };
+  const codigo = String(Math.floor(100000 + Math.random() * 900000));
+  p.codigo = sha256_(Utilities.newBlob(fid + ':' + codigo).getBytes()); p.email = email; p.envios++; p.intentos = 0;
+  firmaGuardarPend_(fid, p);
+  const op = firmaOp_(p.ref), emp = op ? firmaEmpresa_(op.o) : 'X5 Argentina';
+  MailApp.sendEmail({ to: email, name: emp, subject: `Tu código para firmar: ${codigo}`,
+    htmlBody: `<p>Hola${op ? ' ' + txtP_(op.o.titular) : ''}:</p><p>Tu código para firmar la documentación de ${emp} es:</p><p style="font-size:28px;font-weight:bold;letter-spacing:6px">${codigo}</p>` +
+      `<p>Dáselo a la persona que te está atendiendo. Si no estás firmando nada con nosotros, ignorá este mensaje.</p><p style="color:#888;font-size:12px">Firma ${fid}</p>` });
+  return { ok: true, enviado: ocultarEmail_(email) };
+}
+
+function firmaCerrar_(body, u) {
+  const fid = String(body.fid || ''), p = firmaPend_(fid);
+  if (!p) return { ok: false, error: 'firma_vencida' };
+  if (String(body.id || '') !== p.ref) return { ok: false, error: 'faltan_datos' };
+  if (body.consentimiento !== true) return { ok: false, error: 'falta_consentimiento' };
+  // Identidad confirmada: por código al mail, o presencial (con el motivo)
+  let verificacion, motivo = '';
+  if (body.codigo) {
+    if (!p.codigo) return { ok: false, error: 'codigo_incorrecto' };
+    if (p.intentos >= 5) return { ok: false, error: 'demasiados_intentos' };
+    if (sha256_(Utilities.newBlob(fid + ':' + String(body.codigo).trim()).getBytes()) !== p.codigo) { p.intentos++; firmaGuardarPend_(fid, p); return { ok: false, error: 'codigo_incorrecto', quedan: 5 - p.intentos }; }
+    verificacion = 'codigo_mail';
+  } else {
+    motivo = txtP_(body.motivo_presencial).slice(0, 200);
+    if (!motivo) return { ok: false, error: 'falta_verificacion' };
+    verificacion = 'presencial';
+  }
+  // Fotos de cada firmante (JPEG)
+  const firmantes = (Array.isArray(body.firmantes) ? body.firmantes : []).slice(0, 4).map(f => ({ rol: txtP_(f.rol).slice(0, 20), nombre: txtP_(f.nombre).slice(0, 80), dni: txtP_(f.dni).replace(/\D/g, '').slice(0, 9) }));
+  if (!firmantes.length) return { ok: false, error: 'faltan_datos' };
+  const ev = Array.isArray(body.evidencias) ? body.evidencias : [], fotos = [];
+  for (let i = 0; i < firmantes.length; i++) {
+    for (const k of FIRMA_EVID) {
+      const t = String((ev[i] || {})[k] || ''); let b;
+      try { b = Utilities.base64Decode(t.replace(/^data:[^,]*,/, '')); } catch (e) { b = []; }
+      if (b.length < 1000 || b.length > FIRMA_IMG_MAX || ((b[0] + 256) % 256) !== 0xFF || ((b[1] + 256) % 256) !== 0xD8) return { ok: false, error: 'faltan_fotos', firmante: i, foto: k };
+      fotos.push({ i, k, b });
+    }
+  }
+  // PDF firmado
+  let pdf; try { pdf = Utilities.base64Decode(String(body.pdf || '').replace(/^data:[^,]*,/, '')); } catch (e) { return { ok: false, error: 'archivo_invalido' }; }
+  if (pdf.length > LEGAJO_MAX_MB * 1048576) return { ok: false, error: 'muy_grande', max_mb: LEGAJO_MAX_MB };
+  if (String.fromCharCode(pdf[0], pdf[1], pdf[2], pdf[3]) !== '%PDF') return { ok: false, error: 'no_es_pdf' };
+  const op = firmaOp_(p.ref); if (!op) return { ok: false, error: 'no_encontrado' };
+  if (txtP_(op.o.anulada)) return { ok: false, error: 'anulada' };
+  const hash = sha256_(pdf), cierre = new Date(), tz = Session.getScriptTimeZone();
+  const leg = gestoriaGuardarLegajo_(op.sh, op.headers, op.fila, op.o, pdf, u, 'Firma DOM ' + fid + ' · SHA-256 ' + hash);
+  // Fotos de respaldo: carpeta privada por firma
+  const carpeta = subcarpeta_(subcarpeta_(carpetaGestoria_(), 'Respaldos de firma'), fid);
+  fotos.forEach(f => carpeta.createFile(Utilities.newBlob(f.b, 'image/jpeg', `${f.i + 1}-${firmantes[f.i].rol || 'firmante'}-${f.k}.jpg`)));
+  const ub = body.ubicacion, ubic = ub && isFinite(ub.lat) && isFinite(ub.lng) ? `${Number(ub.lat).toFixed(5)},${Number(ub.lng).toFixed(5)} (±${Math.round(Number(ub.precision) || 0)} m)` : '';
+  const docs = (Array.isArray(body.documentos) ? body.documentos : []).map(x => txtP_(x).slice(0, 80)).slice(0, 10);
+  // Copia al cliente (solo si confirmó su mail con el código)
+  let copia = '';
+  if (verificacion === 'codigo_mail' && p.email) {
+    try {
+      const emp = firmaEmpresa_(op.o);
+      MailApp.sendEmail({ to: p.email, name: emp, subject: `Documentación firmada · ${emp}`,
+        htmlBody: `<p>Hola ${txtP_(op.o.titular)}:</p><p>Te enviamos la copia de la documentación que firmaste hoy (${docs.join(', ')}).</p>` +
+          `<p>Código de la firma: <b>${fid}</b><br>Podés comprobar en cualquier momento que este PDF no fue modificado en <a href="${FIRMA_VERIFICAR_URL}?id=${fid}">${FIRMA_VERIFICAR_URL}</a></p>`,
+        attachments: [Utilities.newBlob(pdf, 'application/pdf', leg.nombre || 'Documentacion firmada.pdf')] });
+      copia = 'mail ' + p.email;
+    } catch (e) { copia = 'no enviada: ' + String(e).slice(0, 80); }
+  }
+  const sh = hojaFirmas_(), headers = asegurarColumnas_(sh, COL_FIRMAS);
+  const fila = { id: fid, origen: 'gestoria', ref: p.ref, tipo: txtP_(op.o.tipo), empresa: txtP_(op.o.empresa), titular: txtP_(op.o.titular), dni: txtP_(op.o.dni), email: p.email || '',
+    verificacion, motivo_presencial: motivo, firmantes: firmantes.map(f => `${f.nombre} (${f.rol}${f.dni ? ', DNI ' + f.dni : ''})`).join(' · '), documentos: docs.join(' · '), hash,
+    pdf_url: leg.url || '', evidencias_url: carpeta.getUrl(), inicio: new Date(p.inicio), cierre, por: u.nombre, dispositivo: txtP_(body.dispositivo).slice(0, 200), ubicacion: ubic, copia_cliente: copia };
+  sh.appendRow(headers.map(k => k === 'inicio' || k === 'cierre' ? (fila[k] || '') : gestoriaCelda_(k === 'dni' ? 'dni' : 'notas', fila[k] == null ? '' : fila[k])));
+  CacheService.getScriptCache().remove('firma_' + fid);
+  return { ok: true, fid, hash, cierre: Utilities.formatDate(cierre, tz, "yyyy-MM-dd'T'HH:mm:ss"), url: leg.url, nombre: leg.nombre, fecha: leg.fecha, por: leg.por, copia, verificar: FIRMA_VERIFICAR_URL + '?id=' + fid };
+}
+
+// Público: ¿existe esta firma? ¿el PDF que tengo es el mismo que se firmó? (sin datos personales completos)
+function firmaVerificar_(body) {
+  const cache = CacheService.getScriptCache(), k = 'firma_verif_' + Utilities.formatDate(new Date(), 'GMT', 'HH:mm'), n = Number(cache.get(k) || 0);
+  if (n > 60) return { ok: false, error: 'muchos_pedidos' };
+  cache.put(k, String(n + 1), 120);
+  const id = String(body.id || '').trim().toUpperCase();
+  if (!/^FD-\d{8}-[A-Z0-9]{6}$/.test(id)) return { ok: false, error: 'codigo_invalido' };
+  hojaFirmas_();
+  const r = leerHoja_(HOJA_FIRMAS).find(x => txtP_(x.id) === id);
+  if (!r) return { ok: true, existe: false, id };
+  const tz = Session.getScriptTimeZone(), f = (v) => v instanceof Date ? Utilities.formatDate(v, tz, 'dd/MM/yyyy HH:mm') : txtP_(v);
+  const iniciales = (t) => txtP_(t).split(/\s+/).filter(Boolean).map(w => w[0].toUpperCase() + '.').join(' ');
+  const hash = txtP_(r.hash), dado = String(body.hash || '').trim().toLowerCase();
+  return { ok: true, existe: true, id, empresa: txtP_(r.empresa) === 'motorplan' ? 'MotorPlan' : 'X5 Argentina', tipo: txtP_(r.tipo) === 'rescision' ? 'Rescisión' : 'Entrega de unidad',
+    titular: iniciales(r.titular), documentos: txtP_(r.documentos), verificacion: txtP_(r.verificacion) === 'codigo_mail' ? 'Código enviado al mail del cliente' : 'Presencial, con DNI a la vista',
+    firmado: f(r.cierre), hash, coincide: dado ? dado === hash : null };
 }
 
 

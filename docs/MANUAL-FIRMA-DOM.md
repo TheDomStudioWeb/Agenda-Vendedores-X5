@@ -1,0 +1,46 @@
+# Firma DOM · Manual interno (para Claudio)
+
+**Qué es:** la firma en pantalla de la Gestoría del Hub X5, con respaldo. Sirve para que el cliente firme en el celular o la tablet la documentación de la **entrega de una unidad** (formulario de entrega, carta de responsabilidad civil, garantía, constancia de documentación) y queden pruebas de quién firmó y de que el documento no se modificó después.
+
+**Qué tipo de firma es:** firma **electrónica** (Ley 25.506, artículo 5), no firma digital con certificado. Es el mismo tipo de firma que usan las plataformas de crédito como Carcred: lo que le da peso es la prueba que se guarda. Si alguien la desconoce, quien la presenta tiene que probarla, y para eso están los respaldos.
+
+## Quién la usa
+Gestoría y Gerencia Comercial, desde **Gestoría → una operación → Firmar en pantalla** (o «Descargar PDF» → «En pantalla, ahora»). Supervisión y Dirección solo miran.
+
+## Los 4 pasos
+1. **Antes de firmar.** Se muestran los documentos que se van a firmar («Ver los documentos» para leerlos). El cliente tilda que leyó y acepta firmar de forma electrónica.
+2. **Identidad.** Con la cámara del celular, por cada persona que firma: **DNI de frente, DNI de dorso, selfie de frente y selfie girando la cabeza** (como la prueba de vida de las financieras). Las fotos quedan guardadas aparte, no dentro del documento.
+3. **Confirmar la identidad.**
+   - **Con mail:** se escribe el mail del cliente y se toca «Mandar el código». Le llega un código de 6 números (que lo busque también en Spam) y lo escribe. A ese mail le llega después la copia firmada.
+   - **Sin mail:** «El cliente no tiene mail» y se escribe el motivo. Queda registrado que la identidad se verificó en persona, con el DNI a la vista, y quién lo hizo.
+4. **Firmas.** Cada uno firma con el dedo. «Firmar y guardar».
+
+## Qué queda guardado
+- **El PDF firmado** como legajo de la operación en Drive (reemplaza al anterior, que queda 30 días en la papelera). Cada hoja dice «Firmado en pantalla el … · ante [quien atendió] · Firma FD-…».
+- **Una hoja final de constancia** dentro del PDF: código de la firma, documentos, quién firmó, consentimiento, cómo se verificó la identidad, horas, quién atendió, dispositivo, ubicación, la selfie y cómo comprobar el documento.
+- **Las fotos de respaldo** en Drive: carpeta «Legajos Gestoría X5 Cuyo → Respaldos de firma → FD-…».
+- **Una fila en la hoja «Firmas»** de la planilla: código, operación, titular, mail, tipo de verificación, firmantes, documentos, **huella SHA-256 del PDF**, enlaces al legajo y a las fotos, hora de inicio y de cierre del servidor, quién atendió, dispositivo, ubicación y si se mandó la copia.
+- **La copia al cliente** por mail (si confirmó el mail con el código). Al terminar también se puede mandar por WhatsApp, compartir o descargar.
+
+## Cómo se comprueba una firma
+Página pública: **thedomstudioweb.github.io/Agenda-Vendedores-X5/verificar.html**
+- Se escribe el código **FD-AAAAMMDD-XXXXXX** (está en la constancia y en el mail).
+- Si además se elige el PDF, la página calcula su huella digital en el mismo teléfono (el archivo no se sube) y la compara con la registrada. Si el PDF tiene cualquier cambio, aunque sea mínimo, dice «El PDF no coincide».
+- Si se elige el PDF sin escribir el código, la página lo encuentra sola dentro del archivo.
+- Muestra solo las iniciales del titular, nunca el DNI ni el mail.
+
+## Preguntas frecuentes
+- **¿Tiene validez legal?** Es una firma electrónica con respaldo, válida para conformidades de entrega y verificación. Si alguien la desconoce, se prueba con las fotos, el código, la hora del servidor y la huella. Para contratos que generan obligaciones de pago (como el contrato de ahorro), antes hay que confirmarlo con el área legal y con la administradora del plan.
+- **¿Es firma digital?** No. La firma digital necesita un certificado emitido por un certificador licenciado a nombre de la persona. Esta es firma electrónica.
+- **El código no llega.** Que revise Spam. Se puede reenviar hasta 3 veces. Si no llega, «El cliente no tiene mail» y se verifica en persona.
+- **Se equivocó con el código.** Tiene 5 intentos; después hay que empezar la firma de nuevo.
+- **Dejé la firma a medias.** La firma en curso dura 6 horas; después hay que empezarla otra vez.
+- **¿Puedo cambiar algo después de firmar?** No. Si hubo un error, se corrige la operación y se firma de nuevo (queda otra firma con otro código).
+- **¿Se puede firmar sin las fotos?** No: las cuatro fotos de cada firmante son obligatorias.
+
+## Para publicarlo (una sola vez)
+1. Pegar el **Code.gs** nuevo (v2.35) en Apps Script y publicar una **nueva versión** de la implementación (misma URL).
+2. En el editor, elegir la función **autorizarMail** y tocar **Ejecutar**: Google pide el permiso para **enviar correos** en nombre de la cuenta. Aceptarlo. Sin este permiso no salen los códigos ni las copias.
+3. La hoja «Firmas» y la carpeta «Respaldos de firma» se crean solas con la primera firma.
+
+Desarrollado por The DOM Studio Web · thedomstudioweb@gmail.com
