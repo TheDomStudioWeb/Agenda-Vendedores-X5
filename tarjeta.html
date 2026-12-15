@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1B1B1D">
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Tu asesor de X5 Argentina: autos, motos y camionetas en cuotas.">
+<meta property="og:title" content="Tu asesor de X5 Argentina">
+<meta property="og:description" content="Escribime por WhatsApp y te ayudo a programar tu entrega.">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Tu asesor · X5 Argentina</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --red: #E3182D; --red-dark: #B0101F; --graphite: #1B1B1D; --steel: #55595F; --silver: #D6D8DB; --smoke: #F2F2F3;
+    --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px); }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; min-height: 100%; background: var(--graphite); color: var(--graphite); font-family: 'Montserrat', 'Helvetica Neue', Arial, sans-serif; line-height: 1.45; -webkit-font-smoothing: antialiased; }
+  .app { max-width: 440px; min-height: 100vh; min-height: 100dvh; margin: 0 auto; background: #fff; display: flex; flex-direction: column; }
+  @media (min-width: 520px) { body { padding: 32px 16px; } .app { min-height: 0; border-radius: 18px; overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,.45); } }
+
+  .hero { position: relative; overflow: hidden; background: var(--graphite); color: #fff; padding: calc(26px + var(--safe-top)) 24px 26px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; }
+  .hero::before { content: ""; position: absolute; right: 22px; top: -70px; width: 70px; height: 440px; background: var(--red); transform: rotate(20deg); transform-origin: top; animation: barra .9s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes barra { from { transform: rotate(20deg) scaleY(0); } to { transform: rotate(20deg) scaleY(1); } }
+  .hero > * { position: relative; }
+  .logo { width: 64px; height: auto; align-self: flex-start; display: block; }
+  .foto { width: 124px; height: 124px; border-radius: 50%; border: 4px solid #fff; background: var(--steel) center/cover no-repeat; display: grid; place-items: center; font-size: 38px; font-weight: 800; color: #fff; animation: entra .6s .15s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes entra { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
+  .aviso { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); border-radius: 10px; padding: 8px 12px; font-size: 13px; font-weight: 500; color: #E6E7E9; max-width: 320px; }
+  h1 { margin: 4px 0 0; font-size: 26px; line-height: 1.15; font-weight: 800; text-transform: uppercase; overflow-wrap: anywhere; }
+  .zona { font-size: 13px; font-weight: 700; color: var(--silver); letter-spacing: .05em; text-transform: uppercase; }
+
+  .acciones { padding: 22px 24px 0; display: flex; flex-direction: column; gap: 10px; }
+  .btn { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; border-radius: 6px; text-decoration: none; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; border: 1.5px solid var(--graphite); background: #fff; color: var(--graphite); padding: 0 12px; }
+  .btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .btn.wa { background: var(--red); border-color: var(--red); color: #fff; min-height: 56px; font-size: 16px; font-weight: 800; }
+  .btn.wa:hover { background: var(--red-dark); border-color: var(--red-dark); }
+  .btn:focus-visible { outline: 3px solid var(--graphite); outline-offset: 3px; }
+  .btn.wa:focus-visible { outline-color: var(--red); }
+  .dos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .dos .btn { font-size: 14px; gap: 8px; white-space: nowrap; padding: 0 8px; }
+
+  .plan { margin: 22px 24px 0; background: var(--smoke); border-radius: 18px; padding: 18px; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+  .plan .t { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 800; }
+  .plan .t::before { content: ""; width: 8px; height: 30px; background: var(--red); transform: skewX(-20deg); }
+  .iconos { display: flex; gap: 10px; }
+  .iconos span { width: 42px; height: 42px; border-radius: 50%; background: var(--red); display: grid; place-items: center; }
+  .iconos svg { width: 22px; height: 22px; fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .plan p { margin: 0; font-size: 14px; font-weight: 500; color: var(--steel); }
+  .plan a { color: var(--red); font-size: 14px; font-weight: 700; }
+
+  .pie { margin-top: auto; padding: 22px 24px calc(20px + var(--safe-bottom)); display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; font-size: 12px; font-weight: 500; color: var(--steel); }
+  .pie a { color: var(--steel); }
+  .pie small { font-size: 10.5px; }
+
+  .cargando .foto, .cargando h1, .cargando .zona { color: transparent; background: #3a3c40; border-radius: 8px; }
+  .cargando h1 { width: 220px; height: 30px; } .cargando .zona { width: 170px; height: 16px; }
+  .cargando .foto { border-radius: 50%; animation: pulso 1.2s ease-in-out infinite; }
+  @keyframes pulso { 50% { opacity: .55; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; } }
+</style>
+</head>
+<body>
+<main class="app cargando" id="app" aria-busy="true">
+  <section class="hero">
+    <img class="logo" src="brand/x5-logo-blanco.png" alt="X5 Argentina">
+    <div class="aviso" id="aviso" hidden></div>
+    <div class="foto" id="foto" role="img" aria-label="Foto del asesor"></div>
+    <h1 id="nombre">Cargando</h1>
+    <div class="zona">X5 Argentina · Mendoza</div>
+  </section>
+
+  <section class="acciones" id="acciones" hidden>
+    <a class="btn wa" id="b-wa" href="#" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 18.8z"/><path d="M9 9.5c.3 1.8 1.7 3.6 3.6 4.3l1.2-1.2 2 .9c-.3 1.2-1.3 1.8-2.3 1.6-3-.6-5.4-3-6-6-.2-1 .4-2 1.6-2.3l.9 2z"/></svg>Escribime por WhatsApp</a>
+    <div class="dos">
+      <a class="btn" id="b-tel" href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>Llamar</a>
+      <button class="btn" id="b-vcf" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="8" r="4"/><path d="M3 20c0-3.3 3.1-6 7-6M18 14v6M15 17h6"/></svg>Agendame</button>
+    </div>
+  </section>
+
+  <section class="plan">
+    <div class="t">PROGRAMÁ TU ENTREGA.</div>
+    <div class="iconos" role="img" aria-label="Llave, auto, moto y camioneta">
+      <span><svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l2 2M14 9l1.5 1.5"/></svg></span>
+      <span><svg viewBox="0 0 24 24"><path d="M3 15v-3l2-4.5h14L21 12v3h-2M3 15h2M9 15h6"/><circle cx="7" cy="15.5" r="2"/><circle cx="17" cy="15.5" r="2"/></svg></span>
+      <span><svg viewBox="0 0 24 24"><circle cx="5.5" cy="16" r="3"/><circle cx="18.5" cy="16" r="3"/><path d="M5.5 16l4-6h5l4 6M12 10l-1.5-3H8M14.5 10l1.5-3h2"/></svg></span>
+      <span><svg viewBox="0 0 24 24"><path d="M2 15v-4l2-4h8v4h7l3 2v2h-2M2 15h2M8 15h8"/><circle cx="6" cy="15.5" r="2"/><circle cx="18" cy="15.5" r="2"/></svg></span>
+    </div>
+    <p>Autos, motos y camionetas en cuotas, en todo el país.</p>
+    <a href="https://www.x5argentina.com" target="_blank" rel="noopener">Conocé cómo funciona X5</a>
+  </section>
+
+  <footer class="pie">
+    <a href="https://www.x5argentina.com" target="_blank" rel="noopener">www.x5argentina.com</a>
+    <small>Desarrollado por <a href="https://thedomstudioweb.github.io/" target="_blank" rel="noopener">The DOM Studio Web</a></small>
+  </footer>
+</main>
+
+<script>
+(() => {
+'use strict';
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwd9HUXBTCrmuZKglXS7cvPa56RHW3LcQQuXz-OgaMzYVQvcTnUZDA-QOukvf0bWqTu/exec';
+const $ = (id) => document.getElementById(id);
+const v = (new URLSearchParams(location.search).get('v') || '').slice(0, 80);
+const capital = (s) => String(s).toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase());
+const iniciales = (n) => String(n).split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+
+function toque(que) {
+  if (!v) return;
+  try { fetch(SCRIPT_URL, { method: 'POST', mode: 'no-cors', keepalive: true, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'tarjeta_toque', v, que }) }); } catch (e) {}
+}
+
+function vcard(p) {
+  const nom = capital(p.nombre), partes = nom.split(' '), ape = partes.length > 1 ? partes.slice(1).join(' ') : '';
+  const lineas = ['BEGIN:VCARD', 'VERSION:3.0', `N:${ape};${partes[0]};;;`, `FN:${nom} · X5`, 'ORG:X5 Argentina', 'TITLE:Asesor comercial',
+    `TEL;TYPE=CELL:+549${p.tel}`, 'URL:https://www.x5argentina.com'];
+  if (p.foto) lineas.push('PHOTO;ENCODING=b;TYPE=JPEG:' + p.foto.split(',')[1]);
+  lineas.push('END:VCARD');
+  return lineas.join('\r\n');
+}
+
+function pintar(p, aviso) {
+  const app = $('app'); app.classList.remove('cargando'); app.removeAttribute('aria-busy');
+  const nom = capital(p.nombre), primero = nom.split(' ')[0];
+  document.title = nom + ' · X5 Argentina';
+  $('nombre').textContent = p.nombre.toUpperCase();
+  const f = $('foto');
+  if (p.foto) { f.style.backgroundImage = `url("${p.foto}")`; f.textContent = ''; } else f.textContent = iniciales(p.nombre);
+  f.setAttribute('aria-label', 'Foto de ' + nom);
+  if (aviso) { $('aviso').textContent = aviso; $('aviso').hidden = false; }
+  if (!p.tel) return;
+  const msg = `Hola ${primero}, escaneé tu tarjeta de X5 y quiero hacerte una consulta.`;
+  $('b-wa').href = `https://wa.me/549${p.tel}?text=${encodeURIComponent(msg)}`;
+  $('b-tel').href = `tel:+549${p.tel}`;
+  $('b-wa').addEventListener('click', () => toque('whatsapp'));
+  $('b-tel').addEventListener('click', () => toque('llamar'));
+  $('b-vcf').addEventListener('click', async () => {
+    toque('contacto');
+    const archivo = new File([vcard(p)], nom.replace(/\s+/g, '_') + '_X5.vcf', { type: 'text/vcard' });
+    try { if (navigator.canShare && navigator.canShare({ files: [archivo] }) && /Android|iPhone|iPad/i.test(navigator.userAgent)) { await navigator.share({ files: [archivo] }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(archivo); a.download = archivo.name; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  });
+  $('acciones').hidden = false;
+}
+
+function sinAsesor() {
+  pintar({ nombre: 'X5 Argentina', tel: '', foto: '' }, 'No encontramos a este asesor. Escribinos desde www.x5argentina.com y te atendemos.');
+  $('foto').textContent = 'X5';
+}
+
+async function cargar() {
+  if (!v) return sinAsesor();
+  let r;
+  try { r = await (await fetch(SCRIPT_URL + '?' + new URLSearchParams({ action: 'tarjeta', v }), { cache: 'no-store' })).json(); }
+  catch (e) { r = null; }
+  if (!r || !r.ok) {
+    const app = $('app'); app.classList.remove('cargando');
+    $('nombre').textContent = 'Sin conexión';
+    $('aviso').textContent = 'No pudimos cargar la tarjeta. Revisá tu conexión y volvé a abrir el enlace.'; $('aviso').hidden = false;
+    $('foto').textContent = '!';
+    return;
+  }
+  if (r.activo) { pintar(r.vendedor); try { if (!sessionStorage.getItem('x5t_' + v)) { sessionStorage.setItem('x5t_' + v, '1'); toque('visita'); } } catch (e) { toque('visita'); } return; }
+  if (r.reemplazo) return pintar(r.reemplazo, r.existia ? 'Este asesor ya no está en X5. Te atiende:' : 'Te atiende:');
+  sinAsesor();
+}
+cargar();
+})();
+</script>
+</body>
+</html>

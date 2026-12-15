@@ -10,7 +10,7 @@
 
   const base = /\/radar\//.test(location.pathname) ? '../' : '';
   const pagina = base ? 'radar/index.html' : (location.pathname.split('/').pop() || 'index.html');
-  if (pagina === 'index.html' || pagina === 'pase.html') return;
+  if (pagina === 'index.html' || pagina === 'pase.html' || pagina === 'tarjeta.html') return;
   if (pagina === 'gestoria.html' && /[?&]demo=firma\b/.test(location.search)) return; // ejemplo público de la Firma DOM: sin menú del Hub
 
   let ses = null;
@@ -39,6 +39,7 @@
     dni: '<rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="8" cy="12" r="2.5"/><path d="M13 10h5M13 14h3"/>',
     check: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
     gestoria: '<path d="M4 4h10l6 6v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/><path d="M14 4v6h6M7 14l2.5 2.5L14 12M7 9h4"/>',
+    tarjeta: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/>',
     mas: '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
     buscar: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
     salir: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>'
@@ -50,7 +51,7 @@
     ['Mini CRM', 'crm.html', 'crm'], ['Armador de Plan', 'armador.html', 'armador'], ['Radar de Usados', 'radar/index.html', 'radar'],
     ['Auditoría', 'simulador.html', 'auditoria'], ['Objeciones', 'entrenador.html', 'objeciones'], ['Contratos', 'contratos.html', 'contratos'],
     ['Padrinos', 'padrinos.html', 'padrinos'], ['Legajos', 'unificador.html', 'legajo'], ['Validador DNI', 'dni.html', 'dni'],
-    ['X5 Check', 'x5check.html', 'check'], ['Ingreso y egreso', 'asistencia.html', 'asistencia']
+    ['X5 Check', 'x5check.html', 'check'], ['Ingreso y egreso', 'asistencia.html', 'asistencia'], ['Mi tarjeta', 'mi-tarjeta.html', 'tarjeta']
   ].concat(['Gerente Comercial', 'Gestoría', 'Supervisor', 'Director Comercial General'].indexOf(rol) >= 0 ? [['Gestoría', 'gestoria.html', 'gestoria']] : []);
   // [texto, enlace, ícono, pestaña del CRM que lo enciende]
   // Rol «Gestoría»: solo su módulo y las herramientas de documentos

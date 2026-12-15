@@ -53,6 +53,8 @@
  *       autorizarMail() la detecta y la guarda; si no hay alias, salen de la cuenta del script con respuesta a X5.
  * v2.37: Firma DOM guarda los controles automáticos de las fotos (cara en las selfies, DNI leído del código de barras) en la columna «controles».
  *       Respuestas del cliente a FIRMA_RESPONDER_A; copia oculta del legajo firmado a FIRMA_COPIA_OCULTA (vacía hasta el OK de Administración).
+ * v2.35: tarjeta digital del vendedor (tarjeta.html?v=nombre-apellido): pública, toma nombre, celular y foto de la hoja;
+ *        si el vendedor ya no está, muestra a su jefe o a gerencia. Foto y contadores en la hoja «Tarjetas».
  * v2.34: reasignar leads en masa (leads_reasignar): gerencia a cualquier asesor activo, jefes dentro de su equipo; plazo nuevo opcional y un aviso por Telegram a cada uno.
  * v2.33: Gestoría: el legajo firmado se abre en el visor del Hub (gerente y gestoría descargan; supervisor y director solo miran).
  * v2.32: archivo de legajos en el Hub (Legajos): lista por año y mes; gerente y jefes abren y descargan (jefes, solo su equipo); supervisor y director solo ven.
@@ -140,6 +142,8 @@ function doGet(e) {
     if (p.action === 'pase') return json_(paseCliente_(p.c, p.k));
     // Radar: qué autos están reservados o vendidos (sin datos personales), para otras plataformas
     if (p.action === 'radar_estado') return json_(radarEstadoPublico_());
+    // Tarjeta digital del vendedor (pública: nombre, celular de trabajo y foto)
+    if (p.action === 'tarjeta') return json_(tarjetaPublica_(p.v));
 
     // Clave de solo lectura para widgets (Propiedades del script > LAUNCHER_KEY)
     const launcherKey = PropertiesService.getScriptProperties().getProperty('LAUNCHER_KEY');
@@ -179,6 +183,8 @@ function doPost(e) {
     }
     // Verificación pública de una firma (sin sesión): con el código de la firma y, si se quiere, la huella del PDF
     if (body.action === 'firma_verificar') return json_(firmaVerificar_(body));
+    if (body.action === 'tarjeta') return json_(tarjetaPublica_(body.v));
+    if (body.action === 'tarjeta_toque') return json_(tarjetaToque_(body.v, body.que));
     if (body.action === 'pase_referido') {
       const avisos = [], lk = LockService.getScriptLock(); lk.waitLock(15000); let r;
       try { r = paseReferido_(body, avisos); } finally { lk.releaseLock(); }
@@ -260,6 +266,11 @@ function doPost(e) {
 
     // Archivo de legajos cargados (lista por mes y apertura del PDF)
     if (body.action === 'legajos_lista') return json_(legajosLista_(usuario));
+    if (body.action === 'tarjeta_mia') return json_(tarjetaMia_(usuario));
+    if (body.action === 'tarjeta_foto') {
+      const lk = LockService.getScriptLock(); lk.waitLock(15000);
+      try { return json_(tarjetaFoto_(body, usuario)); } finally { lk.releaseLock(); }
+    }
     if (body.action === 'legajo_archivo') return json_(legajoArchivo_(body, usuario));
 
     // Reasignar leads en masa (gerencia y jefes)
@@ -3475,4 +3486,112 @@ function registrarAcceso_(nombre, tipo) {
     }
     cache.put(k, '1', 20 * 60);
   } catch (e) { console.warn('No se pudo anotar el acceso: ' + e); }
+}
+
+
+/* ══ Tarjeta digital del vendedor (v2.35) ═════════════════════════════
+ * Enlace fijo por vendedor: tarjeta.html?v=<nombre-apellido>. Ese enlace va impreso en el QR de su agenda.
+ * Nombre y celular salen de la hoja Personal (columna «telefono»); la foto, de la hoja «Tarjetas».
+ * Si el vendedor ya no está activo, la tarjeta muestra a su jefe (reporta_a) o, si no, a gerencia.
+ * Solo sale lo que va en una tarjeta de presentación: nunca rol, clave, Telegram ni datos de clientes. */
+const HOJA_TARJETAS = 'Tarjetas';
+const COL_TARJETAS = ['nombre', 'foto', 'actualizado', 'visitas', 'whatsapp', 'llamadas', 'contactos'];
+const ROLES_SIN_TARJETA = [ROL_PERSONAL, ROL_RRHH, ROL_CONTROL, ROL_GESTORIA];
+
+function slugNombre_(n) {
+  return String(n || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+}
+function hojaTarjetas_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(HOJA_TARJETAS);
+  if (!sh) { sh = ss.insertSheet(HOJA_TARJETAS); sh.getRange(1, 1, 1, COL_TARJETAS.length).setValues([COL_TARJETAS]); }
+  return sh;
+}
+function filaTarjeta_(sh, nombre) {
+  const datos = sh.getDataRange().getValues();
+  for (let i = 1; i < datos.length; i++) if (mismoNombre_(datos[i][0], nombre)) return i + 1;
+  return 0;
+}
+function fotosTarjetas_() {
+  const out = {};
+  leerHoja_(HOJA_TARJETAS).forEach(t => { if (t.nombre) out[String(t.nombre).replace(/\s+/g, ' ').trim()] = t; });
+  return out;
+}
+function datoTarjeta_(p, fotos) {
+  const tel = telP_(p.telefono), t = fotos[String(p.nombre).replace(/\s+/g, ' ').trim()] || {};
+  return { nombre: String(p.nombre).replace(/\s+/g, ' ').trim(), tel: tel.length === 10 ? tel : '', foto: String(t.foto || '').indexOf('data:image/') === 0 ? t.foto : '' };
+}
+function puedeTarjeta_(p) { return p && esActivo_(p.estado) && ROLES_SIN_TARJETA.indexOf(p.rol) === -1; }
+
+function tarjetaPublica_(v) {
+  const slug = slugNombre_(v);
+  if (!slug || slug.length > 80) return { ok: false, error: 'no_existe' };
+  const cache = CacheService.getScriptCache(), k = 'tarjeta_' + slug, guardada = cache.get(k);
+  if (guardada) { try { return JSON.parse(guardada); } catch (e) {} }
+  const gente = leerHoja_(HOJAS.personal), fotos = fotosTarjetas_();
+  const p = gente.find(x => slugNombre_(x.nombre) === slug);
+  let r;
+  if (puedeTarjeta_(p) && telP_(p.telefono).length === 10) {
+    r = { ok: true, activo: true, vendedor: datoTarjeta_(p, fotos) };
+  } else {
+    // Ya no está (o no tiene celular cargado): su jefe, o si no gerencia, para que el cliente no quede sin respuesta
+    const conTel = x => puedeTarjeta_(x) && telP_(x.telefono).length === 10;
+    const jefe = p && p.reporta_a ? gente.find(x => mismoNombre_(x.nombre, p.reporta_a) && conTel(x)) : null;
+    const otro = jefe || gente.find(x => x.rol === 'Gerente Comercial' && conTel(x)) || gente.find(x => x.rol === 'Jefe de Ventas' && conTel(x));
+    r = { ok: true, activo: false, existia: !!p, reemplazo: otro ? datoTarjeta_(otro, fotos) : null };
+  }
+  try { const t = JSON.stringify(r); if (t.length < 95000) cache.put(k, t, 300); } catch (e) {}
+  return r;
+}
+
+// Cuenta visitas y toques de botones (sin datos del cliente). Se guarda en la fila del vendedor.
+function tarjetaToque_(v, que) {
+  const col = { visita: 'visitas', whatsapp: 'whatsapp', llamar: 'llamadas', contacto: 'contactos' }[String(que)];
+  if (!col) return { ok: false };
+  const slug = slugNombre_(v), p = leerHoja_(HOJAS.personal).find(x => slugNombre_(x.nombre) === slug);
+  if (!puedeTarjeta_(p)) return { ok: true };
+  const lk = LockService.getScriptLock();
+  if (!lk.tryLock(5000)) return { ok: true };
+  try {
+    const sh = hojaTarjetas_(), heads = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(h => String(h).trim().toLowerCase());
+    let c = heads.indexOf(col) + 1;
+    if (!c) { c = heads.length + 1; sh.getRange(1, c).setValue(col); }
+    let f = filaTarjeta_(sh, p.nombre);
+    if (!f) { f = sh.getLastRow() + 1; sh.getRange(f, 1).setValue(String(p.nombre).replace(/\s+/g, ' ').trim()); }
+    const celda = sh.getRange(f, c);
+    celda.setValue((Number(celda.getValues()[0][0]) || 0) + 1);
+  } finally { lk.releaseLock(); }
+  return { ok: true };
+}
+
+// Lo que ve cada uno en «Mi tarjeta»; gerencia ve además a todos los vendedores activos (para imprimir los QR)
+function tarjetaMia_(u) {
+  const gente = leerHoja_(HOJAS.personal), fotos = fotosTarjetas_();
+  const fila = p => {
+    const d = datoTarjeta_(p, fotos), t = fotos[d.nombre] || {};
+    return { nombre: d.nombre, slug: slugNombre_(p.nombre), tel: d.tel, foto: d.foto, rol: p.rol,
+      visitas: Number(t.visitas) || 0, whatsapp: Number(t.whatsapp) || 0, llamadas: Number(t.llamadas) || 0, contactos: Number(t.contactos) || 0 };
+  };
+  const yo = gente.find(x => mismoNombre_(x.nombre, u.nombre));
+  const out = { ok: true, yo: yo && puedeTarjeta_(yo) ? fila(yo) : null, gerencia: esGerente_(u) };
+  if (esGerente_(u)) out.todos = gente.filter(puedeTarjeta_).map(fila);
+  return out;
+}
+
+// Guarda la foto (JPEG chico, ya recortado en el teléfono). Cada uno la suya; gerencia, la de cualquiera.
+function tarjetaFoto_(body, u) {
+  const nombre = String(body.nombre || u.nombre).replace(/\s+/g, ' ').trim();
+  if (!mismoNombre_(nombre, u.nombre) && !esGerente_(u)) return { ok: false, error: 'sin_permiso' };
+  const p = leerHoja_(HOJAS.personal).find(x => mismoNombre_(x.nombre, nombre));
+  if (!puedeTarjeta_(p)) return { ok: false, error: 'no_existe' };
+  const foto = String(body.foto || '');
+  if (foto && !/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(foto)) return { ok: false, error: 'formato' };
+  if (foto.length > 48000) return { ok: false, error: 'muy_grande' };
+  const sh = hojaTarjetas_();
+  let f = filaTarjeta_(sh, nombre);
+  if (!f) { f = sh.getLastRow() + 1; sh.getRange(f, 1).setValue(nombre); }
+  sh.getRange(f, 2, 1, 2).setValues([[foto, Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd/MM/yyyy HH:mm')]]);
+  CacheService.getScriptCache().remove('tarjeta_' + slugNombre_(nombre));
+  return { ok: true };
 }

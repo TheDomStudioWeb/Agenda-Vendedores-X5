@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#161618">
+<title>Mi tarjeta digital · X5 Cuyo</title>
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="x5-theme.css">
+<script src="libs/qrcode.js"></script>
+<style>
+  .mia { display: grid; gap: 16px; grid-template-columns: 1fr; }
+  @media (min-width: 900px) { .mia { grid-template-columns: 300px 1fr; align-items: start; } }
+  .prev { position: relative; overflow: hidden; background: #1B1B1D; color: #fff; border-radius: 16px; padding: 18px 18px 20px; text-align: center; border: 1px solid var(--line-strong); }
+  .prev::before { content: ""; position: absolute; right: 14px; top: -50px; width: 46px; height: 300px; background: var(--x5); transform: rotate(20deg); }
+  .prev > * { position: relative; }
+  .ft { width: 104px; height: 104px; margin: 6px auto 10px; border-radius: 50%; border: 4px solid #fff; background: #55595F center/cover no-repeat; display: grid; place-items: center; font-weight: 800; font-size: 32px; }
+  .prev b { display: block; font-size: 1.05rem; text-transform: uppercase; }
+  .prev small { color: #D6D8DB; font-size: .72rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+  .qr { background: #fff; border-radius: 12px; padding: 12px; width: 180px; margin: 0 auto; }
+  .qr svg { display: block; width: 100%; height: auto; }
+  .link { display: flex; gap: 8px; align-items: center; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font-size: .78rem; word-break: break-all; }
+  .acc { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+  .acc .btn { margin: 0; font-size: .82rem; padding: 12px 8px; }
+  .nums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .nums div { background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 6px; text-align: center; }
+  .nums b { display: block; font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+  .nums span { font-size: .68rem; color: var(--muted); }
+  .falta { border: 1px solid color-mix(in srgb, var(--warn) 50%, transparent); background: var(--warn-soft); border-radius: 12px; padding: 10px 12px; font-size: .84rem; margin-bottom: 10px; }
+  .equipo { display: grid; gap: 8px; }
+  .fila { display: grid; grid-template-columns: 44px 1fr auto; gap: 10px; align-items: center; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); }
+  .fila .mini { width: 44px; height: 44px; border-radius: 50%; background: #55595F center/cover no-repeat; display: grid; place-items: center; font-weight: 800; font-size: .8rem; color: #fff; }
+  .fila b { display: block; font-size: .9rem; }
+  .fila small { color: var(--muted); font-size: .72rem; }
+  .fila .bt { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  @media (max-width: 560px) { .fila { grid-template-columns: 44px 1fr; } .fila .bt { grid-column: 1 / -1; justify-content: stretch; } .fila .bt > * { flex: 1; } }
+  .fila .btn { width: auto; margin: 0; padding: 8px 10px; font-size: .74rem; min-height: 36px; }
+  .ok-t { color: var(--ok); } .bad-t { color: var(--bad); }
+</style>
+</head>
+<body>
+<header class="x5-top">
+  <a class="x5-back" href="index.html" aria-label="Volver al Hub"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></a>
+  <img class="logo logo-mini" src="brand/x5-logo-blanco.png" alt="X5 Argentina">
+  <div><h1>Mi tarjeta digital</h1><div class="sub">La que abre el cliente al escanear el QR de tu agenda</div></div>
+</header>
+
+<main class="x5-wrap">
+  <p id="estado" class="muted">Cargando…</p>
+  <div class="mia" id="mia" hidden>
+    <section class="card">
+      <div class="prev">
+        <div class="ft" id="ft"></div>
+        <b id="nom"></b>
+        <small>X5 Argentina · Mendoza</small>
+      </div>
+      <div class="acc">
+        <button class="btn btn-ghost" id="b-foto" type="button">Cambiar foto</button>
+        <a class="btn btn-ghost" id="b-ver" href="#" target="_blank" rel="noopener">Ver tarjeta</a>
+      </div>
+      <input type="file" id="in-foto" accept="image/*" hidden>
+    </section>
+
+    <section class="card">
+      <div class="card-title"><span class="dot"></span>Tu enlace y tu QR</div>
+      <div id="falta-tel" class="falta" hidden>Falta tu celular en la hoja Personal. Mientras tanto, tu tarjeta muestra a tu jefe. Pedile a gerencia que lo cargue.</div>
+      <div class="qr" id="qr"></div>
+      <div class="link" style="margin-top:12px"><span id="enlace"></span></div>
+      <div class="acc">
+        <button class="btn btn-ghost" id="b-copiar" type="button">Copiar enlace</button>
+        <a class="btn btn-ghost" id="b-wa" href="#" target="_blank" rel="noopener">Enviar por WhatsApp</a>
+        <button class="btn btn-ghost" id="b-png" type="button">Descargar QR (imagen)</button>
+        <button class="btn btn-ghost" id="b-svg" type="button">Descargar QR (imprenta)</button>
+      </div>
+      <div class="card-title" style="margin-top:18px"><span class="dot"></span>Lo que trajo tu tarjeta</div>
+      <div class="nums" id="nums"></div>
+    </section>
+  </div>
+
+  <section class="card" id="sec-equipo" hidden style="margin-top:16px">
+    <div class="card-title"><span class="dot"></span>Tarjetas del equipo</div>
+    <p class="muted" style="margin:0 0 12px;font-size:.84rem">Vendedores activos de la hoja Personal. Descargá el QR de imprenta de cada uno para la agenda y cargá la foto de quien no la tenga.</p>
+    <div class="equipo" id="equipo"></div>
+    <input type="file" id="in-foto-otro" accept="image/*" hidden>
+  </section>
+
+  <footer class="x5-foot" style="text-align:center;margin:24px 0 8px;font-size:.72rem;color:var(--muted)">Desarrollado por The DOM Studio Web · WhatsApp 261-3431216 · thedomstudioweb@gmail.com</footer>
+</main>
+
+<script src="x5-core.js"></script>
+<script>
+(() => {
+'use strict';
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwd9HUXBTCrmuZKglXS7cvPa56RHW3LcQQuXz-OgaMzYVQvcTnUZDA-QOukvf0bWqTu/exec';
+// El enlace que va en el QR es siempre el publicado, no el de donde se abra esta página
+const BASE_TARJETA = 'https://thedomstudioweb.github.io/Agenda-Vendedores-X5/tarjeta.html?v=';
+const $ = (id) => document.getElementById(id);
+const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const toast = (m, t, d) => (window.X5 && X5.toast ? X5.toast(m, t, d) : alert(m));
+let ses = null;
+try { ses = JSON.parse(localStorage.getItem('x5_session') || 'null'); } catch (e) {}
+if (!ses || !ses.token) { location.replace('index.html?volver=mi-tarjeta.html'); return; }
+const api = async (b) => (await fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ token: ses.token }, b)) })).json();
+const iniciales = (n) => String(n).split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+const enlaceDe = (slug) => BASE_TARJETA + slug;
+
+function qrDe(texto) { const q = qrcode(0, 'M'); q.addData(texto); q.make(); return q; }
+function qrSvg(texto, color) {
+  const q = qrDe(texto), n = q.getModuleCount(), m = 4; let d = '';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c + m} ${r + m}h1v1h-1z`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n + m * 2} ${n + m * 2}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#FFFFFF"/><path fill="${color || '#1B1B1D'}" d="${d}"/></svg>`;
+}
+function bajar(nombre, blob) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nombre; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }
+function bajarSvg(p) { bajar(`QR_${p.slug}.svg`, new Blob([qrSvg(enlaceDe(p.slug))], { type: 'image/svg+xml' })); }
+function bajarPng(p) {
+  const q = qrDe(enlaceDe(p.slug)), n = q.getModuleCount(), m = 4, px = 16, c = document.createElement('canvas');
+  c.width = c.height = (n + m * 2) * px; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#1B1B1D';
+  for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) g.fillRect((k + m) * px, (r + m) * px, px, px);
+  c.toBlob(b => bajar(`QR_${p.slug}.png`, b), 'image/png');
+}
+
+// Recorta al centro, achica y comprime hasta que entre en una celda de la hoja
+async function prepararFoto(file) {
+  const img = await new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = URL.createObjectURL(file); });
+  const lado = Math.min(img.naturalWidth, img.naturalHeight), sx = (img.naturalWidth - lado) / 2, sy = (img.naturalHeight - lado) / 2;
+  for (const [tam, cal] of [[360, .82], [320, .75], [280, .7], [240, .62], [200, .55]]) {
+    const c = document.createElement('canvas'); c.width = c.height = tam;
+    const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(img, sx, sy, lado, lado, 0, 0, tam, tam);
+    const d = c.toDataURL('image/jpeg', cal);
+    if (d.length <= 45000) { URL.revokeObjectURL(img.src); return d; }
+  }
+  throw new Error('muy_grande');
+}
+async function subirFoto(file, nombre) {
+  let foto;
+  try { foto = await prepararFoto(file); } catch (e) { toast('No pude usar esa imagen. Probá con otra foto.', 'bad', 3500); return null; }
+  toast('Guardando foto…', '', 1500);
+  let r; try { r = await api({ action: 'tarjeta_foto', nombre, foto }); } catch (e) { r = null; }
+  if (r && r.error === 'sesion_vencida') { localStorage.removeItem('x5_session'); location.replace('index.html?volver=mi-tarjeta.html'); return null; }
+  if (!r || !r.ok) { toast('No se pudo guardar la foto. Probá de nuevo.', 'bad', 3500); return null; }
+  toast('Foto guardada. La tarjeta se actualiza en unos segundos.', 'ok', 3000);
+  return foto;
+}
+
+let datos = null, otro = null;
+function pintarYo() {
+  const p = datos.yo;
+  $('nom').textContent = p.nombre;
+  const ft = $('ft'); if (p.foto) { ft.style.backgroundImage = `url("${p.foto}")`; ft.textContent = ''; } else { ft.style.backgroundImage = ''; ft.textContent = iniciales(p.nombre); }
+  const url = enlaceDe(p.slug);
+  $('b-ver').href = url; $('enlace').textContent = url;
+  $('qr').innerHTML = qrSvg(url);
+  $('falta-tel').hidden = !!p.tel;
+  $('b-wa').href = 'https://wa.me/?text=' + encodeURIComponent('Te paso mi tarjeta de X5 Argentina, desde ahí me escribís directo: ' + url);
+  $('nums').innerHTML = [['visitas', 'Visitas'], ['whatsapp', 'WhatsApp'], ['llamadas', 'Llamadas'], ['contactos', 'Agendaron']].map(([k, t]) => `<div><b>${p[k] || 0}</b><span>${t}</span></div>`).join('');
+}
+function pintarEquipo() {
+  $('sec-equipo').hidden = false;
+  const lista = datos.todos.slice().sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+  $('equipo').innerHTML = lista.map((p, i) => `<div class="fila">
+    <div class="mini" style="${p.foto ? `background-image:url('${p.foto}')` : ''}">${p.foto ? '' : esc(iniciales(p.nombre))}</div>
+    <div><b>${esc(p.nombre)}</b><small>${p.tel ? '<span class="ok-t">Celular cargado</span>' : '<span class="bad-t">Falta celular</span>'} · ${p.foto ? 'con foto' : '<span class="bad-t">sin foto</span>'} · ${p.visitas} visitas · ${p.whatsapp} WhatsApp</small></div>
+    <div class="bt"><button class="btn btn-ghost" data-f="${i}" type="button">Foto</button><button class="btn btn-ghost" data-q="${i}" type="button">QR imprenta</button><a class="btn btn-ghost" href="${esc(enlaceDe(p.slug))}" target="_blank" rel="noopener">Ver</a></div>
+  </div>`).join('');
+  $('equipo').onclick = (e) => {
+    const q = e.target.closest('[data-q]'), f = e.target.closest('[data-f]');
+    if (q) bajarSvg(lista[+q.dataset.q]);
+    if (f) { otro = lista[+f.dataset.f]; $('in-foto-otro').click(); }
+  };
+}
+
+$('b-foto').onclick = () => $('in-foto').click();
+$('in-foto').onchange = async (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const d = await subirFoto(f, datos.yo.nombre); if (d) { datos.yo.foto = d; pintarYo(); const t = (datos.todos || []).find(x => x.slug === datos.yo.slug); if (t) { t.foto = d; pintarEquipo(); } } };
+$('in-foto-otro').onchange = async (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f || !otro) return; const d = await subirFoto(f, otro.nombre); if (d) { otro.foto = d; if (datos.yo && datos.yo.slug === otro.slug) { datos.yo.foto = d; pintarYo(); } pintarEquipo(); } };
+$('b-copiar').onclick = async () => { try { await navigator.clipboard.writeText(enlaceDe(datos.yo.slug)); toast('Enlace copiado', 'ok', 1800); } catch (e) { toast(enlaceDe(datos.yo.slug), '', 5000); } };
+$('b-png').onclick = () => bajarPng(datos.yo);
+$('b-svg').onclick = () => bajarSvg(datos.yo);
+
+(async () => {
+  let r; try { r = await api({ action: 'tarjeta_mia' }); } catch (e) { r = null; }
+  if (r && r.error === 'sesion_vencida') { localStorage.removeItem('x5_session'); location.replace('index.html?volver=mi-tarjeta.html'); return; }
+  if (!r || !r.ok) { $('estado').textContent = 'No se pudo cargar. Revisá la conexión y volvé a entrar.'; return; }
+  datos = r; $('estado').hidden = true;
+  if (r.yo) { $('mia').hidden = false; pintarYo(); }
+  else if (!r.todos) $('estado').hidden = false, $('estado').textContent = 'Tu perfil no lleva tarjeta digital.';
+  if (r.todos) pintarEquipo();
+})();
+})();
+</script>
+<script src="x5-nav.js"></script>
+</body>
+</html>
