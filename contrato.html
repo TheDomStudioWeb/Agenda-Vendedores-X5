@@ -93,9 +93,9 @@
     <p class="lead">Es el mismo contrato en papel, con tus datos. Leelo completo antes de aceptar.</p>
     <div class="pasos"><span class="on"></span><span class="on"></span><span></span><span></span><span></span></div>
     <div class="doc" id="doc"></div>
-    <label class="check"><input type="checkbox" id="c-cond"><span>Leí y acepto las <b>Condiciones Generales</b> del contrato N.º <span class="r-n"></span>.</span></label>
+    <label class="check"><input type="checkbox" id="c-cond"><span>Leí y acepto la <b>Solicitud</b> y las <b>Condiciones Generales</b> del contrato <span class="r-n"></span>.</span></label>
     <label class="check" id="c-anexo-f" hidden><input type="checkbox" id="c-anexo"><span>Leí y acepto el <b>Anexo de Negociación Anticipada</b>.</span></label>
-    <label class="check"><input type="checkbox" id="c-firma"><span>Acepto firmar este contrato <b>de forma electrónica</b> en este dispositivo. Mis fotos, mi firma y los datos de la firma quedan registrados como respaldo.</span></label>
+    <label class="check"><input type="checkbox" id="c-firma"><span>Acepto firmar este contrato <b>de forma electrónica</b> en este dispositivo. Mi firma se coloca en la Solicitud, en las Condiciones Generales y en el Anexo. Mis fotos y los datos de la firma quedan registrados como respaldo.</span></label>
   </section>
 
   <!-- 3. Identidad -->
@@ -155,13 +155,23 @@ const hoy = new Date(), z = (n) => String(n).padStart(2, '0'), fechaTxt = `${z(h
 
 // Contrato de ejemplo (datos ficticios). En el uso real vienen de la solicitud online y del n.º del contrato físico
 const C = {
-  nro: '004512', fid: `FD-${hoy.getFullYear()}${z(hoy.getMonth() + 1)}${z(hoy.getDate())}-DEMO02`, inicio: new Date().toISOString(),
-  sistema: '5 adelantos', sistema_anexo: true, plan: 'Plan de ejemplo', bien: 'Fiat Cronos Drive 1.3 0 km', asesor: 'Asesor de ejemplo',
-  adquirente: { apellido: 'DE EJEMPLO', nombres: 'CLIENTE', doc: 'DNI 99.999.999', nacimiento: '01/01/1990', nacionalidad: 'Argentina', estado_civil: 'Soltero/a',
-    domicilio: 'Calle de Ejemplo 123', localidad: 'Mendoza', cp: '5500', provincia: 'Mendoza', celular: '261 000-0000', email: 'cliente.ejemplo@correo.com', ocupacion: 'Empleado/a' },
-  importes: [['Valor del bien', '$ X.XXX.XXX (ejemplo)'], ['Anticipo mensual', '$ XXX.XXX (ejemplo)'], ['Cantidad de anticipos', '84 (ejemplo)']]
+  pu: 'PU 026', nro: '00064512', anexo_nro: '00010512', plan_100: true, fid: `FD-${hoy.getFullYear()}${z(hoy.getMonth() + 1)}${z(hoy.getDate())}-DEMO02`, inicio: new Date().toISOString(),
+  sistema: '5 adelantos', sistema_anexo: true, bien: 'Vehículo a determinar', asesor: 'Asesor de ejemplo',
+  vendedor: { nombre: 'ASESOR DE EJEMPLO', dni: '99888777', firma: null }, // en el uso real firma en el Hub al generar el contrato
+  adquirente: { apellido: 'DE EJEMPLO', nombres: 'CLIENTE', tipo_doc: 'DNI', dni: '99999999', nacimiento: '01/01/1990', nacionalidad: 'ARGENTINA', sexo: 'M', estado_civil: 'SOLTERO',
+    calle: 'CALLE DE EJEMPLO', numero: '123', piso: '', dpto: '', block: '', acceso: '', barrio: 'CENTRO', localidad: 'MENDOZA', cp: '5500', provincia: 'MENDOZA',
+    celular: '2610000000', fijo: '', vivienda: 'Propia', tarjeta: 'No', ocupacion: 'EMPLEADO', ingresos: '', tel_trabajo: '', automovil: '', email: 'cliente.ejemplo@correo.com' },
+  importes: { suscripcion: '$ XXX.XXX', cuota2: '$ XX.XXX', mensual: '$ XX.XXX' }
 };
 const nombre = () => `${C.adquirente.nombres} ${C.adquirente.apellido}`;
+// Firma del vendedor del ejemplo (trazo dibujado); en el uso real la hace el vendedor en el Hub al generar el contrato
+(function firmaVendedorEjemplo() {
+  const c = document.createElement('canvas'); c.width = 420; c.height = 140; const g2 = c.getContext('2d');
+  g2.strokeStyle = '#0B1D51'; g2.lineWidth = 3.4; g2.lineCap = g2.lineJoin = 'round'; g2.beginPath();
+  for (let i = 0; i <= 120; i++) { const t = i / 120, x = 20 + t * 380, y = 78 - 34 * Math.sin(t * 13) * (1 - t * .6) - 10 * Math.cos(t * 5); i ? g2.lineTo(x, y) : g2.moveTo(x, y); }
+  g2.stroke(); g2.beginPath(); g2.moveTo(60, 112); g2.quadraticCurveTo(220, 96, 380, 106); g2.stroke();
+  C.vendedor.firma = c.toDataURL('image/png');
+})();
 
 const FOTOS = [
   { k: 'dni_frente', t: 'DNI · frente', s: 'Foto clara, sin reflejos', cap: 'environment' },
@@ -176,8 +186,8 @@ function iniciar() {
   if (!DEMO) { document.querySelector('.app').innerHTML = '<div class="top"><img src="brand/x5-logo-rojo.png" alt="X5 Argentina"></div><div style="text-align:center;padding:50px 10px"><div style="font-size:46px">🔗</div><h1 style="font-size:20px">Enlace incompleto</h1><p style="color:#55595F">Pedile a tu asesor que te vuelva a enviar el enlace de tu contrato.</p></div>'; $('barra').hidden = true; return; }
   $('demo-aviso').hidden = false;
   $('hola').textContent = `Hola ${C.adquirente.nombres.charAt(0) + C.adquirente.nombres.slice(1).toLowerCase()}. ${C.asesor} te envió tu contrato para que lo firmes desde el celular. Son 4 pasos y te llega la copia al mail.`;
-  $('r-nro').textContent = C.nro; document.querySelectorAll('.r-n').forEach(e => { e.textContent = C.nro; });
-  $('r-plan').innerHTML = [['Sistema', C.sistema], ['Plan', C.plan], ['Bien', C.bien], ['Asesor', C.asesor]].map(([a, b]) => `<div class="dato"><span>${a}</span><b>${esc(b)}</b></div>`).join('');
+  $('r-nro').textContent = `${C.pu}/ ${C.nro}`; document.querySelectorAll('.r-n').forEach(e => { e.textContent = `${C.pu}/ ${C.nro}`; });
+  $('r-plan').innerHTML = [['Sistema', C.sistema], ['Plan', 'Plan de 100 cuotas'], ['Bien', C.bien], ['Asesor', C.asesor]].map(([a, b]) => `<div class="dato"><span>${a}</span><b>${esc(b)}</b></div>`).join('');
   $('doc').innerHTML = contratoHTML();
   $('c-anexo-f').hidden = !C.sistema_anexo;
   $('fotos').innerHTML = FOTOS.map(x => `<label class="foto" data-k="${x.k}"><span><b>${x.t}</b>${x.s}</span><input type="file" accept="image/*" capture="${x.cap}" hidden></label>`).join('');
@@ -193,15 +203,15 @@ function iniciar() {
   ir(1);
 }
 function contratoHTML() {
-  const a = C.adquirente;
-  return `<h3>Solicitud de adhesión · Contrato N.º ${esc(C.nro)}</h3>
-    <p><b>PLAN X5 S.A.</b> · Fecha: ${fechaTxt}</p>
-    <h3>Nota de pedido · Datos del adquirente</h3>
-    <p>${esc(a.apellido)}, ${esc(a.nombres)} · ${esc(a.doc)} · Nacimiento ${esc(a.nacimiento)} · ${esc(a.nacionalidad)} · ${esc(a.estado_civil)}<br>
-    Domicilio: ${esc(a.domicilio)}, ${esc(a.localidad)} (${esc(a.cp)}), ${esc(a.provincia)}<br>Celular ${esc(a.celular)} · ${esc(a.email)} · ${esc(a.ocupacion)}</p>
-    <h3>El plan</h3><p>Sistema: ${esc(C.sistema)} · ${esc(C.plan)} · Bien: ${esc(C.bien)}<br>${C.importes.map(([k, v]) => `${esc(k)}: ${esc(v)}`).join(' · ')}</p>
-    <h3>Condiciones generales</h3>${window.X5_CONDICIONES.map(([t, x]) => `<p><b>${esc(t)}:</b> ${esc(x)}</p>`).join('')}
-    ${C.sistema_anexo ? `<h3>Anexo · Negociación anticipada</h3>${window.X5_ANEXO.map(x => `<p>${esc(x)}</p>`).join('')}` : ''}`;
+  const a = C.adquirente, prim = (x) => x.replace(/y el Señor\/a cuyos datos se consignan en la Nota de Pedido adjunta, en adelante el ADQUIRENTE\./, `y el Señor/a <b>${esc(nombre())}</b> D.N.I. <b>${esc(a.dni)}</b>, en adelante el ADQUIRENTE y cuyos datos se consignan en la Nota de Pedido adjunta.`);
+  return `<h3>Solicitud · Nota de pedido · ${esc(C.pu)}/ ${esc(C.nro)}</h3>
+    <p><b>PLAN X5 S.A.</b> · Plan de 100 cuotas · Fecha: ${fechaTxt}</p>
+    <p>${esc(a.apellido)}, ${esc(a.nombres)} · ${esc(a.tipo_doc)} ${esc(a.dni)} · Nacimiento ${esc(a.nacimiento)} · ${esc(a.nacionalidad)} · ${esc(a.estado_civil)}<br>
+    Domicilio: ${esc(a.calle)} ${esc(a.numero)}, ${esc(a.barrio)}, ${esc(a.localidad)} (${esc(a.cp)}), ${esc(a.provincia)}<br>Celular ${esc(a.celular)} · ${esc(a.email)} · ${esc(a.ocupacion)}</p>
+    <p><b>Descripción del bien:</b> ${esc(C.bien.toUpperCase())}<br>Suscripción ${esc(C.importes.suscripcion)} · Cuota 2 ${esc(C.importes.cuota2)} · Mensual ${esc(C.importes.mensual)} (importes de ejemplo)</p>
+    <h3>Condiciones generales</h3>${window.X5_CONDICIONES.map(([t, x]) => `<p><b>${esc(t)}:</b> ${t === 'PRIMERA' ? prim(esc(x)) : esc(x)}</p>`).join('')}
+    ${C.sistema_anexo ? `<h3>Anexo negociación anticipada · Nº ${esc(C.anexo_nro)}</h3>${window.X5_ANEXO.map(x => `<p>${esc(x)}</p>`).join('')}` : ''}
+    <p style="color:#55595F">Firmado por PLAN X5 S.A.: ${esc(C.vendedor.nombre)} · DNI ${esc(C.vendedor.dni)}. Tu firma se coloca en la Solicitud, en las Condiciones Generales${C.sistema_anexo ? ' y en el Anexo' : ''}.</p>`;
 }
 function listo(n) {
   if (n === 2) return $('c-cond').checked && $('c-firma').checked && (!C.sistema_anexo || $('c-anexo').checked);
@@ -252,61 +262,189 @@ $('b-borrar').onclick = ajustarFirma;
 function firmaPNG() { const x0 = Math.max(0, caja.x0 | 0), y0 = Math.max(0, caja.y0 | 0), x1 = Math.min(cv.width, Math.ceil(caja.x1)), y1 = Math.min(cv.height, Math.ceil(caja.y1)); const c = document.createElement('canvas'); c.width = x1 - x0; c.height = y1 - y0; c.getContext('2d').drawImage(cv, x0, y0, c.width, c.height, 0, 0, c.width, c.height); return c.toDataURL('image/png'); }
 const dispositivo = () => { const u = navigator.userAgent; const so = /Android [\d.]+/.exec(u) || /iPhone OS [\d_]+/.exec(u) || /Windows NT [\d.]+/.exec(u) || /Mac OS X [\d_]+/.exec(u); const nav = /(Chrome|CriOS|Firefox|Safari|Edg)\/[\d.]+/.exec(u); return [so && so[0].replace(/_/g, '.'), nav && nav[0], screen.width + '×' + screen.height].filter(Boolean).join(' · '); };
 
-/* ── El contrato en PDF: texto real (no una foto), con la firma, el número en cada hoja y la constancia ── */
+/* ── El contrato en PDF, dibujado como el papel: Solicitud / Nota de Pedido con casillas, Condiciones Generales
+      y Anexo, con la firma del cliente (y la del vendedor) en cada parte, el número en cada hoja y la constancia ── */
+async function recorte(src, x, y, w, h) {
+  const im = await new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = src; });
+  const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(im, x, y, w, h, 0, 0, w, h);
+  return await (await fetch(c.toDataURL('image/png'))).arrayBuffer();
+}
 async function armarPDF(firma) {
   const L = PDFLib, pdf = await L.PDFDocument.create();
   const f = await pdf.embedFont(L.StandardFonts.Helvetica), fb = await pdf.embedFont(L.StandardFonts.HelveticaBold);
-  const logo = await pdf.embedPng(await (await fetch('brand/x5-logo-rojo.png')).arrayBuffer());
-  const W = 595.28, H = 841.89, M = 50, rojo = L.rgb(.89, .09, .18), gris = L.rgb(.36, .37, .4), negro = L.rgb(.1, .1, .12);
-  let pg, y; const paginas = [];
-  const nueva = () => { pg = pdf.addPage([W, H]); paginas.push(pg); y = H - 60;
-    pg.drawRectangle({ x: 0, y: H - 8, width: W, height: 8, color: rojo });
-    const lw = 46, lh = logo.height * lw / logo.width; pg.drawImage(logo, { x: M, y: H - 22 - lh, width: lw, height: lh });
-    pg.drawText('PLAN X5 S.A.', { x: M + lw + 12, y: H - 40, size: 10, font: fb, color: negro });
-    pg.drawText('Solicitud de adhesión y contrato', { x: M + lw + 12, y: H - 53, size: 8.5, font: f, color: gris });
-    const t = 'N.º ' + C.nro; pg.drawText(t, { x: W - M - fb.widthOfTextAtSize(t, 18), y: H - 46, size: 18, font: fb, color: rojo });
-    y = H - 22 - lh - 20; };
-  const lineas = (t, fu, s, ancho) => { const out = []; String(t).split('\n').forEach(par => { let l = ''; par.split(' ').forEach(w => { const p = l ? l + ' ' + w : w; if (fu.widthOfTextAtSize(p, s) > ancho && l) { out.push(l); l = w; } else l = p; }); out.push(l); }); return out; };
-  const texto = (t, o = {}) => { const fu = o.b ? fb : f, s = o.s || 9.2, x = M + (o.x || 0), ls = lineas(t, fu, s, W - 2 * M - (o.x || 0));
-    ls.forEach(l => { if (y < 70) nueva(); pg.drawText(l, { x, y, size: s, font: fu, color: o.c || negro }); y -= s * 1.38; }); y -= o.gap || 0; };
-  const titulo = (t) => { if (y < 110) nueva(); y -= 6; pg.drawRectangle({ x: M, y: y - 3, width: 4, height: 13, color: rojo }); pg.drawText(t.toUpperCase(), { x: M + 10, y, size: 9.5, font: fb, color: negro }); y -= 18; };
-  const campos = (pares) => { pares.forEach(([k, v]) => { if (y < 80) nueva(); pg.drawText(k, { x: M, y, size: 8, font: fb, color: gris }); const ls = lineas(v, f, 9.2, W - 2 * M - 130); ls.forEach((l, i) => { pg.drawText(l, { x: M + 130, y: y - i * 12.5, size: 9.2, font: f, color: negro }); }); y -= Math.max(1, ls.length) * 12.5 + 2; }); y -= 4; };
-  nueva();
-  texto(`Fecha: ${fechaTxt} · Sistema: ${C.sistema} · Asesor: ${C.asesor}`, { s: 8.5, c: gris, gap: 6 });
-  const a = C.adquirente;
-  titulo('Nota de pedido · Datos del adquirente');
-  campos([['Apellido y nombres', `${a.apellido}, ${a.nombres}`], ['Documento', a.doc], ['Nacimiento', `${a.nacimiento} · ${a.nacionalidad} · ${a.estado_civil}`], ['Domicilio', `${a.domicilio}, ${a.localidad} (${a.cp}), ${a.provincia}`], ['Contacto', `${a.celular} · ${a.email}`], ['Ocupación', a.ocupacion]]);
-  titulo('El plan');
-  campos([['Plan', C.plan], ['Bien', C.bien]].concat(C.importes));
-  titulo('Condiciones generales');
-  window.X5_CONDICIONES.forEach(([t, x]) => { texto(t, { b: true, s: 8.8 }); texto(x, { s: 8.6, gap: 4 }); });
-  if (C.sistema_anexo) { titulo('Anexo · Negociación anticipada'); window.X5_ANEXO.forEach(x => texto(x, { s: 8.6, gap: 4 })); }
-  // Firma
-  if (y < 200) nueva();
-  titulo('Conformidad y firma del adquirente');
-  texto(`Leí y acepto las Condiciones Generales${C.sistema_anexo ? ' y el Anexo de Negociación Anticipada' : ''} del contrato N.º ${C.nro} y acepté firmarlo de forma electrónica.`, { s: 8.8, gap: 6 });
-  const fi = await pdf.embedPng(firma), e = Math.min(200 / fi.width, 70 / fi.height);
-  pg.drawImage(fi, { x: M + 10, y: y - fi.height * e, width: fi.width * e, height: fi.height * e }); y -= fi.height * e + 4;
-  pg.drawLine({ start: { x: M, y }, end: { x: M + 240, y }, thickness: .8, color: gris }); y -= 12;
-  texto(`${nombre()} · ${a.doc}`, { b: true, s: 9 });
-  texto(`Firmado electrónicamente el ${new Date().toLocaleString('es-AR')} · Firma ${C.fid}`, { s: 7.8, c: gris });
-  // Constancia
-  nueva();
-  texto('CONSTANCIA DE FIRMA ELECTRÓNICA', { b: true, s: 14, gap: 2 });
-  texto('Firma electrónica (Ley 25.506, art. 5) con respaldo de identidad. Esta hoja forma parte del contrato.', { s: 8.5, c: gris, gap: 8 });
-  campos([['Código de firma', C.fid], ['Contrato', `N.º ${C.nro} · ${C.sistema} · ${C.bien}`], ['Firmó', `${nombre()} · ${a.doc} (adquirente)`],
-    ['Consentimiento', 'Leyó el contrato completo, aceptó las condiciones y aceptó firmarlo de forma electrónica.'],
-    ['Identidad', `Código de un solo uso enviado a ${enviado} (mail declarado en la solicitud) e ingresado por el cliente. Fotos del DNI y selfies guardadas como respaldo.`],
-    ['Inicio (servidor)', new Date(C.inicio).toLocaleString('es-AR')], ['Firma (dispositivo)', new Date().toLocaleString('es-AR')],
-    ['Canal', 'Enlace personal enviado por el asesor · firmado desde el celular del cliente'], ['Dispositivo', dispositivo()]]);
-  const sf = await pdf.embedJpg(F.selfie), sh = 90, sw = sf.width * sh / sf.height;
-  pg.drawImage(sf, { x: M, y: y - sh, width: sw, height: sh }); y -= sh + 12;
-  texto('Cómo comprobar este contrato', { b: true, s: 10.5, gap: 2 });
-  texto(`Entrá a ${VERIFICAR} y escribí el código ${C.fid}. Si además subís este PDF, la página calcula su huella digital (SHA-256) y la compara con la registrada al firmar: cualquier cambio en el archivo, por mínimo que sea, hace que no coincida.`, { s: 9, gap: 8 });
-  texto('X5 Argentina · Contrato electrónico con Firma DOM by The DOM Studio Web', { s: 7.5, c: gris });
+  const logoX5 = await pdf.embedPng(await (await fetch('brand/x5-logo-rojo.png')).arrayBuffer());
+  const logoPlan = await pdf.embedPng(await recorte('brand/x5-marcas.png', 0, 0, 330, 102));
+  const marcas = await pdf.embedPng(await (await fetch('brand/x5-marcas.png')).arrayBuffer());
+  const fCli = await pdf.embedPng(firma), fVen = await pdf.embedPng(C.vendedor.firma);
+  const W = 595.28, H = 841.89, M = 34, negro = L.rgb(.1, .1, .12), gris = L.rgb(.42, .43, .46), linea = L.rgb(.55, .56, .58), banda = L.rgb(.36, .37, .4), fondo = L.rgb(.86, .87, .88), azul = L.rgb(.05, .11, .32);
+  const a = C.adquirente, paginas = [];
+  const pagina = () => { const p = pdf.addPage([W, H]); paginas.push(p); return p; };
+  const txt = (p, t, x, y, s, o = {}) => p.drawText(String(t), { x, y, size: s, font: o.b ? fb : f, color: o.c || negro });
+  const centro = (p, t, cx, y, s, o = {}) => txt(p, t, cx - (o.b ? fb : f).widthOfTextAtSize(String(t), s) / 2, y, s, o);
+  const firmaEn = (p, img, cx, yBase, maxW, maxH) => { const e = Math.min(maxW / img.width, maxH / img.height); p.drawImage(img, { x: cx - img.width * e / 2, y: yBase + 2, width: img.width * e, height: img.height * e }); };
+  const sello = (p, cx, y) => centro(p, `Firmado electrónicamente · ${C.fid}`, cx, y, 5.8, { c: gris });
+
+  /* Hoja 1 · Solicitud / Nota de Pedido */
+  let p = pagina();
+  const lw = 128, lh = logoPlan.height * lw / logoPlan.width; p.drawImage(logoPlan, { x: M, y: H - 30 - lh, width: lw, height: lh });
+  let yy = H - 30 - lh - 12;
+  [['PLAN X5 S.A. - CUIT: 33-71268820-9', true], ['Av. Castro Barros 425 | Córdoba | Argentina'], ['Teléfonos: 0810 555 0003'], ['Atención al Cliente: 3512025583'], ['administracion@x5argentina.com'], ['www.planx5.com', true]]
+    .forEach(([t, b]) => { txt(p, t, M, yy, 7, { b }); yy -= 8.6; });
+  const nroTxt = `${C.pu}/ ${C.nro}`; txt(p, nroTxt, W - M - fb.widthOfTextAtSize(nroTxt, 17), H - 52, 17, { b: true });
+  const [dd, mm, aa] = fechaTxt.split('/');
+  txt(p, 'FECHA', W - M - 150, H - 84, 8, { c: gris }); txt(p, `${dd}  /  ${mm}  /  ${aa}`, W - M - 100, H - 84, 10, { b: true });
+  centro(p, 'SOLICITUD', W / 2, H - 120, 12, { b: true });
+  // Banda: plan y nota de pedido
+  let y = H - 160;
+  p.drawRectangle({ x: M, y, width: W - 2 * M, height: 17, color: banda });
+  p.drawRectangle({ x: M + 6, y: y + 3.5, width: 10, height: 10, color: L.rgb(1, 1, 1) });
+  if (C.plan_100) { p.drawLine({ start: { x: M + 7.5, y: y + 8.5 }, end: { x: M + 10.5, y: y + 5 }, thickness: 1.4, color: negro }); p.drawLine({ start: { x: M + 10.5, y: y + 5 }, end: { x: M + 15, y: y + 12.5 }, thickness: 1.4, color: negro }); }
+  txt(p, 'PLAN DE 100 CUOTAS', M + 22, y + 5, 8.5, { b: true, c: L.rgb(1, 1, 1) });
+  txt(p, 'NOTA DE PEDIDO', W / 2 + 40, y + 5, 8.5, { b: true, c: L.rgb(1, 1, 1) });
+  txt(p, 'Completar con letra imprenta, todo mayúsculas, una por casilla.', M, y - 10, 6.8, { c: gris });
+  // Grilla de casillas: cada fila con su rótulo arriba y un carácter por casilla
+  const CEL = 10.4, ANCHO = W - 2 * M;
+  const fila = (yTop, campos) => {
+    const hR = 9, hC = 15;
+    campos.forEach(([d, h, rotulo, valor, tipo]) => {
+      const x0 = M + ANCHO * d, w = ANCHO * (h - d);
+      p.drawRectangle({ x: x0, y: yTop - hR, width: w, height: hR, color: fondo, borderColor: linea, borderWidth: .5 });
+      txt(p, rotulo, x0 + 2.5, yTop - hR + 2.6, 5.6, { c: negro });
+      p.drawRectangle({ x: x0, y: yTop - hR - hC, width: w, height: hC, borderColor: linea, borderWidth: .5 });
+      if (tipo === 'opciones') { // casillas para marcar (Propia/Alquilada, Sí/No, M/F)
+        let xx = x0 + 4; valor.forEach(([et, marcado]) => { txt(p, et, xx, yTop - hR - 10.5, 6.5); xx += f.widthOfTextAtSize(et, 6.5) + 3; p.drawRectangle({ x: xx, y: yTop - hR - 12, width: 9, height: 9, borderColor: linea, borderWidth: .6 }); if (marcado) txt(p, 'X', xx + 2, yTop - hR - 10.5, 7.5, { b: true, c: azul }); xx += 16; });
+        return;
+      }
+      const n = Math.max(1, Math.floor(w / CEL)), cw = w / n, v = String(valor || '').toUpperCase().slice(0, n);
+      for (let i = 1; i < n; i++) p.drawLine({ start: { x: x0 + i * cw, y: yTop - hR - hC }, end: { x: x0 + i * cw, y: yTop - hR - hC + 5 }, thickness: .45, color: linea });
+      [...v].forEach((ch, i) => { if (ch !== ' ') centro(p, ch, x0 + i * cw + cw / 2, yTop - hR - 11, 8.4, { b: true, c: azul }); });
+    });
+    return yTop - hR - hC - 5;
+  };
+  y -= 16;
+  y = fila(y, [[0, .5, 'APELLIDO', a.apellido], [.5, 1, 'NOMBRES', a.nombres]]);
+  y = fila(y, [[0, .1, 'TIPO DOC.', a.tipo_doc], [.1, .3, 'Nº DE DOCUMENTO', a.dni], [.3, .5, 'FECHA NAC. DÍA/MES/AÑO', a.nacimiento.replace(/\//g, '')],
+    [.5, .7, 'NACIONALIDAD', a.nacionalidad], [.7, .8, 'SEXO', [['M', a.sexo === 'M'], ['F', a.sexo === 'F']], 'opciones'], [.8, 1, 'ESTADO CIVIL', a.estado_civil]]);
+  y = fila(y, [[0, .5, 'DOMICILIO: CALLE', a.calle], [.5, .64, 'NÚMERO', a.numero], [.64, .72, 'PISO', a.piso], [.72, .8, 'DPTO.', a.dpto], [.8, .9, 'BLOCK', a.block], [.9, 1, 'ACCESO', a.acceso]]);
+  y = fila(y, [[0, .34, 'BARRIO', a.barrio], [.34, .62, 'LOCALIDAD', a.localidad], [.62, .76, 'COD. POSTAL', a.cp], [.76, 1, 'PROVINCIA', a.provincia]]);
+  y = fila(y, [[0, .5, 'TELÉFONO CELULAR', a.celular], [.5, 1, 'TELÉFONO FIJO / CASA', a.fijo]]);
+  y = fila(y, [[0, .5, 'VIVIENDA', [['PROPIA', a.vivienda === 'Propia'], ['ALQUILADA', a.vivienda === 'Alquilada']], 'opciones'], [.5, 1, 'TARJETA DE CRÉDITO', [['SÍ', a.tarjeta === 'Sí'], ['NO', a.tarjeta === 'No']], 'opciones']]);
+  y = fila(y, [[0, .42, 'OCUPACIÓN', a.ocupacion], [.42, .68, 'INGRESOS MENSUALES', a.ingresos], [.68, 1, 'TELÉFONO DEL TRABAJO', a.tel_trabajo]]);
+  y = fila(y, [[0, .42, 'AUTOMÓVIL: MARCA - AÑO', a.automovil], [.42, 1, 'E-MAIL', a.email]]);
+  // Descripción del bien
+  y -= 4;
+  p.drawRectangle({ x: M, y: y - 15, width: ANCHO, height: 15, color: banda });
+  centro(p, 'DESCRIPCIÓN DEL BIEN', W / 2, y - 11, 8.5, { b: true, c: L.rgb(1, 1, 1) });
+  p.drawRectangle({ x: M, y: y - 52, width: ANCHO, height: 37, borderColor: linea, borderWidth: .6 });
+  centro(p, C.bien.toUpperCase(), W / 2, y - 38, 13, { b: true, c: azul });
+  y -= 60;
+  // Importes
+  const col = ANCHO / 3;
+  [['SUSCRIPCIÓN', C.importes.suscripcion], ['CUOTA 2', C.importes.cuota2], ['MENSUAL', C.importes.mensual]].forEach(([t, v], i) => {
+    const x0 = M + col * i;
+    p.drawRectangle({ x: x0, y: y - 11, width: col, height: 11, color: fondo, borderColor: linea, borderWidth: .5 }); centro(p, t, x0 + col / 2, y - 8.5, 6.8, { b: true });
+    p.drawRectangle({ x: x0, y: y - 31, width: col, height: 20, borderColor: linea, borderWidth: .5 }); centro(p, v, x0 + col / 2, y - 25, 10, { b: true, c: azul });
+  });
+  y -= 46;
+  txt(p, '(1):', M, y, 7.5); p.drawLine({ start: { x: M + 16, y: y - 1 }, end: { x: W - M, y: y - 1 }, thickness: .5, color: linea });
+  // Firmas: por PLAN X5 S.A. (vendedor) y del solicitante
+  y -= 70;
+  const firmas = (pp, yLin, izq, der) => {
+    [[M + 10, izq], [W / 2 + 20, der]].forEach(([x0, d]) => {
+      const w = W / 2 - M - 40, cx = x0 + w / 2;
+      if (d.img) firmaEn(pp, d.img, cx, yLin, w * .8, 44);
+      pp.drawLine({ start: { x: x0, y: yLin }, end: { x: x0 + w, y: yLin }, thickness: .6, color: linea }); centro(pp, d.titulo, cx, yLin - 9, 6.8);
+      if (d.aclaracion !== undefined) {
+        centro(pp, d.aclaracion, cx, yLin - 26, 8.5, { b: true, c: azul }); pp.drawLine({ start: { x: x0, y: yLin - 29 }, end: { x: x0 + w, y: yLin - 29 }, thickness: .5, color: linea }); centro(pp, 'ACLARACIÓN', cx, yLin - 37, 6.5);
+        centro(pp, d.dni, cx, yLin - 54, 8.5, { b: true, c: azul }); pp.drawLine({ start: { x: x0, y: yLin - 57 }, end: { x: x0 + w, y: yLin - 57 }, thickness: .5, color: linea }); centro(pp, 'DNI', cx, yLin - 65, 6.5);
+      }
+      if (d.img) sello(pp, cx, d.aclaracion !== undefined ? yLin - 75 : yLin - 18);
+    });
+  };
+  firmas(p, y, { img: fVen, titulo: 'POR PLAN X5 S.A.', aclaracion: C.vendedor.nombre, dni: C.vendedor.dni }, { img: fCli, titulo: 'FIRMA DEL SOLICITANTE', aclaracion: nombre(), dni: a.dni });
+  y -= 96;
+  txt(p, 'OBSERVACIONES:', M, y, 7.5); p.drawLine({ start: { x: M + 64, y: y - 1 }, end: { x: W - M, y: y - 1 }, thickness: .5, color: linea });
+  txt(p, `Contrato firmado electrónicamente (Firma DOM) · código ${C.fid}. Ver constancia al final.`, M + 68, y + 1.5, 7, { c: azul });
+
+  /* Hoja 2 · Condiciones generales (a dos columnas, firmadas por las dos partes) */
+  p = pagina();
+  centro(p, 'CONDICIONES GENERALES', W / 2, H - 46, 12, { b: true });
+  const NEGRITA = /^(EMPRESA|ADQUIRENTE|PLAN|X5|S\.A\.|SORTEO)[.,;:)]*$/;
+  const parrafos = window.X5_CONDICIONES.map(([t, x]) => {
+    let texto = x;
+    if (t === 'PRIMERA') texto = texto.replace(/y el Señor\/a cuyos datos se consignan en la Nota de Pedido adjunta, en adelante el ADQUIRENTE\./,
+      `y el Señor/a ${nombre()} D.N.I. ${a.dni}, en adelante el ADQUIRENTE y cuyos datos se consignan en la Nota de Pedido adjunta.`);
+    return { t: t + ':', texto };
+  });
+  const colW = (W - 2 * M - 18) / 2, yTop = H - 66, yFin = 110;
+  const disponer = (s, dibujar) => { // reparte el texto en dos columnas; devuelve si entró
+    let c = 0, yy2 = yTop; const lh2 = s * 1.32;
+    const nuevaLinea = () => { yy2 -= lh2; if (yy2 < yFin) { c++; yy2 = yTop - lh2; } return c < 2; };
+    for (const par of parrafos) {
+      const palabras = [{ w: par.t, b: true }].concat(par.texto.split(' ').map(w => ({ w, b: NEGRITA.test(w) || (par.t === 'PRIMERA:' && (nombre().split(' ').includes(w) || w === String(a.dni))) })));
+      let x = 0; if (!nuevaLinea()) return false;
+      for (const pa of palabras) {
+        const fu = pa.b ? fb : f, ww = fu.widthOfTextAtSize(pa.w, s), esp = f.widthOfTextAtSize(' ', s);
+        if (x > 0 && x + ww > colW) { if (!nuevaLinea()) return false; x = 0; }
+        if (dibujar) p.drawText(pa.w, { x: M + c * (colW + 18) + x, y: yy2, size: s, font: fu, color: negro });
+        x += ww + esp;
+      }
+      yy2 -= lh2 * .5;
+    }
+    return true;
+  };
+  let s = 8.2; while (s > 5.6 && !disponer(s, false)) s -= .1;
+  disponer(s, true);
+  firmas(p, 62, { img: fCli, titulo: 'ADQUIRENTE' }, { img: fVen, titulo: 'POR PLAN X5 S.A.' });
+
+  /* Hoja 3 · Anexo de negociación anticipada */
+  if (C.sistema_anexo) {
+    p = pagina();
+    const xw = 52, xh = logoX5.height * xw / logoX5.width; p.drawImage(logoX5, { x: M + 10, y: H - 40 - xh, width: xw, height: xh });
+    const an = `Nº ${C.anexo_nro}`; txt(p, an, W - M - 10 - fb.widthOfTextAtSize(an, 14), H - 56, 14, { b: true });
+    centro(p, 'ANEXO NEGOCIACIÓN ANTICIPADA', W / 2, H - 150, 17, { b: true });
+    p.drawLine({ start: { x: M + 30, y: H - 166 }, end: { x: W - M - 30, y: H - 166 }, thickness: .8, color: linea });
+    let ya = H - 200;
+    [['Solicitud N°', `${C.pu}/ ${C.nro}`], ['Nombre', nombre()], ['DNI', a.dni]].forEach(([k, v]) => {
+      txt(p, k, M + 30, ya, 11); const x0 = M + 30 + f.widthOfTextAtSize(k, 11) + 6;
+      p.drawLine({ start: { x: x0, y: ya - 2 }, end: { x: x0 + 260, y: ya - 2 }, thickness: .5, color: linea, dashArray: [1.5, 2] }); txt(p, v, x0 + 6, ya + 1, 11, { b: true, c: azul }); ya -= 30;
+    });
+    p.drawLine({ start: { x: M + 30, y: ya + 6 }, end: { x: W - M - 30, y: ya + 6 }, thickness: .8, color: linea }); ya -= 28;
+    const ancho2 = W - 2 * M - 60;
+    window.X5_ANEXO.forEach(par => { let l = ''; const ls = []; par.split(' ').forEach(w => { const q = l ? l + ' ' + w : w; if (f.widthOfTextAtSize(q, 10.5) > ancho2 && l) { ls.push(l); l = w; } else l = q; }); ls.push(l);
+      ls.forEach(li => { txt(p, li, M + 30, ya, 10.5); ya -= 15.5; }); ya -= 10; });
+    ya -= 40;
+    txt(p, 'Firma', M + 30, ya, 11); firmaEn(p, fCli, M + 30 + 30 + 110, ya - 4, 200, 46);
+    p.drawLine({ start: { x: M + 62, y: ya - 2 }, end: { x: M + 62 + 230, y: ya - 2 }, thickness: .5, color: linea, dashArray: [1.5, 2] }); sello(p, M + 62 + 115, ya - 12);
+    centro(p, '0810 555 0003', W / 2, 120, 10); centro(p, 'www.x5argentina.com', W / 2, 106, 10);
+    p.drawLine({ start: { x: M + 30, y: 92 }, end: { x: W - M - 30, y: 92 }, thickness: .6, color: linea });
+    const mw = W - 2 * M - 120, mh = marcas.height * mw / marcas.width; p.drawImage(marcas, { x: (W - mw) / 2, y: 60, width: mw, height: mh });
+  }
+
+  /* Constancia de firma electrónica */
+  p = pagina(); let yc = H - 60;
+  p.drawRectangle({ x: 0, y: H - 10, width: W, height: 10, color: L.rgb(.89, .09, .18) });
+  const fila2 = (k, v) => { txt(p, k, M + 10, yc, 8.2, { b: true, c: gris }); let l = ''; const ls = []; String(v).split(' ').forEach(w => { const q = l ? l + ' ' + w : w; if (f.widthOfTextAtSize(q, 9) > W - 2 * M - 150 && l) { ls.push(l); l = w; } else l = q; }); ls.push(l); ls.forEach((li, i) => txt(p, li, M + 140, yc - i * 12, 9)); yc -= Math.max(1, ls.length) * 12 + 3; };
+  txt(p, 'CONSTANCIA DE FIRMA ELECTRÓNICA', M + 10, yc, 15, { b: true }); yc -= 16;
+  txt(p, 'Firma electrónica (Ley 25.506, art. 5) con respaldo de identidad. Esta hoja forma parte del contrato.', M + 10, yc, 8.5, { c: gris }); yc -= 22;
+  fila2('Código de firma', C.fid);
+  fila2('Contrato', `Solicitud ${C.pu}/ ${C.nro} · ${C.sistema} · ${C.bien}${C.sistema_anexo ? ` · Anexo Nº ${C.anexo_nro}` : ''}`);
+  fila2('Firmó', `${nombre()} · DNI ${a.dni} (adquirente) — firma aplicada en la Solicitud, las Condiciones Generales${C.sistema_anexo ? ' y el Anexo' : ''}`);
+  fila2('Por PLAN X5 S.A.', `${C.vendedor.nombre} · DNI ${C.vendedor.dni} (firmó al generar el contrato)`);
+  fila2('Consentimiento', 'Leyó el contrato completo, aceptó las condiciones y aceptó firmarlo de forma electrónica.');
+  fila2('Identidad', `Código de un solo uso enviado a ${enviado} (mail declarado en la solicitud) e ingresado por el cliente. Fotos del DNI y selfies guardadas como respaldo.`);
+  fila2('Inicio (servidor)', new Date(C.inicio).toLocaleString('es-AR')); fila2('Firma (dispositivo)', new Date().toLocaleString('es-AR'));
+  fila2('Canal', 'Enlace personal enviado por el asesor · firmado desde el celular del cliente'); fila2('Dispositivo', dispositivo());
+  yc -= 8;
+  const sf = await pdf.embedJpg(F.selfie), sh2 = 92, sw2 = sf.width * sh2 / sf.height; p.drawImage(sf, { x: M + 10, y: yc - sh2, width: sw2, height: sh2 }); yc -= sh2 + 22;
+  txt(p, 'Cómo comprobar este contrato', M + 10, yc, 11, { b: true }); yc -= 15;
+  [`Entrá a ${VERIFICAR} y escribí el código ${C.fid}.`, 'Si además subís este PDF, la página calcula su huella digital (SHA-256) y la compara con la registrada al firmar:', 'cualquier cambio en el archivo, por mínimo que sea, hace que no coincida.']
+    .forEach(t => { txt(p, t, M + 10, yc, 9); yc -= 12.5; });
+  txt(p, 'X5 Argentina · Contrato electrónico con Firma DOM by The DOM Studio Web', M + 10, yc - 10, 7.5, { c: gris });
+
   // Pie en cada hoja
-  paginas.forEach((p, i) => { const t = `Contrato N.º ${C.nro} · Firma ${C.fid} · Hoja ${i + 1} de ${paginas.length}`; p.drawText(t, { x: (W - f.widthOfTextAtSize(t, 7.5)) / 2, y: 26, size: 7.5, font: f, color: gris }); });
-  pdf.setTitle(`Contrato ${C.nro} (firmado ${C.fid})`); pdf.setAuthor('PLAN X5 S.A.'); pdf.setCreator('Firma DOM · The DOM Studio Web');
+  paginas.forEach((pp, i) => centro(pp, `Solicitud ${C.pu}/ ${C.nro} · Firma ${C.fid} · Hoja ${i + 1} de ${paginas.length}`, W / 2, 22, 6.8, { c: gris }));
+  pdf.setTitle(`Contrato ${C.pu} ${C.nro} (firmado ${C.fid})`); pdf.setAuthor('PLAN X5 S.A.'); pdf.setCreator('Firma DOM · The DOM Studio Web');
   pdf.getInfoDict().set(L.PDFName.of('FirmaDOM'), L.PDFString.of(C.fid));
   return new Blob([await pdf.save({ useObjectStreams: false })], { type: 'application/pdf' });
 }
@@ -316,10 +454,10 @@ async function firmar() {
   try {
     pdfBlob = await armarPDF(firmaPNG());
     const h = await crypto.subtle.digest('SHA-256', await pdfBlob.arrayBuffer()); hash = [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join('');
-    if (DEMO) { try { localStorage.setItem('fd_demo', JSON.stringify({ id: C.fid, hash, tipo: 'Contrato N.º ' + C.nro + ' (ejemplo)', documentos: 'Solicitud de adhesión y contrato N.º ' + C.nro, verificacion: 'Código enviado al mail del cliente', firmado: new Date().toLocaleString('es-AR') })); } catch (e) {} }
+    if (DEMO) { try { localStorage.setItem('fd_demo', JSON.stringify({ id: C.fid, hash, tipo: `Contrato ${C.pu}/ ${C.nro} (ejemplo)`, documentos: `Solicitud ${C.pu}/ ${C.nro}, Condiciones Generales` + (C.sistema_anexo ? ` y Anexo Nº ${C.anexo_nro}` : ''), verificacion: 'Código enviado al mail del cliente', firmado: new Date().toLocaleString('es-AR') })); } catch (e) {} }
   } catch (e) { console.error(e); b.disabled = false; $('b-atras').disabled = false; b.textContent = 'Firmar contrato'; return error('No se pudo firmar. Probá de nuevo.'); }
   $('barra').hidden = true;
-  $('ok-box').innerHTML = `<h2>Contrato firmado ✓</h2>Contrato N.º <code>${esc(C.nro)}</code><br>Código de la firma: <code>${esc(C.fid)}</code><br>` +
+  $('ok-box').innerHTML = `<h2>Contrato firmado ✓</h2>Contrato <code>${esc(C.pu)}/ ${esc(C.nro)}</code><br>Código de la firma: <code>${esc(C.fid)}</code><br>` +
     (DEMO ? 'Es un ejemplo: no se guardó nada ni se mandó ningún mail. En el uso real, la copia te llega a <b>' + esc(enviado) + '</b> y tu asesor la recibe en el legajo.' : `Te mandamos la copia a <b>${esc(enviado)}</b>.`);
   const url = URL.createObjectURL(pdfBlob); $('b-desc').href = url; $('b-desc').download = `Contrato ${C.nro} firmado.pdf`;
   $('b-ver').href = VERIFICAR + '?demo=1&id=' + C.fid;
