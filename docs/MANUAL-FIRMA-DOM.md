@@ -48,3 +48,9 @@ Desarrollado por The DOM Studio Web · thedomstudioweb@gmail.com
 ## Ejemplo para mostrar
 - **Demostración:** thedomstudioweb.github.io/Agenda-Vendedores-X5/gestoria.html?demo=firma — una entrega de muestra («CLIENTE DE EJEMPLO») para recorrer los 4 pasos sin ingresar al Hub. No se conecta al sistema, no guarda nada y no manda mails; el código del ejemplo es **123456**. Al final se puede descargar el PDF firmado y verificarlo.
 - Las firmas de ejemplo tienen códigos que terminan en **DEMO01** y solo se verifican en el mismo celular o computadora donde se hizo la demostración.
+
+## Contrato electrónico (próxima etapa · hoy en modo ejemplo)
+- **Qué es:** el asesor le manda al cliente un enlace personal; el cliente ve **su contrato con el número real del contrato físico** (Nota de Pedido con sus datos, el plan, las Condiciones Generales primera a novena y, si corresponde, el Anexo de Negociación Anticipada), acepta, se identifica (DNI y dos selfies), confirma el código que le llega al mail declarado en la solicitud y firma con el dedo. El PDF del contrato es texto real (no una foto), lleva el número de contrato y el código de firma en cada hoja y una constancia al final. El cliente recibe la copia automáticamente.
+- **Ejemplo para mostrar:** thedomstudioweb.github.io/Agenda-Vendedores-X5/contrato.html?demo=1 — contrato de muestra N.º 004512 a nombre de «CLIENTE DE EJEMPLO»; no guarda nada ni manda mails; el código es **123456**. Al final se descarga el contrato firmado y se puede verificar.
+- **Estado:** falta conectarlo al Hub (que el vendedor genere el enlace desde la solicitud con el n.º de contrato, el envío real del código y de la copia, y el guardado en el legajo). Se hace cuando Administración lo autorice.
+- Los textos del contrato viven en **contrato-textos.js** y los usan la solicitud online y el contrato electrónico: si cambia el contrato, se corrige ahí una sola vez.

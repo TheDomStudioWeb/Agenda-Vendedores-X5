@@ -99,7 +99,7 @@ $('b-ver').onclick = async () => {
     let ej = null; try { ej = JSON.parse(localStorage.getItem('fd_demo') || 'null'); } catch (e) {}
     await new Promise(t => setTimeout(t, 400)); b.disabled = false; b.textContent = 'Verificar';
     if (!ej || ej.id !== id) return mostrar('mal', 'Firma de ejemplo', 'Los códigos que terminan en DEMO son de la demostración y solo se pueden verificar en el mismo celular o computadora donde se hizo la firma de ejemplo.');
-    r = { ok: true, existe: true, id, empresa: 'X5 Argentina', tipo: 'Entrega de unidad (ejemplo)', titular: 'C. D. E.', documentos: ej.documentos, verificacion: ej.verificacion, firmado: ej.firmado, hash: ej.hash, coincide: huella ? huella === ej.hash : null };
+    r = { ok: true, existe: true, id, empresa: 'X5 Argentina', tipo: ej.tipo || 'Entrega de unidad (ejemplo)', titular: 'C. D. E.', documentos: ej.documentos, verificacion: ej.verificacion, firmado: ej.firmado, hash: ej.hash, coincide: huella ? huella === ej.hash : null };
     return pintarRes(r);
   }
   try { const x = await fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'firma_verificar', id, hash: huella }) }); r = await x.json(); }
