@@ -11,6 +11,7 @@
   const base = /\/radar\//.test(location.pathname) ? '../' : '';
   const pagina = base ? 'radar/index.html' : (location.pathname.split('/').pop() || 'index.html');
   if (pagina === 'index.html' || pagina === 'pase.html') return;
+  if (pagina === 'gestoria.html' && /[?&]demo=firma\b/.test(location.search)) return; // ejemplo público de la Firma DOM: sin menú del Hub
 
   let ses = null;
   try { ses = JSON.parse(localStorage.getItem('x5_session') || 'null'); } catch (e) {}

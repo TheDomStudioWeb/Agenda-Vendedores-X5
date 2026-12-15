@@ -11,7 +11,8 @@
      Quedan libres el inicio (tiene el ingreso) y el pase de los padrinos (lo abren los clientes). */
   try {
     const pagina = location.pathname.split('/').pop() || 'index.html';
-    if (['index.html', 'pase.html'].indexOf(pagina) < 0) {
+    const demo = pagina === 'gestoria.html' && /[?&]demo=firma\b/.test(location.search); // ejemplo público de la Firma DOM, sin sesión
+    if (['index.html', 'pase.html'].indexOf(pagina) < 0 && !demo) {
       const s = JSON.parse(localStorage.getItem('x5_session') || 'null');
       if (!s || !s.token) { location.replace('index.html?volver=' + encodeURIComponent(pagina)); return; }
     }

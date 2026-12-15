@@ -44,3 +44,7 @@ Página pública: **thedomstudioweb.github.io/Agenda-Vendedores-X5/verificar.htm
 3. La hoja «Firmas» y la carpeta «Respaldos de firma» se crean solas con la primera firma.
 
 Desarrollado por The DOM Studio Web · thedomstudioweb@gmail.com
+
+## Ejemplo para mostrar
+- **Demostración:** thedomstudioweb.github.io/Agenda-Vendedores-X5/gestoria.html?demo=firma — una entrega de muestra («CLIENTE DE EJEMPLO») para recorrer los 4 pasos sin ingresar al Hub. No se conecta al sistema, no guarda nada y no manda mails; el código del ejemplo es **123456**. Al final se puede descargar el PDF firmado y verificarlo.
+- Las firmas de ejemplo tienen códigos que terminan en **DEMO01** y solo se verifican en el mismo celular o computadora donde se hizo la demostración.

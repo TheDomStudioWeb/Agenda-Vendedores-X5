@@ -288,8 +288,11 @@
 'use strict';
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwd9HUXBTCrmuZKglXS7cvPa56RHW3LcQQuXz-OgaMzYVQvcTnUZDA-QOukvf0bWqTu/exec';
 const $ = (id) => document.getElementById(id), esc = X5.esc;
-const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
-const ses = store.get('x5_session', null);
+// Modo ejemplo (gestoria.html?demo=firma): una operación de muestra para mostrar la Firma DOM. No se conecta al servidor ni guarda nada
+const DEMO = new URLSearchParams(location.search).get('demo') === 'firma';
+const memoria = {};
+const store = DEMO ? { get: (k, d) => (k in memoria ? memoria[k] : d), set: (k, v) => { memoria[k] = v; }, del: (k) => { delete memoria[k]; } } : { get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
+const ses = DEMO ? { token: 'demo', user: { nombre: 'Gestoría X5 Cuyo', rol: 'Gestoría' } } : store.get('x5_session', null);
 const token = ses && ses.token, user = (ses && ses.user) || {};
 const VEN = ['Gerente Comercial', 'Gestoría', 'Supervisor', 'Director Comercial General'];
 const ERR = { sin_permiso: 'No tenés permiso para esto.', tipo_invalido: 'Elegí entrega o rescisión.', empresa_invalida: 'Elegí la empresa.', falta_titular: 'Falta el titular.', falta_fecha: 'Falta la fecha.', no_encontrado: 'No se encontró la operación. Actualizá la lista.',
@@ -301,6 +304,7 @@ let tab = 'ops', filtro = 'todas', actual = null, seleccion = null, cargando = f
 
 // Con señal débil el pedido puede quedar colgado: se corta a los «ms» y se informa, sin trabar la pantalla
 const post = async (b, ms) => {
+  if (DEMO) return demoPost(b);
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms || 45000);
   try { const r = await fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ token }, b)), signal: ctl.signal }); return await r.json(); }
   catch (e) { throw new Error(e && e.name === 'AbortError' ? 'demora' : 'sin_red'); }
@@ -314,6 +318,31 @@ const colorEmp = (id) => GDocs.empresa(ajustes(), id).color;
 const vencida = () => { store.del('x5_session'); X5.toast('Tu sesión venció. Ingresá de nuevo.', 'bad', 4000); setTimeout(() => location.replace('index.html?volver=gestoria.html'), 1500); };
 const fmtDNI = (v) => String(v || '').replace(/\D/g, '').slice(0, 9).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 const fmtMiles = (v) => { const n = String(v || '').replace(/\D/g, '').slice(0, 12); return n ? n.replace(/\B(?=(\d{3})+(?!\d))/g, '.') : ''; };
+
+/* ── Modo ejemplo: respuestas simuladas, sin servidor ── */
+const hoyEj = new Date(), zz = (n) => String(n).padStart(2, '0'), fechaEj = `${hoyEj.getFullYear()}-${zz(hoyEj.getMonth() + 1)}-${zz(hoyEj.getDate())}`;
+const DEMO_OP = { id: 'ejemplo', tipo: 'entrega', empresa: 'x5', sucursal: 'Mendoza', fecha: fechaEj, hora: '11:00', titular: 'CLIENTE DE EJEMPLO', dni: '99999999', domicilio: 'Calle de Ejemplo 123, Mendoza', iva: 'Consumidor final', telefono: '',
+  unidad_tipo: 'auto', condicion: '0km', marca: 'Fiat', modelo: 'Cronos Drive 1.3', color: 'Gris', anio: String(hoyEj.getFullYear()), km: '0', chasis: '8AP000000EJEMPLO1', motor: 'EJ000000001', dominio: 'AA000AA', remito: '',
+  contrato: '', valor_nominal: '', garantia_dias: '', garantia_cubre: [], garantia_otra: '', docs: ['certificado', 'manual'], docs_otros: '', docs_nota: '', receptor: '', receptor_dni: '', notas: '', legajo_url: '', legajo_fecha: '', legajo_por: '', anulada: '' };
+async function demoPost(b) {
+  await new Promise(r => setTimeout(r, 350));
+  const a = b.action, verif = (fid) => 'https://thedomstudioweb.github.io/Agenda-Vendedores-X5/verificar.html?demo=1&id=' + fid;
+  if (a === 'gestoria_datos') return { ok: true, usuario: { nombre: user.nombre, rol: user.rol }, edita: true, operaciones: [Object.assign({}, DEMO_OP)], ajustes: { empresas: {}, sucursales: ['Mendoza'] }, servidor: new Date().toISOString() };
+  if (a === 'gestoria_firma_iniciar') { const fid = `FD-${fechaEj.replace(/-/g, '')}-DEMO01`; return { ok: true, fid, inicio: new Date().toISOString(), verificar: verif(fid) }; }
+  if (a === 'gestoria_firma_codigo') {
+    if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(String(b.email || ''))) return { ok: false, error: 'email_invalido' };
+    setTimeout(() => X5.toast('Es un ejemplo: no se manda ningún mail. El código es 123456.', '', 7000), 300);
+    const [x, d] = String(b.email).split('@'); return { ok: true, enviado: x.slice(0, 2) + '***@' + d };
+  }
+  if (a === 'gestoria_firma_cerrar') {
+    if (b.codigo && b.codigo !== '123456') return { ok: false, error: 'codigo_incorrecto', quedan: 4 };
+    const bytes = Uint8Array.from(atob(String(b.pdf).split(',')[1]), c => c.charCodeAt(0));
+    const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map(x => x.toString(16).padStart(2, '0')).join('');
+    try { localStorage.setItem('fd_demo', JSON.stringify({ id: b.fid, hash, documentos: b.documentos.join(' · '), verificacion: b.codigo ? 'Código enviado al mail del cliente' : 'Presencial, con DNI a la vista', firmado: new Date().toLocaleString('es-AR') })); } catch (e) {}
+    return { ok: true, fid: b.fid, hash, url: '', nombre: GDocs.nombreLegajo(DEMO_OP) + '.pdf', fecha: new Date().toISOString(), por: user.nombre, copia: b.codigo ? 'mail (ejemplo)' : '', verificar: verif(b.fid) };
+  }
+  return { ok: true };
+}
 
 /* ── Arranque ── */
 if (!VEN.includes(user.rol)) { document.body.innerHTML = '<div class="empty" style="padding:60px 20px">La Gestoría es para Gerencia, Gestoría, Dirección y Supervisión.<br><br><a class="btn btn-ghost" style="width:auto" href="index.html">Volver al Hub</a></div>'; return; }
@@ -897,10 +926,10 @@ async function firmarEnPantalla() {
     const nom = GDocs.nombreLegajo(actual) + ' (firmado).pdf', tel = String(actual.telefono || '').replace(/\D/g, '').replace(/^0/, '');
     const msg = `Hola ${actual.titular || ''}, te comparto la constancia de la documentación que firmaste hoy. Código de la firma: ${r.fid}. Podés verificarla acá: ${r.verificar}`;
     const res = capa(`<h2>Firma registrada ✓</h2>
-      <div class="fd-ok">Código: <code>${esc(r.fid)}</code><br>Legajo guardado en Drive como <b>${esc(r.nombre || nom)}</b>.<br>
-      ${r.copia && r.copia.indexOf('mail') === 0 ? 'Copia enviada al mail del cliente.' : 'Sin copia por mail: compartísela por WhatsApp o descargala.'}<br>
+      <div class="fd-ok">Código: <code>${esc(r.fid)}</code><br>${DEMO ? 'Es un ejemplo: no se guardó nada. En el uso real, el PDF queda como legajo en Drive y la copia le llega al cliente por mail.' : `Legajo guardado en Drive como <b>${esc(r.nombre || nom)}</b>.`}<br>
+      ${DEMO ? '' : r.copia && r.copia.indexOf('mail') === 0 ? 'Copia enviada al mail del cliente.' : 'Sin copia por mail: compartísela por WhatsApp o descargala.'}<br>
       <span class="muted">Huella SHA-256: ${esc(r.hash.slice(0, 16))}…</span></div>
-      <div class="acc">${tel ? `<a class="btn" id="r-wa" href="https://wa.me/${tel.length === 10 ? '549' + tel : tel}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">WhatsApp al cliente</a>` : ''}<button class="btn ${tel ? 'btn-ghost' : ''}" id="r-comp">Compartir PDF</button><button class="btn btn-ghost" id="r-desc">Descargar</button><button class="btn btn-ghost ancho" id="r-listo">Listo</button></div>`);
+      <div class="acc">${tel ? `<a class="btn" id="r-wa" href="https://wa.me/${tel.length === 10 ? '549' + tel : tel}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">WhatsApp al cliente</a>` : ''}<button class="btn ${tel ? 'btn-ghost' : ''}" id="r-comp">Compartir PDF</button><button class="btn btn-ghost" id="r-desc">Descargar el PDF</button><a class="btn btn-ghost" href="${esc(r.verificar)}" target="_blank" rel="noopener">Verificar la firma</a><button class="btn btn-ghost ancho" id="r-listo">Listo</button></div>`);
     res.querySelector('#r-comp').onclick = () => X5.compartirArchivo(blob, nom, msg);
     res.querySelector('#r-desc').onclick = () => X5.guardarArchivo(blob, nom);
     res.querySelector('#r-listo').onclick = () => { cerrarCapa(); pintarOperacion(); };
@@ -956,6 +985,14 @@ function pintarAjustes() {
 /* Arranque: al final, cuando todas las funciones y constantes ya existen */
 estado(D ? 'actualizando…' : 'conectando…');
 if (user.rol === 'Gestoría') $('volver').href = 'index.html';
+if (DEMO) {
+  $('volver').hidden = true;
+  const ban = document.createElement('div');
+  ban.style.cssText = 'margin:10px 16px 0;padding:12px 14px;border-radius:14px;background:var(--x5-soft);border:1px solid color-mix(in srgb,var(--x5) 40%,transparent);font-size:.84rem;line-height:1.45';
+  ban.innerHTML = '<b>Ejemplo de Firma DOM.</b> Es una entrega de muestra: no se conecta al sistema, no se guarda nada y no se manda ningún mail. Tocá <b>Firmar en pantalla</b> y seguí los pasos. Las fotos se pueden sacar con cualquier cosa; el código del ejemplo es <b>123456</b>.';
+  $('top').after(ban);
+  const abrir = setInterval(() => { if (D && D.operaciones && D.operaciones.length) { clearInterval(abrir); actual = D.operaciones[0]; seleccion = null; pintarOperacion(); vista('v-op'); } }, 200);
+}
 refrescar();
 cargar(false);
 })();

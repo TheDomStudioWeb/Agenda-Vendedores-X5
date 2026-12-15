@@ -94,17 +94,28 @@ $('b-ver').onclick = async () => {
   if (!/^FD-\d{8}-[A-Z0-9]{6}$/.test(id)) { mostrar('mal', 'Revisá el código', 'Tiene la forma FD-20261215-ABC123 y figura en la constancia de firma, al final del PDF.'); return; }
   const b = $('b-ver'); b.disabled = true; b.textContent = 'Verificando…';
   let r;
+  // Firma de ejemplo (de gestoria.html?demo=firma): se verifica contra lo guardado en este dispositivo, sin servidor
+  if (/-DEMO\d\d$/.test(id)) {
+    let ej = null; try { ej = JSON.parse(localStorage.getItem('fd_demo') || 'null'); } catch (e) {}
+    await new Promise(t => setTimeout(t, 400)); b.disabled = false; b.textContent = 'Verificar';
+    if (!ej || ej.id !== id) return mostrar('mal', 'Firma de ejemplo', 'Los códigos que terminan en DEMO son de la demostración y solo se pueden verificar en el mismo celular o computadora donde se hizo la firma de ejemplo.');
+    r = { ok: true, existe: true, id, empresa: 'X5 Argentina', tipo: 'Entrega de unidad (ejemplo)', titular: 'C. D. E.', documentos: ej.documentos, verificacion: ej.verificacion, firmado: ej.firmado, hash: ej.hash, coincide: huella ? huella === ej.hash : null };
+    return pintarRes(r);
+  }
   try { const x = await fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'firma_verificar', id, hash: huella }) }); r = await x.json(); }
   catch (e) { r = { ok: false, error: 'red' }; }
   b.disabled = false; b.textContent = 'Verificar';
+  pintarRes(r);
+};
+function pintarRes(r) {
   if (!r.ok) return mostrar('mal', 'No se pudo verificar', r.error === 'muchos_pedidos' ? 'Hay muchas consultas en este momento. Probá en un minuto.' : 'Revisá la conexión y probá de nuevo.');
-  if (!r.existe) return mostrar('mal', 'No encontramos esa firma', 'No hay ninguna firma registrada con el código ' + esc(id) + '. Revisá que esté bien escrito.');
+  if (!r.existe) return mostrar('mal', 'No encontramos esa firma', 'No hay ninguna firma registrada con el código ' + esc(r.id || '') + '. Revisá que esté bien escrito.');
   const datos = `<dl><dt>Código</dt><dd>${esc(r.id)}</dd><dt>Empresa</dt><dd>${esc(r.empresa)}</dd><dt>Operación</dt><dd>${esc(r.tipo)}</dd><dt>Titular</dt><dd>${esc(r.titular)}</dd>
     <dt>Documentos</dt><dd>${esc(r.documentos)}</dd><dt>Identidad</dt><dd>${esc(r.verificacion)}</dd><dt>Firmado</dt><dd>${esc(r.firmado)} (hora del servidor)</dd><dt>Huella</dt><dd class="hash">${esc(r.hash)}</dd></dl>`;
   if (r.coincide === true) mostrar('ok', 'Firma válida · el PDF es el original', 'El archivo que subiste es exactamente el que se firmó: no tiene ningún cambio.' + datos);
   else if (r.coincide === false) mostrar('mal', 'El PDF no coincide', 'La firma existe, pero el archivo que subiste <b>no es igual</b> al que se firmó: fue modificado o es otro documento.' + datos);
   else mostrar('ok', 'La firma existe', 'Para comprobar que tu PDF no fue modificado, elegilo arriba y tocá Verificar otra vez.' + datos);
-};
+}
 function mostrar(tipo, t, html) { const r = $('res'); r.hidden = false; r.className = 'res ' + tipo; r.innerHTML = `<h3>${esc(t)}</h3>${html}`; r.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
 if (q) $('b-ver').click();
 })();
