@@ -21,7 +21,7 @@ Si pasa a Inactivo (o no tiene celular cargado), su tarjeta muestra «Este aseso
 ## Mi tarjeta (dentro del Hub)
 En el menú: **Mi tarjeta** (también desde el perfil, «Mi tarjeta digital»).
 - Ver cómo queda y abrir la tarjeta real.
-- **Cambiar foto**: se elige una foto del teléfono; el Hub la recorta cuadrada y la achica.
+- **Cambiar foto**: se elige una foto del teléfono y se abre «Encuadrá la foto»: se arrastra para ubicar la cara dentro del círculo y se acerca o aleja con el zoom (barra, rueda del mouse o dos dedos). Con «Usar esta foto» se guarda ya achicada.
 - Copiar el enlace, enviarlo por WhatsApp y descargar el QR (imagen PNG o SVG para imprenta).
 - **Lo que trajo tu tarjeta**: visitas, toques a WhatsApp, llamadas y contactos guardados.
 - **Gerencia** ve además «Tarjetas del equipo»: todos los vendedores activos, si les falta celular o foto, cargar la foto de cualquiera y descargar el QR de imprenta de cada uno (para la agenda).

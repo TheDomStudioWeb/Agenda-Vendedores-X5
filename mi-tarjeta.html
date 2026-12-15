@@ -37,6 +37,12 @@
   .fila .bt { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
   @media (max-width: 560px) { .fila { grid-template-columns: 44px 1fr; } .fila .bt { grid-column: 1 / -1; justify-content: stretch; } .fila .bt > * { flex: 1; } }
   .fila .btn { width: auto; margin: 0; padding: 8px 10px; font-size: .74rem; min-height: 36px; }
+  dialog#encuadre { border: 1px solid var(--line-strong); border-radius: 20px; background: var(--surface); color: var(--text); padding: 18px; width: min(360px, calc(100vw - 24px)); }
+  dialog#encuadre::backdrop { background: rgba(0,0,0,.65); }
+  #enc-lienzo { display: block; width: 280px; height: 280px; margin: 10px auto; border-radius: 14px; touch-action: none; cursor: grab; background: #111; }
+  #enc-lienzo:active { cursor: grabbing; }
+  .enc-zoom { display: flex; align-items: center; gap: 10px; margin: 4px 0 12px; font-size: .8rem; color: var(--muted); }
+  .enc-zoom input[type=range] { flex: 1; accent-color: var(--x5); padding: 0; margin: 0; border: 0; background: none; box-shadow: none; height: 28px; min-height: 0; }
   .ok-t { color: var(--ok); } .bad-t { color: var(--bad); }
 </style>
 </head>
@@ -89,6 +95,14 @@
   <footer class="x5-foot" style="text-align:center;margin:24px 0 8px;font-size:.72rem;color:var(--muted)">Desarrollado por The DOM Studio Web · WhatsApp 261-3431216 · thedomstudioweb@gmail.com</footer>
 </main>
 
+<dialog id="encuadre" aria-labelledby="enc-t">
+  <h2 id="enc-t" style="margin:0;font-size:1.05rem">Encuadrá la foto</h2>
+  <p class="muted" style="margin:4px 0 0;font-size:.82rem">Arrastrá para ubicar la cara dentro del círculo y usá el zoom para acercar o alejar.</p>
+  <canvas id="enc-lienzo" width="560" height="560" aria-label="Vista previa del recorte"></canvas>
+  <label class="enc-zoom"><span>Zoom</span><input type="range" id="enc-zoom" min="1" max="4" step="0.01" value="1"></label>
+  <div class="acc" style="margin-top:0"><button class="btn btn-ghost" id="enc-no" type="button">Cancelar</button><button class="btn" id="enc-si" type="button">Usar esta foto</button></div>
+</dialog>
+
 <script src="x5-core.js"></script>
 <script>
 (() => {
@@ -121,21 +135,72 @@ function bajarPng(p) {
   c.toBlob(b => bajar(`QR_${p.slug}.png`, b), 'image/png');
 }
 
-// Recorta al centro, achica y comprime hasta que entre en una celda de la hoja
+// Encuadre: el usuario ubica la cara dentro del círculo (arrastrar, zoom con la barra, la rueda o dos dedos)
+const ENC = { img: null, s0: 1, z: 1, ox: 0, oy: 0, V: 280 };
+function encLimitar() {
+  const e = ENC, s = e.s0 * e.z, w = e.img.naturalWidth * s, h = e.img.naturalHeight * s;
+  e.ox = Math.min(0, Math.max(e.V - w, e.ox)); e.oy = Math.min(0, Math.max(e.V - h, e.oy));
+}
+function encPintar() {
+  const e = ENC, c = $('enc-lienzo'), g = c.getContext('2d'), k = c.width / e.V, s = e.s0 * e.z;
+  g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, e.V, e.V); g.imageSmoothingQuality = 'high';
+  g.drawImage(e.img, e.ox, e.oy, e.img.naturalWidth * s, e.img.naturalHeight * s);
+  g.fillStyle = 'rgba(0,0,0,.55)'; g.beginPath(); g.rect(0, 0, e.V, e.V); g.arc(e.V / 2, e.V / 2, e.V / 2 - 6, 0, Math.PI * 2, true); g.fill('evenodd');
+  g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(e.V / 2, e.V / 2, e.V / 2 - 6, 0, Math.PI * 2); g.stroke();
+}
+function encZoom(z, cx, cy) {
+  const e = ENC, z2 = Math.min(4, Math.max(1, z)), f = z2 / e.z;
+  cx = cx == null ? e.V / 2 : cx; cy = cy == null ? e.V / 2 : cy;
+  e.ox = cx - (cx - e.ox) * f; e.oy = cy - (cy - e.oy) * f; e.z = z2; $('enc-zoom').value = z2; encLimitar(); encPintar();
+}
+(() => {
+  const c = $('enc-lienzo'), pts = new Map(); let dist0 = 0, z0 = 1;
+  const pos = (ev) => { const r = c.getBoundingClientRect(); return { x: (ev.clientX - r.left) * ENC.V / r.width, y: (ev.clientY - r.top) * ENC.V / r.height }; };
+  c.addEventListener('pointerdown', (ev) => { c.setPointerCapture(ev.pointerId); pts.set(ev.pointerId, pos(ev)); if (pts.size === 2) { const [a, b] = [...pts.values()]; dist0 = Math.hypot(a.x - b.x, a.y - b.y); z0 = ENC.z; } });
+  c.addEventListener('pointermove', (ev) => {
+    if (!pts.has(ev.pointerId) || !ENC.img) return;
+    const ant = pts.get(ev.pointerId), p = pos(ev); pts.set(ev.pointerId, p);
+    if (pts.size === 2) { const [a, b] = [...pts.values()]; encZoom(z0 * Math.hypot(a.x - b.x, a.y - b.y) / (dist0 || 1), (a.x + b.x) / 2, (a.y + b.y) / 2); return; }
+    ENC.ox += p.x - ant.x; ENC.oy += p.y - ant.y; encLimitar(); encPintar();
+  });
+  const fin = (ev) => { pts.delete(ev.pointerId); };
+  c.addEventListener('pointerup', fin); c.addEventListener('pointercancel', fin);
+  c.addEventListener('wheel', (ev) => { ev.preventDefault(); const p = pos(ev); encZoom(ENC.z * (ev.deltaY < 0 ? 1.08 : 1 / 1.08), p.x, p.y); }, { passive: false });
+  $('enc-zoom').addEventListener('input', (ev) => encZoom(+ev.target.value));
+})();
+function encuadrar(file) {
+  return new Promise(async (listo) => {
+    let img;
+    try { img = await new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = URL.createObjectURL(file); }); } catch (e) { return listo(null); }
+    const e = ENC, w = img.naturalWidth, h = img.naturalHeight;
+    e.img = img; e.z = 1; e.s0 = e.V / Math.min(w, h); $('enc-zoom').value = 1;
+    // Arranque: centrado a lo ancho; en fotos verticales, arriba (la cara suele estar en el tercio superior)
+    e.ox = (e.V - w * e.s0) / 2; e.oy = h > w ? -(h * e.s0 - e.V) * 0.12 : (e.V - h * e.s0) / 2;
+    encLimitar(); encPintar();
+    const dlg = $('encuadre');
+    const cerrar = (val) => { $('enc-si').onclick = $('enc-no').onclick = null; dlg.onclose = null; if (dlg.open) dlg.close(); listo(val); };
+    $('enc-no').onclick = () => cerrar(null);
+    dlg.onclose = () => listo(null);
+    $('enc-si').onclick = () => { const s = e.s0 * e.z; cerrar({ img, sx: -e.ox / s, sy: -e.oy / s, lado: e.V / s }); };
+    dlg.showModal();
+  });
+}
+// Achica y comprime el recorte elegido hasta que entre en una celda de la hoja
 async function prepararFoto(file) {
-  const img = await new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = URL.createObjectURL(file); });
-  const lado = Math.min(img.naturalWidth, img.naturalHeight), sx = (img.naturalWidth - lado) / 2, sy = (img.naturalHeight - lado) / 2;
+  const r = await encuadrar(file);
+  if (!r) return null;
   for (const [tam, cal] of [[360, .82], [320, .75], [280, .7], [240, .62], [200, .55]]) {
     const c = document.createElement('canvas'); c.width = c.height = tam;
-    const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(img, sx, sy, lado, lado, 0, 0, tam, tam);
+    const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(r.img, r.sx, r.sy, r.lado, r.lado, 0, 0, tam, tam);
     const d = c.toDataURL('image/jpeg', cal);
-    if (d.length <= 45000) { URL.revokeObjectURL(img.src); return d; }
+    if (d.length <= 45000) { URL.revokeObjectURL(r.img.src); return d; }
   }
   throw new Error('muy_grande');
 }
 async function subirFoto(file, nombre) {
   let foto;
   try { foto = await prepararFoto(file); } catch (e) { toast('No pude usar esa imagen. Probá con otra foto.', 'bad', 3500); return null; }
+  if (!foto) return null;
   toast('Guardando foto…', '', 1500);
   let r; try { r = await api({ action: 'tarjeta_foto', nombre, foto }); } catch (e) { r = null; }
   if (r && r.error === 'sesion_vencida') { localStorage.removeItem('x5_session'); location.replace('index.html?volver=mi-tarjeta.html'); return null; }
