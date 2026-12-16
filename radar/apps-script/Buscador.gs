@@ -9,6 +9,11 @@
  *  3. Copiar la URL que termina en /exec y pegarla en el Radar (pestaña Compra → Conectar buscador).
  *
  * Uso: .../exec?marca=Volkswagen&modelo=Gol Trend&provincia=Mendoza&desde=2014&hasta=2016
+ *
+ * v2 (16/12/2026): DeRuedas empezó a rechazar con HTTP 403 su búsqueda interna desde los servidores de Google.
+ *   Ahora se pide como lo pide su propia página (Referer y X-Requested-With) y, si igual la rechaza,
+ *   se lee la página pública de resultados (/precio/Autos/Usados/...). Para ver qué responde DeRuedas,
+ *   elegí la función probarDeRuedas arriba y tocá Ejecutar: el registro muestra el código de cada intento.
  */
 
 var UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36';
@@ -40,7 +45,11 @@ function doGet(e) {
 
 /** Descarga varias URLs en paralelo. Devuelve [{codigo, texto}] en el mismo orden. */
 function descargar_(urls) {
-  var pedidos = urls.map(function (u) { return { url: u, muteHttpExceptions: true, followRedirects: true, headers: { 'User-Agent': UA, 'Accept-Language': 'es-AR,es;q=0.9' } }; });
+  var pedidos = urls.map(function (u) {
+    var o = typeof u === 'string' ? { url: u } : u, h = { 'User-Agent': UA, 'Accept-Language': 'es-AR,es;q=0.9', 'Accept': 'text/html,application/xhtml+xml,*/*;q=0.8' };
+    Object.keys(o.headers || {}).forEach(function (k) { h[k] = o.headers[k]; });
+    return { url: o.url, muteHttpExceptions: true, followRedirects: true, headers: h };
+  });
   return UrlFetchApp.fetchAll(pedidos).map(function (res) { return { codigo: res.getResponseCode(), texto: res.getContentText() }; });
 }
 
@@ -51,6 +60,12 @@ function buscar_(q, bajar) {
   var res = bajar(dr.concat(ac));
   var autos = [];
   var r1 = leerFuente_('deruedas', 'DeRuedas', dr, res.slice(0, dr.length), parsearDeRuedas_);
+  // Si DeRuedas rechazó su búsqueda interna, se prueba con su página pública de resultados
+  if (dr.length && !r1.autos.length && r1.fuente.errores.length) {
+    var pub = urlsDeRuedasPublica_(q), rp = leerFuente_('deruedas', 'DeRuedas', pub, bajar(pub), parsearDeRuedas_);
+    if (rp.autos.length) r1 = rp;
+    else r1.fuente.errores = r1.fuente.errores.concat(rp.fuente.errores.map(function (e) { return 'pública ' + e; }));
+  }
   var r2 = leerFuente_('autocosmos', 'Autocosmos', ac, res.slice(dr.length), parsearAutocosmos_);
   [r1, r2].forEach(function (r) { fuentes.push(r.fuente); autos = autos.concat(r.autos); });
 
@@ -72,6 +87,7 @@ function leerFuente_(id, nombre, urls, respuestas, parser) {
   var autos = [], errores = [];
   respuestas.forEach(function (r, i) {
     if (r.codigo !== 200) { errores.push('HTTP ' + r.codigo); return; }
+    if (/cf-chl|captcha|Attention Required|Access denied/i.test(String(r.texto).slice(0, 5000))) { errores.push('bloqueo anti-robots'); return; }
     try { autos = autos.concat(parser(r.texto)); } catch (err) { errores.push(String(err)); }
   });
   return { fuente: { id: id, nombre: nombre, encontrados: autos.length, errores: errores, consultas: urls.length }, autos: autos };
@@ -84,7 +100,29 @@ function urlsDeRuedas_(q) {
   var base = 'https://www.deruedas.com.ar/busCraw.asp?weNeed=divBusqueda&pag=1&mostrarRegistros=90' +
     '&marca=' + encodeURIComponent(q.marca) + '&modelo=' + encodeURIComponent(q.marca + ':' + q.modelo) +
     (prov ? '&provincia=' + prov : '') + (q.desde ? '&anio_1=' + q.desde : '') + (q.hasta ? '&anio_2=' + q.hasta : '');
-  return [base + '&segmento=0', base + '&segmento=1'];
+  var ref = urlsDeRuedasPublica_(q)[0].url;
+  var h = { 'Referer': ref, 'X-Requested-With': 'XMLHttpRequest' };
+  return [{ url: base + '&segmento=0', headers: h }, { url: base + '&segmento=1', headers: h }];
+}
+/** Página pública de resultados, la que ve cualquier persona: /precio/Autos/Usados/Marca/Marca:Modelo/Provincia */
+function urlsDeRuedasPublica_(q) {
+  var g = function (t) { return encodeURIComponent(String(t).trim().replace(/\s+/g, '-')).replace(/%3A/gi, ':'); };
+  var prov = q.provincia ? '/' + g(q.provincia.replace(/(^|\s)\S/g, function (c) { return c.toUpperCase(); })) : '/Argentina';
+  var tramo = '/Usados/' + g(q.marca) + '/' + g(q.marca + ':' + q.modelo) + prov;
+  // Los años se filtran después, en buscar_, así la dirección queda igual a la que arma el sitio
+  return ['Autos', 'Camionetas'].map(function (tipo) {
+    return { url: 'https://www.deruedas.com.ar/precio/' + tipo + tramo, headers: { 'Referer': 'https://www.deruedas.com.ar/' } };
+  });
+}
+
+/** Diagnóstico: elegí esta función en el editor y tocá Ejecutar. Muestra qué responde DeRuedas a cada intento. */
+function probarDeRuedas() {
+  var q = { marca: 'Volkswagen', modelo: 'Gol Trend', provincia: 'mendoza', desde: 0, hasta: 0 };
+  var urls = urlsDeRuedas_(q).concat(urlsDeRuedasPublica_(q));
+  descargar_(urls).forEach(function (r, i) {
+    var n = 0; try { n = parsearDeRuedas_(r.texto).length; } catch (e) {}
+    Logger.log((i < 2 ? 'Búsqueda interna ' : 'Página pública ') + (i % 2 ? 'camionetas' : 'autos') + ': HTTP ' + r.codigo + ' · ' + n + ' avisos · ' + (urls[i].url || urls[i]));
+  });
 }
 
 function parsearDeRuedas_(html) {

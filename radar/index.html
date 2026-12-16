@@ -788,6 +788,15 @@ try { var s0 = JSON.parse(localStorage.getItem('x5_session') || 'null'); if (!(s
   const titulo = (s) => String(s || '').toLowerCase().replace(/(^|[\s-])([a-záéíóúñ])/g, (m, a, b) => a + b.toUpperCase());
   const sinTilde = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const urlBuscador = () => leer('buscador') || BUSCADOR_URL;
+  // DeRuedas bloquea las consultas desde los servidores de Google (HTTP 403 desde el 16/12/2026):
+  // cuando no responde, se ofrece abrir su página pública de resultados en una pestaña aparte.
+  const urlDeRuedas = (q) => {
+    const g = (t) => encodeURIComponent(String(t).trim().replace(/\s+/g, '-')).replace(/%3A/gi, ':');
+    const prov = q.provincia ? g(String(q.provincia).replace(/(^|\s)\S/g, c => c.toUpperCase())) : 'Argentina';
+    return `https://www.deruedas.com.ar/precio/Autos/Usados/${g(q.marca)}/${g(q.marca + ':' + q.modelo)}/${prov}`;
+  };
+  const chipsFuentes = (res) => `<div class="fuentes">${res.fuentes.map(f => `<span class="chip ${f.error ? 'bad' : f.n ? 'x5' : ''}">${esc(f.nombre)} · ${f.error ? 'sin respuesta' + (f.detalle ? ' (' + esc(String(f.detalle).slice(0, 40)) + ')' : '') : f.n}</span>`
+    + (f.error && f.nombre === 'DeRuedas' ? `<a class="chip" href="${esc(urlDeRuedas(res.q))}" target="_blank" rel="noopener">Ver en DeRuedas ↗</a>` : '')).join('')}</div>`;
 
   async function cargarGuia() {
     if (GUIA) return;
@@ -914,9 +923,9 @@ try { var s0 = JSON.parse(localStorage.getItem('x5_session') || 'null'); if (!(s
     const med = (v) => v.length ? v[Math.floor(v.length / 2)] : null;
     const buenas = L.filter(x => x.k.ratio != null && x.k.ratio <= 1).length;
     const titulo2 = `${res.q.marca} ${res.q.modelo}${res.q.desde || res.q.hasta ? ` ${res.q.desde || '…'}–${res.q.hasta || '…'}` : ''} · ${res.q.provincia || 'todo el país'}`;
-    if (!L.length) { $('#c-res').innerHTML = `<div class="fuentes">${res.fuentes.map(f => `<span class="chip ${f.error ? 'bad' : ''}">${esc(f.nombre)} · ${f.error ? 'sin respuesta' + (f.detalle ? ' (' + esc(String(f.detalle).slice(0, 40)) + ')' : '') : f.n}</span>`).join('')}</div><div class="vacio">No hay publicaciones con precio para ${esc(titulo2)}. Probá ampliar los años o buscar en todo el país.</div>`; return; }
+    if (!L.length) { $('#c-res').innerHTML = `${chipsFuentes(res)}<div class="vacio">No hay publicaciones con precio para ${esc(titulo2)}. Probá ampliar los años o buscar en todo el país.</div>`; return; }
     $('#c-res').innerHTML = `
-      <div class="fuentes">${res.fuentes.map(f => `<span class="chip ${f.error ? 'bad' : f.n ? 'x5' : ''}">${esc(f.nombre)} · ${f.error ? 'sin respuesta' + (f.detalle ? ' (' + esc(String(f.detalle).slice(0, 40)) + ')' : '') : f.n}</span>`).join('')}</div>
+      ${chipsFuentes(res)}
       <div class="resumen">
         <div><span>Publicados</span><b>${L.length}</b></div>
         <div><span>Precio mediano</span><b class="num">${mill(med(precios))}</b></div>
