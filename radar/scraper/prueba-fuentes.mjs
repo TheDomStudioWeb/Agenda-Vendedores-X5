@@ -10,6 +10,8 @@ const URLS = {
   franco_inv: 'https://francoautomotores.com/inventory/',
   franco_ficha: 'https://francoautomotores.com/listing/hyundai-tucson-2011/',
   franco_api: 'https://francoautomotores.com/wp-json/wp/v2/types',
+  franco_listings: 'https://francoautomotores.com/wp-json/wp/v2/listings?per_page=3',
+  franco_sitemap: 'https://francoautomotores.com/wp-sitemap.xml',
 };
 await mkdir('muestras', { recursive: true });
 for (const [k, u] of Object.entries(URLS)) {
