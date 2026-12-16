@@ -3,9 +3,12 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import * as maipu from './agencias/maipu.mjs';
 import * as autocity from './agencias/autocity.mjs';
+import * as gimcar from './agencias/gimcar.mjs';
+import * as lorenzo from './agencias/lorenzo.mjs';
+import * as franco from './agencias/franco.mjs';
 import { cruzar, marcaPorModelo } from './guia.mjs';
 
-const AGENCIAS = [maipu, autocity];                 // sumar acá las próximas (Autocity, etc.)
+const AGENCIAS = [maipu, autocity, gimcar, lorenzo, franco];   // sumar acá las próximas
 const MINIMO_RELATIVO = 0.5;              // si trae menos de la mitad que ayer, se considera rota
 const STOCK = 'radar/data/stock.json', NOVEDADES = 'radar/data/novedades.json', GUIA = 'radar/data/guia-cca.json';
 
