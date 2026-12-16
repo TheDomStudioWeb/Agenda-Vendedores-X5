@@ -92,6 +92,8 @@ Cada foto se analiza una sola vez y el resultado queda en `radar/data/cubrir.jso
 
 ## Agencias que lee el Radar (16/12/2026)
 El stock se lee dos veces por día (7:40 y 14:40) desde los sitios propios de cada agencia:
+
+**Vista de clientes vs. pestaña Compra:** Maipú y Autocity son proveedores y se muestran en las vistas Cliente e Interna. GimCar, Autoferia Lorenzo y Franco son **solo para la pestaña Compra** (búsqueda de oportunidades de los negociadores): se guardan aparte (`compra.json`), nunca aparecen en la vista de clientes ni en el Armador de Plan, no generan novedades y sus fotos no se tapan.
 - **Maipú Usados** y **Autocity Usados** (Córdoba y San Luis).
 - **GimCar Automotores** (Mendoza): tienda online en Webnode. Los autos con «CONSULTAR» entran sin precio. Las motos no se cargan.
 - **Autoferia Lorenzo** (Guaymallén y San Rafael, Mendoza; San Luis). Los autos que solo tienen el cartel «NUEVOS INGRESOS» se muestran recién cuando la agencia sube fotos reales.

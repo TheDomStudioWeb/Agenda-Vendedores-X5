@@ -1,6 +1,6 @@
 // GimCar Automotores (Mendoza). Tienda online en Webnode: las tarjetas traen nombre, marca, precio y fotos;
 // año, kilometraje y versión salen de la ficha de cada auto (se abre solo para los autos nuevos).
-export const agencia = { id: 'gimcar', nombre: 'GimCar Automotores', ciudad: 'Mendoza', web: 'https://www.gimcarautomotores.com/tienda-online/' };
+export const agencia = { id: 'gimcar', nombre: 'GimCar Automotores', ciudad: 'Mendoza', web: 'https://www.gimcarautomotores.com/tienda-online/', solo_compra: true };
 
 const BASE = 'https://www.gimcarautomotores.com';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0 Safari/537.36';

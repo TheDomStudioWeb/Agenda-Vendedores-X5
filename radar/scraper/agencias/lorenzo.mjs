@@ -1,6 +1,6 @@
 // Autoferia Lorenzo (Guaymallén y San Rafael, Mendoza; San Luis). Sistema UltraIT: cada tarjeta trae los datos
 // en formato schema.org (marca, modelo, versión, año, precio) y el kilometraje en el texto. Las páginas se piden por POST.
-export const agencia = { id: 'lorenzo', nombre: 'Autoferia Lorenzo', ciudad: 'Mendoza', web: 'https://autoferialorenzo.com/usados' };
+export const agencia = { id: 'lorenzo', nombre: 'Autoferia Lorenzo', ciudad: 'Mendoza', web: 'https://autoferialorenzo.com/usados', solo_compra: true };
 
 const BASE = 'https://autoferialorenzo.com/usados';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0 Safari/537.36';

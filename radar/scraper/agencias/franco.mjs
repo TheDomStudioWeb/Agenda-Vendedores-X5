@@ -1,6 +1,6 @@
 // Franco Automotores (Mendoza). WordPress con el tema Motors: la lista de autos sale del mapa del sitio
 // (wp-sitemap-posts-listings) y cada ficha trae título, precio, tabla de datos y galería.
-export const agencia = { id: 'franco', nombre: 'Franco Automotores', ciudad: 'Mendoza', web: 'https://francoautomotores.com/inventory/' };
+export const agencia = { id: 'franco', nombre: 'Franco Automotores', ciudad: 'Mendoza', web: 'https://francoautomotores.com/inventory/', solo_compra: true };
 
 const BASE = 'https://francoautomotores.com';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0 Safari/537.36';

@@ -13,7 +13,7 @@ import { readFile, writeFile, unlink, access } from 'node:fs/promises';
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 import { gzipSync, gunzipSync } from 'node:zlib';
 
-const ARCHIVOS = ['stock', 'novedades', 'revisar', 'cubrir'].map(n => `radar/data/${n}`);
+const ARCHIVOS = ['stock', 'novedades', 'revisar', 'cubrir', 'compra'].map(n => `radar/data/${n}`);
 const existe = (p) => access(p).then(() => true, () => false);
 
 function clave() {

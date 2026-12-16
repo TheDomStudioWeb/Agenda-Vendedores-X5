@@ -327,6 +327,7 @@ try { var s0 = JSON.parse(localStorage.getItem('x5_session') || 'null'); if (!(s
   const guardar = (k, v) => { try { localStorage.setItem('radar.' + k, v); } catch (e) {} };
   const leer = (k) => { try { return localStorage.getItem('radar.' + k); } catch (e) { return null; } };
 
+  let COMPRA = null; // agencias que solo se usan en la pestaña Compra (compra.json): nunca aparecen en las vistas de clientes
   let DATA = null, NOV = null, vista = leer('vista') || 'cliente';
   const AG = {};
 
@@ -882,9 +883,9 @@ try { var s0 = JSON.parse(localStorage.getItem('x5_session') || 'null'); if (!(s
     : ratio <= 1.1 ? '<span class="chip warn">Precio justo</span>' : '<span class="chip bad">Cara</span>';
 
   function stockLocal(q) {
-    if (!DATA) return [];
+    if (!DATA && !COMPRA) return [];
     const mod = sinTilde(q.modelo);
-    return DATA.autos.filter(a => sinTilde(a.marca) === sinTilde(q.marca) && sinTilde(a.modelo).startsWith(mod)
+    return [...(DATA ? DATA.autos : []), ...(COMPRA ? COMPRA.autos : [])].filter(a => sinTilde(a.marca) === sinTilde(q.marca) && sinTilde(a.modelo).startsWith(mod)
       && (!q.desde || a.anio >= q.desde) && (!q.hasta || a.anio <= q.hasta)
       && (!q.provincia || sinTilde(a.provincia || AG[a.agencia]?.ciudad) === sinTilde(q.provincia)))
       .map(a => ({ fuente: a.agencia, fuenteNombre: AG[a.agencia]?.nombre, vendedor: AG[a.agencia]?.nombre, marca: a.marca, modelo: a.modelo, version: a.version, anio: a.anio, km: a.km, caja: a.caja,
@@ -906,7 +907,7 @@ try { var s0 = JSON.parse(localStorage.getItem('x5_session') || 'null'); if (!(s
       if (!r.ok) throw new Error(r.error || 'respuesta inválida');
       const fuentes = r.fuentes.map(f => ({ nombre: f.nombre, n: r.autos.filter(a => a.fuente === f.id).length, error: f.errores.length && !f.encontrados, detalle: (f.errores || [])[0] || '' }));
       const locales = stockLocal(q);
-      if (DATA) DATA.agencias.forEach(ag => fuentes.push({ nombre: ag.nombre, n: locales.filter(a => a.fuente === ag.id).length }));
+      [...(DATA ? DATA.agencias : []), ...(COMPRA ? COMPRA.agencias : [])].forEach(ag => fuentes.push({ nombre: ag.nombre, n: locales.filter(a => a.fuente === ag.id).length }));
       ultimo = { q, fuentes, autos: [...locales, ...r.autos] };
       mostrarResultados(ultimo);
     } catch (e) {
@@ -950,6 +951,7 @@ try { var s0 = JSON.parse(localStorage.getItem('x5_session') || 'null'); if (!(s
   ['pct', 'usd'].forEach(id => $('#' + id).addEventListener('input', () => { if (vista === 'compra' && ultimo) mostrarResultados(ultimo); }));
 
   render();
+  X5Datos.json('data/compra.json').then(d => { COMPRA = d; d.agencias.forEach(a => AG[a.id] = a); }).catch(() => {});
   X5Datos.json('data/stock.json').then(d => {
     DATA = d;
     d.agencias.forEach(a => AG[a.id] = a);
