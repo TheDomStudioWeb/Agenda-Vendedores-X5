@@ -4,7 +4,13 @@ export const agencia = { id: 'franco', nombre: 'Franco Automotores', ciudad: 'Me
 
 const BASE = 'https://francoautomotores.com';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0 Safari/537.36';
-const bajar = async (u) => { const r = await fetch(u, { headers: { 'User-Agent': UA, 'Accept-Language': 'es-AR' }, signal: AbortSignal.timeout(45000) }); if (!r.ok) throw new Error(`HTTP ${r.status} en ${u}`); return r.text(); };
+// Con reintento: el servidor de la agencia a veces corta la conexión
+const bajar = async (u, intentos = 3) => {
+  for (let i = 1; ; i++) {
+    try { const r = await fetch(u, { headers: { 'User-Agent': UA, 'Accept-Language': 'es-AR', Accept: 'text/html,application/xml,*/*' }, signal: AbortSignal.timeout(45000) }); if (!r.ok) throw new Error(`HTTP ${r.status} en ${u}`); return await r.text(); }
+    catch (e) { if (i >= intentos) throw new Error(`${e.message}${e.cause ? ' (' + (e.cause.code || e.cause.message) + ')' : ''}`); await new Promise(r => setTimeout(r, 3000 * i)); }
+  }
+};
 const ent = (s) => String(s || '').replace(/&#8211;/g, '-').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n)).replace(/\s+/g, ' ').trim();
 const titulo = (s) => String(s || '').replace(/(^|[\s-])(\S)/g, (m, a, b) => a + b.toUpperCase());
 
@@ -34,6 +40,7 @@ export async function leer() {
   const autos = [];
   for (const u of urls.slice(0, 300)) {
     try { autos.push(ficha(await bajar(u), u)); } catch { /* ficha caída: se saltea */ }
+    await new Promise(r => setTimeout(r, 400));
   }
   console.log(`  Franco: ${autos.length} autos de ${urls.length} fichas`);
   return autos;

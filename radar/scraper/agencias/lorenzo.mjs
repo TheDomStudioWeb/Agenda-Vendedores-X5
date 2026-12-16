@@ -48,7 +48,8 @@ export async function leer(previos = []) {
       id, tipo: 'auto', marca: titulo(t.marca), modelo: titulo(t.modelo), version: titulo(t.version), anio: t.anio, km: t.km,
       combustible: '', caja: /\b(at|cvt|aut|tiptronic|dsg)\b/i.test(t.version) ? 'Automática' : '', color: '', equipamiento: '',
       precio: t.precio, precio_sin_imp: null, moneda: t.moneda,
-      fotos: t.foto ? [encodeURI(t.foto.replace('/products/th-', '/products/'))] : [],
+      // «NUEVOS INGRESOS» es un cartel genérico de la agencia, no una foto del auto: sin fotos reales no se publica
+      fotos: t.foto && !/NUEVOS INGRESOS/i.test(t.foto) ? [encodeURI(t.foto.replace('/products/th-', '/products/'))] : [],
       url: t.url, sucursal: suc ? SUC[suc][0] : (t.lugar || 'Mendoza'), provincia: suc ? SUC[suc][1] : 'Mendoza',
       oportunidad: false, publicado: null, modificado: null,
     };
@@ -60,7 +61,8 @@ export async function leer(previos = []) {
         const r = await fetch(t.url, { headers: { 'User-Agent': UA, 'Accept-Language': 'es-AR' }, signal: AbortSignal.timeout(45000) });
         const h = await r.text();
         const fotos = [...new Set([...h.matchAll(/(?:src|href|data-src)="(https:\/\/cdn\.asofix\.com\/[^"]+\/products\/(?!th-)[^"]+)"/g)].map(m => encodeURI(ent(m[1]))))];
-        if (fotos.length) a.fotos = fotos;
+        const reales = fotos.filter(u => !/NUEVOS%20INGRESOS/i.test(u));
+        if (reales.length) a.fotos = reales;
         const txt = ent(h.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, ' ').replace(/<[^>]+>/g, '\n')).split('\n').map(x => x.trim()).filter(Boolean);
         const dato = (k) => { const i = txt.findIndex(x => x.toLowerCase() === k); return i >= 0 ? txt[i + 1] : ''; };
         a.combustible = titulo(dato('combustible:')); a.color = titulo(dato('color:'));
