@@ -895,7 +895,7 @@ try { var s0 = JSON.parse(localStorage.getItem('x5_session') || 'null'); if (!(s
       Object.entries(q).forEach(([k, v]) => v && u.searchParams.set(k, v));
       const r = await (await fetch(u)).json();
       if (!r.ok) throw new Error(r.error || 'respuesta inválida');
-      const fuentes = r.fuentes.map(f => ({ nombre: f.nombre, n: r.autos.filter(a => a.fuente === f.id).length, error: f.errores.length && !f.encontrados }));
+      const fuentes = r.fuentes.map(f => ({ nombre: f.nombre, n: r.autos.filter(a => a.fuente === f.id).length, error: f.errores.length && !f.encontrados, detalle: (f.errores || [])[0] || '' }));
       const locales = stockLocal(q);
       if (DATA) DATA.agencias.forEach(ag => fuentes.push({ nombre: ag.nombre, n: locales.filter(a => a.fuente === ag.id).length }));
       ultimo = { q, fuentes, autos: [...locales, ...r.autos] };
@@ -914,9 +914,9 @@ try { var s0 = JSON.parse(localStorage.getItem('x5_session') || 'null'); if (!(s
     const med = (v) => v.length ? v[Math.floor(v.length / 2)] : null;
     const buenas = L.filter(x => x.k.ratio != null && x.k.ratio <= 1).length;
     const titulo2 = `${res.q.marca} ${res.q.modelo}${res.q.desde || res.q.hasta ? ` ${res.q.desde || '…'}–${res.q.hasta || '…'}` : ''} · ${res.q.provincia || 'todo el país'}`;
-    if (!L.length) { $('#c-res').innerHTML = `<div class="fuentes">${res.fuentes.map(f => `<span class="chip ${f.error ? 'bad' : ''}">${esc(f.nombre)} · ${f.error ? 'sin respuesta' : f.n}</span>`).join('')}</div><div class="vacio">No hay publicaciones con precio para ${esc(titulo2)}. Probá ampliar los años o buscar en todo el país.</div>`; return; }
+    if (!L.length) { $('#c-res').innerHTML = `<div class="fuentes">${res.fuentes.map(f => `<span class="chip ${f.error ? 'bad' : ''}">${esc(f.nombre)} · ${f.error ? 'sin respuesta' + (f.detalle ? ' (' + esc(String(f.detalle).slice(0, 40)) + ')' : '') : f.n}</span>`).join('')}</div><div class="vacio">No hay publicaciones con precio para ${esc(titulo2)}. Probá ampliar los años o buscar en todo el país.</div>`; return; }
     $('#c-res').innerHTML = `
-      <div class="fuentes">${res.fuentes.map(f => `<span class="chip ${f.error ? 'bad' : f.n ? 'x5' : ''}">${esc(f.nombre)} · ${f.error ? 'sin respuesta' : f.n}</span>`).join('')}</div>
+      <div class="fuentes">${res.fuentes.map(f => `<span class="chip ${f.error ? 'bad' : f.n ? 'x5' : ''}">${esc(f.nombre)} · ${f.error ? 'sin respuesta' + (f.detalle ? ' (' + esc(String(f.detalle).slice(0, 40)) + ')' : '') : f.n}</span>`).join('')}</div>
       <div class="resumen">
         <div><span>Publicados</span><b>${L.length}</b></div>
         <div><span>Precio mediano</span><b class="num">${mill(med(precios))}</b></div>
