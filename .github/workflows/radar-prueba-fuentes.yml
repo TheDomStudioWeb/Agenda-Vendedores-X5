@@ -1,0 +1,19 @@
+name: Radar · prueba de fuentes
+# Prueba única: baja el HTML de catálogos de agencias para armar sus lectores. No guarda nada en el repo.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['radar/scraper/prueba-fuentes.mjs', '.github/workflows/radar-prueba-fuentes.yml']
+permissions:
+  contents: read
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 22 }
+      - run: node radar/scraper/prueba-fuentes.mjs
+      - uses: actions/upload-artifact@v4
+        with: { name: muestras, path: muestras/, retention-days: 1 }
