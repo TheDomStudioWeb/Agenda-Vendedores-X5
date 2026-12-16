@@ -46,6 +46,7 @@
  * v2.21: la facturación de la venta es la cuota del plan; el aviso de venta sale al cargar el código del plan (sin exigir monto).
  * v2.28: módulo Gestoría (hoja «Gestoria», rol «Gestoría»): entregas y rescisiones de X5 y MotorPlan, documentos para firmar
  *       y legajo firmado en Drive («Titular-Auto-Sucursal»). Ven Gerencia, Gestoría, Dirección y Supervisión; editan Gerencia y Gestoría.
+ * v2.36: la tarjeta distingue de dónde llegó el cliente (?o=folleto): visitas y toques del folleto se cuentan aparte.
  * v2.35: Firma DOM en Gestoría: firma electrónica con respaldo (consentimiento, fotos del DNI y selfies, código por mail o verificación
  *       presencial, registro en la hoja «Firmas», huella SHA-256 del PDF, copia al cliente y verificación pública: action firma_verificar).
  *       Usa MailApp: al publicar, correr una vez autorizarMail() para dar el permiso de enviar correos.
@@ -184,7 +185,7 @@ function doPost(e) {
     // Verificación pública de una firma (sin sesión): con el código de la firma y, si se quiere, la huella del PDF
     if (body.action === 'firma_verificar') return json_(firmaVerificar_(body));
     if (body.action === 'tarjeta') return json_(tarjetaPublica_(body.v));
-    if (body.action === 'tarjeta_toque') return json_(tarjetaToque_(body.v, body.que));
+    if (body.action === 'tarjeta_toque') return json_(tarjetaToque_(body.v, body.que, body.o));
     if (body.action === 'pase_referido') {
       const avisos = [], lk = LockService.getScriptLock(); lk.waitLock(15000); let r;
       try { r = paseReferido_(body, avisos); } finally { lk.releaseLock(); }
@@ -3546,9 +3547,10 @@ function tarjetaPublica_(v) {
 }
 
 // Cuenta visitas y toques de botones (sin datos del cliente). Se guarda en la fila del vendedor.
-function tarjetaToque_(v, que) {
-  const col = { visita: 'visitas', whatsapp: 'whatsapp', llamar: 'llamadas', contacto: 'contactos' }[String(que)];
+function tarjetaToque_(v, que, o) {
+  let col = { visita: 'visitas', whatsapp: 'whatsapp', llamar: 'llamadas', contacto: 'contactos' }[String(que)];
   if (!col) return { ok: false };
+  if (String(o) === 'folleto') col += '_folleto';   // lo que trajo el folleto se cuenta aparte de la agenda
   const slug = slugNombre_(v), p = leerHoja_(HOJAS.personal).find(x => slugNombre_(x.nombre) === slug);
   if (!puedeTarjeta_(p)) return { ok: true };
   const lk = LockService.getScriptLock();
@@ -3571,7 +3573,8 @@ function tarjetaMia_(u) {
   const fila = p => {
     const d = datoTarjeta_(p, fotos), t = fotos[d.nombre] || {};
     return { nombre: d.nombre, slug: slugNombre_(p.nombre), tel: d.tel, foto: d.foto, rol: p.rol,
-      visitas: Number(t.visitas) || 0, whatsapp: Number(t.whatsapp) || 0, llamadas: Number(t.llamadas) || 0, contactos: Number(t.contactos) || 0 };
+      visitas: Number(t.visitas) || 0, whatsapp: Number(t.whatsapp) || 0, llamadas: Number(t.llamadas) || 0, contactos: Number(t.contactos) || 0,
+      visitas_folleto: Number(t.visitas_folleto) || 0, whatsapp_folleto: Number(t.whatsapp_folleto) || 0 };
   };
   const yo = gente.find(x => mismoNombre_(x.nombre, u.nombre));
   const out = { ok: true, yo: yo && puedeTarjeta_(yo) ? fila(yo) : null, gerencia: esGerente_(u) };

@@ -26,6 +26,12 @@ En el menú: **Mi tarjeta** (también desde el perfil, «Mi tarjeta digital»).
 - **Lo que trajo tu tarjeta**: visitas, toques a WhatsApp, llamadas y contactos guardados.
 - **Gerencia** ve además «Tarjetas del equipo»: todos los vendedores activos, si les falta celular o foto, cargar la foto de cualquiera y descargar el QR de imprenta de cada uno (para la agenda).
 
+## Folleto «Aviso de infracción»
+Folleto de 1/3 de A4 que los vendedores dejan en parabrisas o en lugares de consulta, con humor de multa («Tranqui: no es una multa. Es una buena noticia.»).
+- Lleva el QR del vendedor con el agregado `&o=folleto`: abre la misma tarjeta, pero el mensaje de WhatsApp dice «encontré tu aviso de X5» y las visitas y toques se cuentan aparte.
+- En **Mi tarjeta** aparecen «Visitas folleto» y «WhatsApp folleto»; gerencia los ve por vendedor en «Tarjetas del equipo».
+- Beneficios que dice el folleto: suscripción sin cargo (condición del plan) y un llavero X5 al firmar presentando el aviso, hasta agotar stock.
+
 ## Privacidad
 La tarjeta muestra solo lo que va en una tarjeta de presentación: nombre, celular de trabajo y foto. Nunca el puesto, la clave ni datos de clientes. Los contadores no guardan nada del cliente.
 

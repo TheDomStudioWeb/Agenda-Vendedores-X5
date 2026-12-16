@@ -105,12 +105,13 @@
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwd9HUXBTCrmuZKglXS7cvPa56RHW3LcQQuXz-OgaMzYVQvcTnUZDA-QOukvf0bWqTu/exec';
 const $ = (id) => document.getElementById(id);
 const v = (new URLSearchParams(location.search).get('v') || '').slice(0, 80);
+const origen = (new URLSearchParams(location.search).get('o') || '') === 'folleto' ? 'folleto' : '';
 const capital = (s) => String(s).toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase());
 const iniciales = (n) => String(n).split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
 
 function toque(que) {
   if (!v) return;
-  try { fetch(SCRIPT_URL, { method: 'POST', mode: 'no-cors', keepalive: true, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'tarjeta_toque', v, que }) }); } catch (e) {}
+  try { fetch(SCRIPT_URL, { method: 'POST', mode: 'no-cors', keepalive: true, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'tarjeta_toque', v, que, o: origen }) }); } catch (e) {}
 }
 
 function vcard(p) {
@@ -132,7 +133,7 @@ function pintar(p, aviso) {
   f.setAttribute('aria-label', 'Foto de ' + nom);
   if (aviso) { $('aviso').textContent = aviso; $('aviso').hidden = false; }
   if (!p.tel) return;
-  const msg = `Hola ${primero}, escaneé tu tarjeta de X5 y quiero hacerte una consulta.`;
+  const msg = origen === 'folleto' ? `Hola ${primero}, encontré tu aviso de X5 y quiero hacerte una consulta.` : `Hola ${primero}, escaneé tu tarjeta de X5 y quiero hacerte una consulta.`;
   $('b-wa').href = `https://wa.me/549${p.tel}?text=${encodeURIComponent(msg)}`;
   $('b-tel').href = `tel:+549${p.tel}`;
   $('b-wa').addEventListener('click', () => toque('whatsapp'));
@@ -164,7 +165,7 @@ async function cargar() {
     $('foto').textContent = '!';
     return;
   }
-  if (r.activo) { pintar(r.vendedor); try { if (!sessionStorage.getItem('x5t_' + v)) { sessionStorage.setItem('x5t_' + v, '1'); toque('visita'); } } catch (e) { toque('visita'); } return; }
+  if (r.activo) { pintar(r.vendedor); try { if (!sessionStorage.getItem('x5t_' + v + origen)) { sessionStorage.setItem('x5t_' + v + origen, '1'); toque('visita'); } } catch (e) { toque('visita'); } return; }
   if (r.reemplazo) return pintar(r.reemplazo, r.existia ? 'Este asesor ya no está en X5. Te atiende:' : 'Te atiende:');
   sinAsesor();
 }

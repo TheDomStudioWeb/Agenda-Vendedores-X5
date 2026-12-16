@@ -39,4 +39,9 @@ T('contadores de visitas y toques, y gerencia ve a todos para imprimir los QR', 
   const v = m.llamar(V1, { action: 'tarjeta_mia' }); assert(!v.todos && v.yo.slug === 'jose-perez');
   assert(!m.llamar(JEF, { action: 'tarjeta_mia' }).todos);
 });
+T('lo del folleto se cuenta aparte', () => {
+  const m = m0(); m.post({ action: 'tarjeta_toque', v: 'jose-perez', que: 'visita', o: 'folleto' }); m.post({ action: 'tarjeta_toque', v: 'jose-perez', que: 'whatsapp', o: 'folleto' }); m.post({ action: 'tarjeta_toque', v: 'jose-perez', que: 'visita' });
+  const j = m.llamar(GER, { action: 'tarjeta_mia' }).todos.find(x => x.slug === 'jose-perez');
+  assert.strictEqual(j.visitas, 1); assert.strictEqual(j.visitas_folleto, 1); assert.strictEqual(j.whatsapp_folleto, 1); assert.strictEqual(j.whatsapp, 0);
+});
 console.log(`\n${ok} bien, ${fail} con error`); process.exit(fail ? 1 : 0);
