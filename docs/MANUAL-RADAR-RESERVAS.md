@@ -90,6 +90,15 @@ Cada foto se analiza una sola vez y el resultado queda en `radar/data/cubrir.jso
 
 **Calibración:** cada corrida deja en GitHub → Actions → la corrida → «Artifacts» un paquete `muestras-tapas` con hasta 40 fotos que muestran lo que detectó. Si cambian los criterios, se sube `VERSION` en `radar/scraper/cubrir.py` y se vuelven a analizar todas las fotos.
 
+## Agencias que lee el Radar (16/12/2026)
+El stock se lee dos veces por día (7:40 y 14:40) desde los sitios propios de cada agencia:
+- **Maipú Usados** y **Autocity Usados** (Córdoba y San Luis).
+- **GimCar Automotores** (Mendoza): tienda online en Webnode. Los autos con «CONSULTAR» entran sin precio. Las motos no se cargan.
+- **Autoferia Lorenzo** (Guaymallén y San Rafael, Mendoza; San Luis). Los autos que solo tienen el cartel «NUEVOS INGRESOS» se muestran recién cuando la agencia sube fotos reales.
+- **Franco Automotores** (Mendoza): catálogo chico, publica en dólares y sin kilometraje.
+
+Fuentes que no se pueden leer: **DeRuedas** (bloquea los lectores automáticos con Cloudflare: en la pestaña Compra queda el botón «Ver en DeRuedas»), **Kavak** (bloquea servidores), **Toyota Usados** (el sitio ya no existe; Toyota vende por MercadoLibre) y **MercadoLibre** (cerró su búsqueda pública). Las agencias que publican solo en DeRuedas o por catálogo de WhatsApp (Briones, Motul, Giumati, Yacopini) se pueden sumar si comparten su stock en una planilla.
+
 ## Stock propio
 
 El Radar lee los autos propios de X5 desde una planilla, los muestra primero (con la etiqueta **Propio** en Interno) y les pone como precio X5 el precio cargado, más papeles para el puesto en calle. Las unidades marcadas como «Vendido» o «Baja» no se muestran.
