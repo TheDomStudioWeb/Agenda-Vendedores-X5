@@ -377,7 +377,7 @@ Además de Semanal, Quincenal y Mensual, el informe se puede sacar **de un día 
 - **Para responder por voz:** «El contrato quedó completo pero la venta no figura» → Abrí la entrevista, elegí de nuevo Venta cerrada, revisá número y código y tocá Guardar venta.
 
 ## Legajo de la venta en Google Drive (v2.20, 02/12/2026)
-- En cada venta del CRM, debajo del contrato y el plan: **«Guardar legajo (PDF)»** (elige un PDF ya armado) o **«Armar con el escáner»** (abre el Gestor Documental con la venta; al generar el PDF aparece **«Guardar legajo de la venta»**). Reemplaza al botón «Avisar al jefe».
+- En cada venta del CRM, debajo del contrato y el plan: **«Guardar legajo (PDF)»** (elige un PDF ya armado) o **«Armar legajo»** (abre el Escáner con la venta: se escanea el contrato, se suma el DNI frente y dorso y, si hace falta, la foto de la transferencia; al armar el PDF aparece **«Guardar legajo de la venta»**). El Escáner no está en el menú de herramientas: se entra solo desde la venta. Legajos y Validador DNI siguen en el menú como antes. Reemplaza al botón «Avisar al jefe».
 - El PDF va al Google Drive de la cuenta dueña del Apps Script, carpeta **«Legajos X5 Cuyo»**, con una subcarpeta por mes (2026-12). Nombre: «Contrato 70001 · Emiliana Mora · 2026-12-02.pdf». Máximo 20 MB.
 - Mientras no se guarda, la venta muestra **«Falta guardar el legajo»** (en rojo). Después, **«Legajo en Drive»** con la fecha, quién lo subió y el botón «Ver legajo». Se puede reemplazar: el anterior va a la papelera de Drive (se recupera durante 30 días).
 - Si se guarda desde el escáner, al volver al CRM la venta ya figura «Legajo en Drive» en ese teléfono; en los demás teléfonos aparece en la próxima sincronización (al abrir el CRM o tocando el indicador «Al día»).
@@ -385,7 +385,7 @@ Además de Semanal, Quincenal y Mensual, el informe se puede sacar **de un día 
 - Los archivos quedan **privados**: los ve la cuenta dueña del Drive. Para que un jefe los abra, compartile la carpeta «Legajos X5 Cuyo» con su mail (permiso Lector).
 - Solo se puede subir el legajo de una venta guardada (resultado Venta cerrada), propia o del equipo.
 - Puesta en marcha (una vez): pegar el Code.gs v2.20, en el editor elegir la función **autorizarDrive** → ▶ Ejecutar → aceptar el permiso de Google Drive. Después, nueva versión de la implementación.
-- **Para responder por voz:** «¿Dónde guardo el legajo?» → En la venta del CRM, tocá Guardar legajo y elegí el PDF, o Armar con el escáner. Queda en el Drive de X5 Cuyo y le avisa a tu jefe.
+- **Para responder por voz:** «¿Dónde guardo el legajo?» → En la venta del CRM, tocá Guardar legajo y elegí el PDF, o Armar legajo y escaneá contrato, DNI y transferencia. Queda en el Drive de X5 Cuyo y le avisa a tu jefe.
 
 ## Métricas: facturación y conversión (v2.21, 02/12/2026)
 - **Facturación** de cada venta = **cuota del plan** según el código del plan cargado en la venta (planilla de precios). No hace falta cargar el monto. Si la venta no tiene código de plan, se usa el monto escrito a mano. Vale para «Facturación del período», «Facturación por asesor» y el Resumen.

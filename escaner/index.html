@@ -199,7 +199,7 @@ $('armar').addEventListener('click', async () => {
     out.setTitle($('nombre').value.trim() || 'Documentos'); out.setProducer('DOMino Escáner · The DOM Studio Web');
     pdfFinal = new Blob([await out.save()], { type: 'application/pdf' });
     pdfFinal.nombre = `${DS.slug($('nombre').value || 'Documentos')}_${DS.hoyISO()}.pdf`;
-    $('nombre-pdf').textContent = pdfFinal.nombre;
+    window.ESCANER_PDF = pdfFinal; $('nombre-pdf').textContent = pdfFinal.nombre;
     $('peso').textContent = (pdfFinal.size / 1048576).toFixed(1).replace('.', ',') + ' MB';
     $('listo').classList.add('ver'); $('listo').scrollIntoView({ behavior: 'smooth' });
   } catch (e) { console.error(e); DS.toast('No se pudo armar el PDF', 'bad'); }
@@ -249,5 +249,6 @@ $('dni-solo').addEventListener('click', async () => {
 /* dentro del Hub: sin service worker propio */
 })();
 </script>
+<script src="legajo-venta.js"></script>
 </body>
 </html>

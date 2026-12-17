@@ -25,6 +25,7 @@ DOMino Escáner junta en un solo PDF hojas escaneadas con la cámara, fotos, PDF
 **Dirección de arte usada:** herramienta noir y dorado del kit The DOM, sin adornos: tarjetas con filete, botones dorados y punteado de «zona para cargar»; gesto: la hoja del DNI que se arma en vivo.
 
 ## Dentro del Hub Comercial
-- Es la misma herramienta, abierta desde el menú del Hub (Herramientas o «Más» → Escáner).
-- Arriba tiene «‹ Volver al Hub». No pide ingreso porque no guarda nada: todo queda en el teléfono.
-- Para subir el PDF armado a un legajo del Hub, se guarda en el teléfono y se carga desde Legajos.
+- Es la misma herramienta de DOM Store, puesta dentro del Hub. Arriba tiene un enlace para volver.
+- Se abre desde **«Armar legajo»** de una venta informada en el CRM: arriba muestra el cliente y el contrato, y al armar el PDF aparece **«Guardar legajo de la venta»**, que lo sube a la carpeta de legajos en Drive, lo enlaza a la venta y le avisa al jefe.
+- El vendedor escanea el contrato, suma el DNI frente y dorso («Sumar al PDF») y, si hace falta, la foto de la transferencia.
+- No está en el menú de herramientas: se entra solo desde la venta. Legajos y Validador DNI siguen como antes.

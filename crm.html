@@ -1642,12 +1642,12 @@ document.addEventListener('change', (e) => {
    «Guardar legajo» sube el PDF a la carpeta Legajos X5 Cuyo del Drive y avisa al jefe. Sin legajo, la venta lo muestra pendiente. */
 const LEGAJO_MAX_MB = 20;
 function legajoHTML(it) {
-  const esc2 = encodeURIComponent, armar = `unificador.html?cliente=${esc2(it.cliente || '')}&venta=${esc2(it.id)}&contrato=${esc2(it.nro_contrato || '')}`;
+  const esc2 = encodeURIComponent, armar = `escaner/index.html?cliente=${esc2(it.cliente || '')}&venta=${esc2(it.id)}&contrato=${esc2(it.nro_contrato || '')}`;
   const subir = `<label class="btn ${it.legajo_url ? 'btn-ghost' : ''} btn-sm">${it.legajo_url ? 'Reemplazar PDF' : 'Guardar legajo (PDF)'}<input type="file" accept="application/pdf,.pdf" data-legajo="${esc(it.id)}" hidden></label>`;
   if (it.legajo_url) return `<div class="legajo ok"><span class="chip ok">📁 Legajo en Drive</span> <span class="muted">${it.legajo_fecha ? X5.fechaCorta(String(it.legajo_fecha).slice(0, 10)) : ''}${it.legajo_por ? ' · ' + esc(it.legajo_por) : ''}</span>
       <div class="actions"><a class="btn btn-sm" href="${esc(it.legajo_url)}" target="_blank" rel="noopener">Ver legajo</a>${subir}</div></div>`;
   return `<div class="legajo"><span class="chip bad">Falta guardar el legajo</span>
-      <div class="actions">${subir}<a class="btn btn-ghost btn-sm" href="${esc(armar)}">Armar con el escáner</a></div></div>`;
+      <div class="actions">${subir}<a class="btn btn-ghost btn-sm" href="${esc(armar)}">Armar legajo</a></div></div>`;
 }
 const aBase64 = (blob) => new Promise((ok, mal) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1] || ''); fr.onerror = () => mal(fr.error); fr.readAsDataURL(blob); });
 async function subirLegajo(item, file) {
