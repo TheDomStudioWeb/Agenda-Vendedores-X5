@@ -23,6 +23,12 @@ try { var s0 = JSON.parse(localStorage.getItem('x5_session') || 'null'); if (!(s
   .filtros { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 8px; }
   .ordenar { display: flex; gap: 8px; align-items: center; overflow-x: auto; padding: 10px 0 2px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
   .ordenar[hidden] { display: none; }
+  /* Nada se sale del ancho del teléfono, aunque el texto del sistema esté agrandado */
+  html, body { overflow-x: clip; }
+  .barra, .barra > *, .filtros > * { min-width: 0; }
+  .barra .seg { overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .barra .seg::-webkit-scrollbar { display: none; }
+  .barra .seg button { flex: 1 0 auto; white-space: nowrap; }
   .ordenar::-webkit-scrollbar { display: none; }
   .ordenar .lbl { flex: none; font: 700 .72rem var(--font); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
   .ordenar button { flex: none; font: 600 .82rem var(--font); color: var(--text); background: var(--surface-2); border: 1px solid var(--line-strong); border-radius: 999px; padding: 8px 14px; cursor: pointer; white-space: nowrap; }
