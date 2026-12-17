@@ -75,7 +75,14 @@ for (const ag of AGENCIAS) {
 const limite = Date.now() - 90 * 864e5;
 // Las agencias de solo compra no generan novedades en la vista de clientes (se limpian las que se hayan colado antes)
 novedades.eventos = [...eventos, ...novedades.eventos].filter(e => Date.parse(e.fecha) > limite && !idsCompra.has(String(e.id).split('-')[0]));
-await writeFile(STOCK, JSON.stringify({ actualizado: ahora, guia: guia && { fuente: guia.fuente, mes: guia.mes }, agencias: estados, autos }, null, 1));
+// Las tapas de patentes y carteles (cajas que calcula cubrir.py) se conservan aunque cubrir.py no corra
+// después, como en la actualización de la guía CCA: se toman de su caché (cubrir.json) para las fotos que siguen.
+const cacheTapas = await leerJSON('radar/data/cubrir.json', {});
+const fotosAhora = new Set(autos.flatMap(a => a.fotos || []));
+const cubrir = {};
+for (const [u, v] of Object.entries(cacheTapas)) if (u !== '_v' && v && v.c && v.c.length && fotosAhora.has(u)) cubrir[u] = v.c;
+for (const [u, c] of Object.entries(anterior.cubrir || {})) if (!cubrir[u] && fotosAhora.has(u)) cubrir[u] = c;
+await writeFile(STOCK, JSON.stringify({ actualizado: ahora, guia: guia && { fuente: guia.fuente, mes: guia.mes }, agencias: estados, autos, cubrir }, null, 1));
 await writeFile(COMPRA, JSON.stringify({ actualizado: ahora, guia: guia && { fuente: guia.fuente, mes: guia.mes }, agencias: estadosCompra, autos: autosCompra }, null, 1));
 await writeFile('radar/data/revisar.json', JSON.stringify({ actualizado: ahora, autos: revisar }, null, 1));
 await writeFile(NOVEDADES, JSON.stringify(novedades, null, 1));
