@@ -84,6 +84,13 @@ try { var s0 = JSON.parse(localStorage.getItem('x5_session') || 'null'); if (!(s
   .tabla div span { display: block; font-size: .66rem; letter-spacing: 1px; text-transform: uppercase; color: var(--faint); font-weight: 700; }
   .acciones { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .cerrar { position: absolute; top: 10px; right: 10px; z-index: 2; }
+  /* Pasar de una unidad a otra en la ficha: deslizando (celular), con las flechas del teclado o con los botones */
+  .pasar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: .8rem; color: var(--muted); }
+  .pasar button { flex: 0 0 auto; width: auto; min-height: 40px; padding: 0 14px; font-size: .85rem; }
+  .pasar button[disabled] { opacity: .35; }
+  .pasar .pos { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  #ficha { overflow-x: hidden; }
+  #ficha .cuerpo { touch-action: pan-y; will-change: transform; }
   .interno { background: var(--dom-soft); border: 1px dashed color-mix(in srgb, var(--dom) 45%, transparent); border-radius: 12px; padding: 10px 12px; font-size: .8rem; display: grid; gap: 4px; }
   .interno a { color: var(--x5); }
   .vacio { padding: 40px 16px; text-align: center; color: var(--muted); }
@@ -497,6 +504,7 @@ try { var s0 = JSON.parse(localStorage.getItem('x5_session') || 'null'); if (!(s
     const lider = vista === 'interno' ? heroInterno(L) : null;
     if (vista === 'interno' && (SV.ok || DEMO)) $('#r-hero').insertAdjacentHTML('afterbegin', panelReservas());
     pintarSesion();
+    LISTA = L.map(x => x.a.id);                   // orden visible: la ficha pasa de una unidad a otra en este orden
     if (!L.length) { $('#v-' + vista).innerHTML = '<div class="vacio">Ninguna unidad coincide con la búsqueda.</div>'; return; }
     if (vista === 'cliente') {
       $('#v-cliente').innerHTML = L.map(({ a, k }) => `
@@ -729,13 +737,67 @@ try { var s0 = JSON.parse(localStorage.getItem('x5_session') || 'null'); if (!(s
       `💰 *${plata(k.x5)}* + papeles`, `Puesto en calle: ${plata(k.calle)}`, '', 'X5 Argentina · Región Cuyo'].filter(Boolean).join('\n');
   }
 
+  let LISTA = [];
+  const QUIETO = matchMedia('(prefers-reduced-motion: reduce)');
+  // dir: 1 = viene la siguiente (entra desde la derecha), -1 = la anterior
+  async function pasarFicha(dir) {
+    const d = $('#ficha'), i = LISTA.indexOf(d.dataset.id), j = i + dir;
+    if (i < 0 || j < 0 || j >= LISTA.length) { rebote(dir); return; }
+    const c = d.querySelector('.cuerpo');
+    if (c && !QUIETO.matches) await c.animate([{ transform: c.style.transform || 'none', opacity: 1 }, { transform: `translateX(${-dir * 36}%)`, opacity: 0 }], { duration: 170, easing: 'cubic-bezier(.4,0,1,1)' }).finished.catch(() => {});
+    abrirFicha(LISTA[j]);
+    d.scrollTop = 0;
+    const n = d.querySelector('.cuerpo');
+    if (n) n.animate(QUIETO.matches ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: `translateX(${dir * 36}%)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 240, easing: 'cubic-bezier(0,0,.2,1)' });
+  }
+  function rebote(dir) {           // en la primera o la última: un pequeño tope en vez de no hacer nada
+    const c = $('#ficha .cuerpo'); if (!c || QUIETO.matches) return;
+    c.animate([{ transform: 'none' }, { transform: `translateX(${-dir * 18}px)` }, { transform: 'none' }], { duration: 260, easing: 'ease-out' });
+  }
+  (() => {                          // deslizar con el dedo sobre los datos de la unidad (las fotos siguen pasando solas)
+    let x0 = null, y0 = 0, horiz = null;
+    const d = document.getElementById('ficha');
+    d.addEventListener('touchstart', (e) => {
+      const t = e.target;
+      if (t.closest('.galeria, input, textarea, select, form') || e.touches.length > 1) { x0 = null; return; }
+      x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; horiz = null;
+    }, { passive: true });
+    d.addEventListener('touchmove', (e) => {
+      if (x0 == null) return;
+      const dx = e.touches[0].clientX - x0, dy = e.touches[0].clientY - y0;
+      if (horiz == null && Math.abs(dx) + Math.abs(dy) > 10) horiz = Math.abs(dx) > Math.abs(dy) * 1.4;
+      if (horiz && !QUIETO.matches) { const c = d.querySelector('.cuerpo'); if (c) { c.style.transform = `translateX(${dx * .55}px)`; c.style.opacity = String(1 - Math.min(Math.abs(dx) / 600, .35)); } }
+    }, { passive: true });
+    d.addEventListener('touchend', (e) => {
+      if (x0 == null) return;
+      const dx = e.changedTouches[0].clientX - x0, c = d.querySelector('.cuerpo');
+      const ir = horiz && Math.abs(dx) > 60;
+      x0 = null;
+      if (ir) return pasarFicha(dx < 0 ? 1 : -1);
+      if (c && c.style.transform) { c.animate([{ transform: c.style.transform, opacity: c.style.opacity || 1 }, { transform: 'none', opacity: 1 }], { duration: 180, easing: 'ease-out' }); }
+      if (c) { c.style.transform = ''; c.style.opacity = ''; }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (!d.open || e.target.closest?.('input, textarea, select')) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); pasarFicha(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); pasarFicha(-1); }
+    });
+  })();
+
   function abrirFicha(id) {
     const a = DATA.autos.find(x => x.id === id); if (!a) return;
     const k = calcular(a, P()), interno = vista === 'interno';
     const d = $('#ficha');
-    d.innerHTML = `<div style="position:relative">
+    d.dataset.id = id;
+    const pos = LISTA.indexOf(id), hay = pos >= 0 && LISTA.length > 1;
+    d.innerHTML = `<div class="cuerpo" style="position:relative">
       <button class="btn btn-ghost btn-icon cerrar" aria-label="Cerrar" data-cerrar>✕</button>
       <div class="galeria">${a.fotos.map((f, i) => `<div class="gimg">${cinta(a)}<img src="${esc(f)}" data-src="${esc(f)}" data-ag="${esc(a.agencia)}" onload="radarTapar(this)" referrerpolicy="no-referrer" loading="${i < 2 ? 'eager' : 'lazy'}" alt="${esc(a.modelo)} foto ${i + 1}"></div>`).join('') || '<div class="foto" style="flex:1"><span class="sin">Sin fotos</span></div>'}</div>
+      ${hay ? `<div class="pasar">
+        <button class="btn btn-ghost" data-pasar="-1" ${pos === 0 ? 'disabled' : ''} aria-label="Unidad anterior">‹ Anterior</button>
+        <span class="pos">${pos + 1} de ${LISTA.length}</span>
+        <button class="btn btn-ghost" data-pasar="1" ${pos === LISTA.length - 1 ? 'disabled' : ''} aria-label="Unidad siguiente">Siguiente ›</button>
+      </div>` : ''}
       <div class="ficha">
         <div><h2>${esc(a.marca)} ${esc(a.modelo)} ${a.anio}${a.propio && interno ? '<span class="tag-propio">Propio</span>' : ''}</h2><div class="ver" style="color:var(--muted)">${esc(a.version)}</div></div>
         <div class="precio num">${plata(k.x5)}<small>+ papeles · puesto en calle ${plata(k.calle)}</small></div>
@@ -758,6 +820,7 @@ try { var s0 = JSON.parse(localStorage.getItem('x5_session') || 'null'); if (!(s
       </div></div>`;
     d.onclick = async (e) => {
       if (e.target === d || e.target.closest('[data-cerrar]')) return d.close();
+      const ps = e.target.closest('[data-pasar]'); if (ps) return pasarFicha(Number(ps.dataset.pasar));
       if (e.target.closest('[data-retocar]')) { e.preventDefault(); d.close(); const g = d.querySelector('.galeria'); return abrirEditor(a.id, g ? Math.round(g.scrollLeft / g.clientWidth) : 0); }
       const rb = e.target.closest('[data-r]'); if (rb) { const box = rb.closest('.reserva'); return accionReserva(a, k, rb.dataset.r, box.querySelector('form'), rb); }
       const txt = textoCliente(a, k);

@@ -12,6 +12,11 @@ El Radar lo usan los negociadores de X5 (no los clientes), muchas veces con el c
 2. **Fotos tapadas**: el sistema detecta solo las patentes (las cubre con una placa X5) y los carteles amarillos (los cambia por un cartel rojo X5). Los logos de otras agencias se desenfocan.
 3. **Stock propio**: el Radar ya está preparado para mostrar los autos propios de X5 desde una planilla, primero en la lista y con su propio precio.
 
+## Pasar de una unidad a otra
+- Con la ficha de una unidad abierta, se pasa a la siguiente o a la anterior sin cerrarla: **deslizando el dedo hacia los costados sobre los datos** (en el celular), con los botones **‹ Anterior / Siguiente ›** o con las flechas del teclado (en la PC).
+- Las unidades pasan en el mismo orden y con los mismos filtros de la lista. Arriba de los datos se ve la posición, por ejemplo «2 de 7».
+- Las fotos se siguen pasando deslizando sobre la foto: el gesto para cambiar de unidad se hace sobre los datos.
+
 ## Reservas
 
 ### Ingreso
