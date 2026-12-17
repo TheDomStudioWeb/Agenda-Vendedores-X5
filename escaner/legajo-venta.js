@@ -17,8 +17,8 @@
   document.title = 'Legajo de ' + (cliente || 'la venta') + ' · Escáner';
 
   var css = document.createElement('style');
-  css.textContent = '.venta{background:var(--panel);border:1px solid var(--oro);padding:14px 16px;margin-top:16px}'
-    + '.venta b{display:block;font:700 17px/1.25 Cinzel,serif;color:var(--oro)}'
+  css.textContent = '.venta{background:var(--panel);border:1px solid var(--oro);border-radius:16px;padding:14px 16px;margin-top:16px}'
+    + '.venta b{display:block;font:800 17px/1.25 var(--font,Montserrat),sans-serif;color:var(--text,var(--crema))}'
     + '.venta p{font-size:13px;color:var(--gris);margin-top:4px}'
     + '.venta ol{margin:10px 0 0 18px;font-size:14px;color:var(--crema)}.venta li{margin:3px 0}'
     + '#drive-msg{font-size:13px;color:var(--gris);margin-top:10px}#drive-msg a{color:var(--oro)}';
