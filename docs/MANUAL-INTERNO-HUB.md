@@ -498,3 +498,10 @@ Además de Semanal, Quincenal y Mensual, el informe se puede sacar **de un día 
 
 ## Solicitud online (05/12/2026, Code.gs v2.29)
 - El cliente completa datos, DNI, comprobante y conformidad desde un enlace que le manda el vendedor desde la entrevista. Detalle en MANUAL-SOLICITUD-ONLINE.md.
+
+## CRM: volver al mismo cliente y procedencia de los leads
+- Si el vendedor está en Leads o Entrevistas y se va a otra herramienta, al volver al CRM se abre la misma pestaña, con la misma búsqueda y filtros, y el último cliente que tocó queda centrado y marcado unos segundos. Dura mientras la app siga abierta.
+- En Leads, debajo de «Para hoy / Abiertos / Vencidos / Todos», hay una segunda fila: **Todos · Propios · Asignados · Reasignados**, cada una con su cantidad.
+  - **Propios:** los que cargó el mismo vendedor (sin hora límite).
+  - **Asignados:** los que le pasó el jefe, gerencia o la web, con hora límite.
+  - **Reasignados:** los que venían de otro asesor (tienen la marca «reasignado» en las notas).

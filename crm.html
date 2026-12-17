@@ -404,11 +404,15 @@
 
     <div class="card">
       <div class="card-title"><span><span class="dot" style="background:var(--dom)"></span>Seguimiento de leads</span></div>
+      <style>.seg-proc{margin-top:8px}.seg-proc button small{opacity:.65;font-weight:600;margin-left:2px}</style>
       <div class="seg" data-filtro="leads">
         <button data-v="hoy" class="active">Para hoy</button>
         <button data-v="abiertos">Abiertos</button>
         <button data-v="vencidos">Vencidos</button>
         <button data-v="todo">Todos</button>
+      </div>
+      <div class="seg seg-proc" id="proc-leads" role="group" aria-label="Procedencia del lead">
+        <button data-p="" class="active">Todos</button><button data-p="propio">Propios</button><button data-p="asignado">Asignados</button><button data-p="reasignado">Reasignados</button>
       </div>
       <div class="fbar">
         <input class="search" id="q-leads" type="search" placeholder="Buscar nombre, teléfono o interés…">
@@ -730,7 +734,35 @@ function aplicarEnlace() {
   if (accion === 'lead' && !SOLO_LECTURA()) { cambiarTab('leads'); const d = document.querySelector('#panel-asignar details'); if (d) { d.open = true; setTimeout(() => d.scrollIntoView({ block: 'start', behavior: 'smooth' }), 250); } }
   if (location.hash === '#metas' && document.getElementById('tab-dashboard') && SUPERVISION.includes(user.rol)) { cambiarTab('dashboard'); setTimeout(() => { const m = $('metas'); if (m && !m.hidden) m.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 300); }
   if (tab || ver || accion || qq) history.replaceState(null, '', location.pathname);
+  else restaurarLugar();
 }
+
+/* ── Volver al mismo lugar: al ir a otra herramienta y volver, el CRM reabre la pestaña, la búsqueda,
+   los filtros y el cliente que se estaba viendo (dura mientras la app siga abierta). ── */
+const LUGAR = 'x5_crm_lugar';
+function guardarLugar(item) {
+  try {
+    const act = document.querySelector('.tab.active'), prev = JSON.parse(sessionStorage.getItem(LUGAR) || '{}');
+    const segv = t => { const b = document.querySelector(`.seg[data-filtro="${t}"] button.active`); return b ? b.dataset.v : ''; };
+    const it = item || (prev.item && document.querySelector(`.item[data-tabla="${prev.item.t}"][data-id="${CSS.escape(prev.item.id)}"]`) ? prev.item : null);
+    sessionStorage.setItem(LUGAR, JSON.stringify({ tab: act ? act.id.slice(4) : '', y: scrollY, item: it,
+      q: { agenda: $('q-agenda').value, leads: $('q-leads').value }, ver: { agenda: segv('agenda'), leads: segv('leads') }, proc: PROC }));
+  } catch (e) {}
+}
+function restaurarLugar() {
+  let L; try { L = JSON.parse(sessionStorage.getItem(LUGAR) || 'null'); } catch (e) {} if (!L || !L.tab || !document.getElementById('tab-' + L.tab)) return;
+  ['agenda', 'leads'].forEach(t => { if (L.q && L.q[t] != null) $('q-' + t).value = L.q[t]; if (L.ver && L.ver[t]) setSeg(t, L.ver[t]); });
+  if (L.proc) { PROC = L.proc; pintarProc(); }
+  renderAgenda(); renderLeads(); cambiarTab(L.tab);
+  setTimeout(() => {
+    const c = L.item && document.querySelector(`#tab-${L.tab} .item[data-tabla="${L.item.t}"][data-id="${CSS.escape(L.item.id)}"]`);
+    if (c) { c.scrollIntoView({ block: 'center' }); c.style.outline = '2px solid var(--x5)'; setTimeout(() => c.style.outline = '', 2500); }
+    else scrollTo(0, L.y || 0);
+  }, 60);
+}
+document.addEventListener('click', (e) => { const it = e.target.closest('.item[data-tabla][data-id]'); if (it) guardarLugar({ t: it.dataset.tabla, id: it.dataset.id }); }, true);
+addEventListener('pagehide', () => guardarLugar());
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') guardarLugar(); });
 
 /* ── Avisos por Telegram ─────────────────────────────────── */
 async function activarAvisos() {
@@ -1093,6 +1125,11 @@ function telAR(t) {
   return '549' + d;
 }
 
+/* Procedencia: propio (lo cargó el asesor: sin hora límite), asignado (por jefe, gerencia o la web) o reasignado (pasó de otro asesor) */
+let PROC = '';
+const procedencia = (l) => /\[[^\]]*reasignado:/.test(String(l.notas || '')) ? 'reasignado' : String(l.hora_limite || '').replace(/^'/, '') ? 'asignado' : 'propio';
+function pintarProc() { document.querySelectorAll('#proc-leads button').forEach(b => b.classList.toggle('active', b.dataset.p === PROC)); }
+document.addEventListener('click', (e) => { const b = e.target.closest('#proc-leads button'); if (!b) return; PROC = b.dataset.p; pintarProc(); renderLeads(); });
 function renderLeads() {
   const hoy = X5.hoyISO(), q = $('q-leads').value.trim();
   const ver = filtroPersona(), fl = F.leads, rangoL = rangoFecha(fl);
@@ -1104,6 +1141,9 @@ function renderLeads() {
   if (filtro.leads === 'vencidos') data = data.filter(l => l.estado === 'pendiente' && vencido(l.fecha_asignacion, l.hora_limite));
   if (filtro.leads === 'recuperar') data = data.filter(l => etapaRecuperar(l));
   pintarRecuperar(ver); pintarReprogramar(ver); pintarReasignar(ver);
+  const cuenta = { '': data.length, propio: 0, asignado: 0, reasignado: 0 }; data.forEach(l => cuenta[procedencia(l)]++);
+  document.querySelectorAll('#proc-leads button').forEach(b => { const n = cuenta[b.dataset.p]; b.innerHTML = esc(b.textContent.replace(/\s*\d+$/, '')) + ` <small>${n}</small>`; });
+  if (PROC) data = data.filter(l => procedencia(l) === PROC);
   data = data.filter(l => coincide(l, q, ['cliente', 'telefono', 'interes', 'asignado_a', 'origen']));
   pintarFiltros('leads', data.length);
   // Primero los vencidos, después por límite
@@ -1121,7 +1161,7 @@ function renderLeads() {
     return `
     <article class="item ${esc(l.estado || 'pendiente')} ${venc ? 'vencido' : ''} ${ent ? 'con-entrevista' : ''}" data-tabla="leads" data-id="${esc(l.id)}">
       <div class="item-head">
-        <div><h3>${esc(l.cliente)}</h3><div class="time">${l.hora_limite ? `Contactar antes de ${esc(String(l.hora_limite).slice(0, 5))} hs · ${X5.fechaCorta(l.fecha_asignacion)}` : `Lead propio · cargado el ${X5.fechaCorta(l.fecha_asignacion)}`}</div></div>
+        <div><h3>${esc(l.cliente)}</h3><div class="time">${l.hora_limite ? `Contactar antes de ${esc(String(l.hora_limite).slice(0, 5))} hs · ${X5.fechaCorta(l.fecha_asignacion)}` : `Lead propio · cargado el ${X5.fechaCorta(l.fecha_asignacion)}`}${procedencia(l) === 'reasignado' ? ' · Reasignado' : ''}</div></div>
         ${venc ? '<span class="chip bad">Vencido</span>' : `<span class="chip">${esc(l.origen)}</span>`}
       </div>
       <div class="meta"><span>Interés: <b>${esc(l.interes)}</b></span><span>${esc(l.asignado_a)}</span><span>${esc(l.telefono)}</span></div>
