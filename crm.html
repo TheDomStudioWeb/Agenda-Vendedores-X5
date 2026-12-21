@@ -20,6 +20,7 @@
   .arch-it { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: .85rem; }
   .arch-it small { display: block; color: var(--muted); font-size: .72rem; margin-top: 2px; }
   /* Supervisor: solo lectura. Se ocultan los controles que modifican; el servidor además rechaza cualquier cambio */
+  body.pact .bnav-wrap, body.pact #tab-agenda { display: none !important; } /* Pactador: solo Leads (la barra del Hub ya lo lleva) */
   body.ro .item-tools, body.ro #det-agenda, body.ro #panel-asignar, body.ro [data-agendar], body.ro #btn-avisos, body.ro .acc, body.ro #panel-arch, body.ro .ger-only { display: none !important; }
   body.ro [data-campo]:disabled { opacity: .85; -webkit-text-fill-color: currentColor; }
   /* Resumen semanal */
@@ -510,6 +511,9 @@ const SUPERVISION = ['Gerente Comercial', 'Jefe de Ventas', 'Referente', 'Superv
 const OBSERVADORES = ['Supervisor', 'Director Comercial General'];
 const SOLO_LECTURA = () => !!user && OBSERVADORES.includes(user.rol);
 const VE_TODO = () => !!user && (user.rol === 'Gerente Comercial' || OBSERVADORES.includes(user.rol));
+// Pactador (vendedor setter): solo ve la pestaña Leads. Carga y maneja sus leads y pacta la entrevista a un vendedor o jefe
+const PACTA = () => !!user && user.rol === 'Pactador';
+const RECIBEN_PACTADAS = ['Asesor', 'Referente', 'Jefe de Ventas', 'Negociador'];
 const $ = (id) => document.getElementById(id);
 const esc = X5.esc;
 
@@ -567,8 +571,10 @@ async function procesarCola() {
       if (op.action === 'contratos_vincular' && respOk(r)) avisoContrato(r);
       if (r && r.error === 'sesion_vencida') { sesionVencida(); break; }
       // Errores que no se arreglan reintentando: se descarta ese cambio, se avisa y la cola sigue
-      if (r && ['sin_permiso', 'accion_invalida', 'tabla_invalida'].includes(r.error)) {
-        const msg = r.error === 'sin_permiso'
+      if (r && ['sin_permiso', 'accion_invalida', 'tabla_invalida', 'ya_pactada', 'asesor_invalido'].includes(r.error)) {
+        const msg = r.error === 'ya_pactada' ? 'Ese lead ya tenía una entrevista pactada. No se agendó otra.'
+          : r.error === 'asesor_invalido' ? 'La entrevista no se guardó: elegí un vendedor o jefe activo.'
+          : r.error === 'sin_permiso'
           ? (op.action === 'delete' ? 'No tenés permiso para eliminar ese registro.' : 'No tenés permiso para modificar ese registro. El cambio no se guardó.')
           : 'Falta actualizar el script para guardar ese cambio.';
         X5.toast(msg, 'bad', 5000);
@@ -703,6 +709,7 @@ function iniciarApp() {
   llenarDesplegables();
   prepararFiltros();
   $('ag-fecha').value = X5.hoyISO();
+  if (PACTA()) prepararPactador();
   $('btn-avisos').classList.toggle('hidden', !token || SOLO_LECTURA());
   document.body.classList.toggle('ro', SOLO_LECTURA());
   if (SOLO_LECTURA()) $('user-role').textContent = user.rol + ' · solo lectura';
@@ -711,6 +718,21 @@ function iniciarApp() {
   procesarCola();
 }
 
+/* ── Pactador: sin Agenda. El formulario de la entrevista se muda a Leads y aparece solo al pactar un lead ── */
+function prepararPactador() {
+  document.body.classList.add('pact');
+  const card = $('det-agenda').closest('.card');
+  if (card.id !== 'card-pactar') { card.id = 'card-pactar'; $('tab-leads').prepend(card); }
+  card.classList.add('hidden');
+  $('det-agenda').querySelector('summary').innerHTML = 'Pactar entrevista <span class="plus">+</span>';
+  const enviar = $('form-agenda').querySelector('button[type="submit"]');
+  enviar.textContent = 'Pactar y asignar entrevista';
+  if (!$('btn-pactar-no')) enviar.insertAdjacentHTML('afterend', '<button type="button" class="btn btn-ghost" id="btn-pactar-no" style="margin-top:8px;width:100%">Cancelar</button>');
+  $('btn-pactar-no').onclick = () => { $('form-agenda').reset(); $('ag-lead-id').value = ''; cerrarPactar(); };
+  cambiarTab('leads');
+}
+function cerrarPactar() { const c = $('card-pactar'); if (c) c.classList.add('hidden'); $('det-agenda').open = false; }
+
 /* ── Enlaces directos (widget del launcher y avisos de Telegram) ──
    crm.html?tab=leads&ver=vencidos · ?tab=agenda · ?tab=dashboard */
 function aplicarEnlace() {
@@ -718,7 +740,8 @@ function aplicarEnlace() {
   // ?volver=radar/index.html: después de ingresar, vuelve a la herramienta que pidió el login (solo rutas internas)
   const volver = q.get('volver');
   if (volver && /^[a-z0-9_\-]+(\/[a-z0-9_\-]+)*(\.html)?$/i.test(volver)) { location.replace(volver); return; }
-  const tab = q.get('tab'), ver = q.get('ver');
+  let tab = q.get('tab'); const ver = q.get('ver');
+  if (PACTA() && tab && tab !== 'leads') tab = 'leads';
   if ((tab === 'dashboard' || tab === 'resumen') && !SUPERVISION.includes(user.rol)) return;
   if (tab && document.getElementById('tab-' + tab)) cambiarTab(tab);
   if (ver && tab) {
@@ -730,7 +753,7 @@ function aplicarEnlace() {
   if (qq && (tab === 'agenda' || tab === 'leads')) { $('q-' + tab).value = qq; if (tab === 'agenda') renderAgenda(); else renderLeads(); }
   // Desde las acciones rápidas del inicio: abrir el formulario directo
   const accion = q.get('accion');
-  if (accion === 'entrevista' && !SOLO_LECTURA()) { cambiarTab('agenda'); const d = $('det-agenda'); if (d) { d.open = true; setTimeout(() => { d.scrollIntoView({ block: 'start', behavior: 'smooth' }); $('ag-cliente').focus(); }, 250); } }
+  if (accion === 'entrevista' && !SOLO_LECTURA() && !PACTA()) { cambiarTab('agenda'); const d = $('det-agenda'); if (d) { d.open = true; setTimeout(() => { d.scrollIntoView({ block: 'start', behavior: 'smooth' }); $('ag-cliente').focus(); }, 250); } }
   if (accion === 'lead' && !SOLO_LECTURA()) { cambiarTab('leads'); const d = document.querySelector('#panel-asignar details'); if (d) { d.open = true; setTimeout(() => d.scrollIntoView({ block: 'start', behavior: 'smooth' }), 250); } }
   if (location.hash === '#metas' && document.getElementById('tab-dashboard') && SUPERVISION.includes(user.rol)) { cambiarTab('dashboard'); setTimeout(() => { const m = $('metas'); if (m && !m.hidden) m.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 300); }
   if (tab || ver || accion || qq) history.replaceState(null, '', location.pathname);
@@ -751,6 +774,7 @@ function guardarLugar(item) {
 }
 function restaurarLugar() {
   let L; try { L = JSON.parse(sessionStorage.getItem(LUGAR) || 'null'); } catch (e) {} if (!L || !L.tab || !document.getElementById('tab-' + L.tab)) return;
+  if (PACTA() && L.tab !== 'leads') return;
   ['agenda', 'leads'].forEach(t => { if (L.q && L.q[t] != null) $('q-' + t).value = L.q[t]; if (L.ver && L.ver[t]) setSeg(t, L.ver[t]); });
   if (L.proc) { PROC = L.proc; pintarProc(); }
   renderAgenda(); renderLeads(); cambiarTab(L.tab);
@@ -790,7 +814,10 @@ const VEH_PARTICULAR = 'Vehículo particular';
 function llenarDesplegables() {
   const opts = (db.personal || []).filter(p => p.estado === 'Activo' && puedeVer(p.nombre) && !OBSERVADORES.includes(p.rol)) // a un observador no se le asignan leads
     .map(p => `<option value="${esc(p.nombre)}" ${p.nombre === user.nombre ? 'selected' : ''}>${esc(p.nombre)}</option>`).join('');
-  $('ag-asesor').innerHTML = '<option value="">Asesor…</option>' + opts;
+  // El Pactador le asigna la entrevista a un vendedor o jefe activo (no a sí mismo)
+  const optsPacta = () => (db.personal || []).filter(p => p.estado === 'Activo' && RECIBEN_PACTADAS.includes(p.rol)).sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), 'es'))
+    .map(p => `<option value="${esc(p.nombre)}">${esc(p.nombre)}${p.rol === 'Jefe de Ventas' ? ' (Jefe de Ventas)' : ''}</option>`).join('');
+  $('ag-asesor').innerHTML = PACTA() ? '<option value="">¿A quién se la asignás?</option>' + optsPacta() : '<option value="">Asesor…</option>' + opts;
   $('ld-asignado').innerHTML = '<option value="">Asignar a…</option>' + opts;
   $('ag-auto').innerHTML = '<option value="">Vehículo de flota…</option>' + (db.flota || []).filter(f => f.estado === 'Activo')
     .map(f => `<option value="${esc(f.vehiculo)} (${esc(f.patente)})">${esc(f.vehiculo)} · ${esc(f.patente)}</option>`).join('') + `<option value="${VEH_PARTICULAR}">${VEH_PARTICULAR}</option>`;
@@ -1091,7 +1118,7 @@ function pintarRutaDia(ver, hoy) {
 }
 const llegoA = (it) => { const m = String(it.notas || '').match(/Llegó al domicilio (\d{1,2}:\d{2})/); return m ? m[1] : ''; };
 function procesarLlegadas() {
-  if (!user || SOLO_LECTURA() || !db || !Array.isArray(db.agenda)) return;
+  if (!user || SOLO_LECTURA() || PACTA() || !db || !Array.isArray(db.agenda)) return;
   const pend = store.get('x5_llegadas', []);
   const qs = new URLSearchParams(location.search);
   if (qs.get('llegada')) {
@@ -1167,7 +1194,9 @@ function renderLeads() {
       <div class="meta"><span>Interés: <b>${esc(l.interes)}</b></span><span>${esc(l.asignado_a)}</span><span>${esc(l.telefono)}</span></div>
       ${l.calif_sistema ? `<div class="meta" style="margin-top:6px"><span class="chip x5">Calificado</span><span><b>${esc(l.calif_sistema)}</b>${l.calif_cuota ? ' · anticipo ' + X5.moneyShort(l.calif_cuota) : ''}</span><span>Usados <b>${X5.moneyShort(l.calif_usado)}</b>${l.calif_0km ? ` · 0 km <b>${X5.moneyShort(l.calif_0km)}</b>` : ''}</span><span>${esc(l.calif_urgencia)}</span></div>` : ''}
       ${l.estado === 'esperando_horario' ? recordatorioHTML(l) : ''}
-      ${ent ? `<div class="lead-bloq">${ent.resultado === 'venta' ? '✅ <b>Venta cerrada</b> en la entrevista' : '📅 <b>Entrevista pactada</b>'} · ${X5.fechaCorta(ent.fecha)} ${esc(String(ent.hora || '').slice(0, 5))} hs · ${esc(ent.asesor)}<br><span class="muted">Este lead ya está en la agenda: se sigue desde la entrevista. Se vuelve a habilitar si la entrevista queda en seguimiento, descartada o cancelada.</span> <button type="button" class="btn btn-ghost btn-sm" data-ver-entrevista="${esc(ent.id)}" style="margin-top:6px">Ver la entrevista</button></div>` : ''}
+      ${ent ? `<div class="lead-bloq">${ent.resultado === 'venta' ? '✅ <b>Venta cerrada</b> en la entrevista' : '📅 <b>Entrevista pactada</b>'} · ${X5.fechaCorta(ent.fecha)} ${esc(String(ent.hora || '').slice(0, 5))} hs · ${esc(ent.asesor)}<br>${PACTA()
+        ? `<span class="muted">Ahora la sigue ${esc(String(ent.asesor).split(' ')[0])}. Si la entrevista queda en seguimiento, descartada o cancelada, el lead vuelve a habilitarse acá.</span>`
+        : `<span class="muted">Este lead ya está en la agenda: se sigue desde la entrevista. Se vuelve a habilitar si la entrevista queda en seguimiento, descartada o cancelada.</span> <button type="button" class="btn btn-ghost btn-sm" data-ver-entrevista="${esc(ent.id)}" style="margin-top:6px">Ver la entrevista</button>`}</div>` : ''}
       <select data-campo="estado" ${ent ? 'disabled' : ''}>${opciones(estadosLead, l.estado || 'pendiente')}</select>
       ${objecionHTML('leads', l, ent)}
       <textarea data-campo="notas" rows="2" ${ent ? 'disabled' : ''} placeholder="Notas de la llamada o motivo del estado…" style="margin-top:8px">${esc(l.notas)}</textarea>
@@ -1175,7 +1204,7 @@ function renderLeads() {
       <div class="actions">
         <a class="btn btn-ghost btn-sm" href="tel:${esc(String(l.telefono).replace(/[^\d+]/g, ''))}" data-contacto="1">Llamar</a>
         <a class="btn btn-wsp btn-sm" target="_blank" rel="noopener" data-contacto="1" href="${wa ? `https://wa.me/${wa}?text=${encodeURIComponent(msgCliente)}` : '#'}">WhatsApp</a>
-        ${l.estado === 'entrevista_pactada' && !ent ? `<button class="btn btn-sm full" data-agendar="1">Agendar la entrevista</button>` : ''}
+        ${l.estado === 'entrevista_pactada' && !ent ? `<button class="btn btn-sm full" data-agendar="1">${PACTA() ? 'Pactar entrevista' : 'Agendar la entrevista'}</button>` : ''}
       </div>
       ${!ent && etapaRecuperar(l) ? recuperarHTML(l) : ''}
       ${!ent && wa && !SOLO_LECTURA() && ['pendiente', 'esperando_horario', 'en_seguimiento'].includes(l.estado) ? `<div class="actions"><a class="btn btn-ghost btn-sm full" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${encodeURIComponent(plantilla('no_telefono', { cliente: l.cliente, interes: l.interes }))}">No vendemos por teléfono</a></div>` : ''}
@@ -1204,7 +1233,7 @@ function plantilla(k, v) {
   const out = t.replace(/\{(cliente|asesor|interes|fecha|hora|lugar)\}/g, (m, x) => val[x] != null && val[x] !== '' ? String(val[x]) : '');
   return window.X5Obj ? X5Obj.texto(out) : out;
 }
-function telDeEntrevista(it) { const l = it.lead_id && db.leads.find(x => String(x.id) === String(it.lead_id)); return l ? telAR(l.telefono) : ''; }
+function telDeEntrevista(it) { const l = it.lead_id && db.leads.find(x => String(x.id) === String(it.lead_id)); return l ? telAR(l.telefono) : it.telefono ? telAR(it.telefono) : ''; } // entrevista pactada: el teléfono viene en la entrevista
 function mensajeAgendaHTML(it) {
   const wa = telDeEntrevista(it); if (!wa || SOLO_LECTURA()) return '';
   let k = '';
@@ -1800,10 +1829,10 @@ document.addEventListener('click', (e) => {
   if (ag) {
     const r = registro(ag); if (!r) return;
     if (entrevistaDeLead(r.item)) return X5.toast('Este lead ya tiene una entrevista agendada.', 'bad', 3000);
-    cambiarTab('agenda');
+    if (PACTA()) { $('card-pactar').classList.remove('hidden'); cambiarTab('leads'); } else cambiarTab('agenda');
     $('det-agenda').open = true;
     $('ag-cliente').value = r.item.cliente; $('ag-vehiculo').value = r.item.interes || '';
-    $('ag-asesor').value = r.item.asignado_a; $('ag-lead-id').value = r.item.id;
+    $('ag-asesor').value = PACTA() ? '' : r.item.asignado_a; $('ag-lead-id').value = r.item.id;
     $('ag-notas').value = r.item.notas ? 'Lead: ' + r.item.notas : '';
     $('ag-fecha').focus();
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1835,6 +1864,7 @@ $('ag-gps').addEventListener('click', () => {
 
 $('form-agenda').addEventListener('submit', (e) => {
   e.preventDefault();
+  if (PACTA() && !$('ag-lead-id').value) { X5.toast('Para pactar una entrevista, tocá «Pactar entrevista» en el lead.', 'bad', 4000); return; }
   const lugar = $('ag-lugar').value;
   const item = {
     id: Date.now().toString(), cliente: $('ag-cliente').value.trim(), vehiculo: $('ag-vehiculo').value.trim(),
@@ -1844,12 +1874,14 @@ $('form-agenda').addEventListener('submit', (e) => {
     lead_id: $('ag-lead-id').value || '',
     domicilio: lugar === 'Domicilio' ? $('ag-dir').value.trim() : '', lat: lugar === 'Domicilio' ? $('ag-lat').value : '', lng: lugar === 'Domicilio' ? $('ag-lng').value : ''
   };
+  if (PACTA()) item.pactado_por = user.nombre; // el servidor lo confirma y le avisa al vendedor por Telegram
   db.agenda.push(item); store.set('x5_db', db);
   encolar('add', 'Hoja 1', item);
   if (item.lead_id) sincronizarLead(item); // el lead queda archivado en la entrevista
   e.target.reset(); $('ag-fecha').value = X5.hoyISO(); $('wrap-auto').classList.add('hidden'); $('wrap-dir').classList.add('hidden'); geoMsg(''); $('det-agenda').open = false;
-  $('ag-asesor').value = user.nombre; $('ag-lead-id').value = '';
-  X5.toast('Entrevista agendada', 'ok');
+  $('ag-asesor').value = PACTA() ? '' : user.nombre; $('ag-lead-id').value = '';
+  if (PACTA()) cerrarPactar();
+  X5.toast(PACTA() ? `Entrevista pactada con ${item.asesor.split(' ')[0]}` : 'Entrevista agendada', 'ok');
   render();
 });
 
@@ -2339,6 +2371,7 @@ document.addEventListener('click', (e) => {
 $('q-leads').addEventListener('input', renderLeads);
 
 function cambiarTab(id) {
+  if (PACTA() && id !== 'leads') id = 'leads'; // el Pactador solo tiene Leads
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.id === 'tab-' + id));
   document.querySelectorAll('.bnav button').forEach(b => b.classList.toggle('active', b.dataset.tab === id));
   moverInd();
@@ -2358,6 +2391,7 @@ window.addEventListener('resize', moverInd);
 /* La barra común del Hub (x5-nav.js) cambia de pestaña sin recargar */
 window.X5IrTab = (tab, ver) => {
   if ((tab === 'dashboard' || tab === 'resumen') && !SUPERVISION.includes(user.rol)) tab = 'agenda';
+  if (PACTA()) tab = 'leads';
   if (!document.getElementById('tab-' + tab)) return;
   cambiarTab(tab);
   const seg = ver && document.querySelector(`.seg[data-filtro="${tab}"] button[data-v="${ver}"]`);

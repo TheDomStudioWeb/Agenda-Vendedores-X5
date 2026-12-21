@@ -18,6 +18,19 @@
     }
   } catch (e) {}
 
+  /* Rol «Pactador» (vendedor setter): solo Leads, Armador de Plan y Entrenador de objeciones.
+     Si abre otra herramienta (por un enlace viejo o escribiendo la dirección), vuelve a sus leads.
+     Las páginas públicas de clientes (pase, tarjeta, solicitud, verificar) no se tocan. */
+  try {
+    const s = JSON.parse(localStorage.getItem('x5_session') || 'null');
+    if (s && s.user && s.user.rol === 'Pactador') {
+      const ruta = location.pathname, pag = ruta.split('/').pop() || 'index.html';
+      const CERRADAS = ['contratos.html', 'contrato.html', 'simulador.html', 'padrinos.html', 'unificador.html', 'dni.html', 'x5check.html', 'asistencia.html', 'gestoria.html', 'mi-tarjeta.html'];
+      const enCarpeta = /\/(radar|escaner|hubbie)\//.test(ruta);
+      if (enCarpeta || CERRADAS.indexOf(pag) > -1) { location.replace((enCarpeta ? '../' : '') + 'crm.html?tab=leads'); return; }
+    }
+  } catch (e) {}
+
   /** Escapa texto para insertarlo en HTML (evita que un nombre con < o ' rompa la página). */
   X5.esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 

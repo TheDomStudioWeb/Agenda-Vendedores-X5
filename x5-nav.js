@@ -17,10 +17,13 @@
   try { ses = JSON.parse(localStorage.getItem('x5_session') || 'null'); } catch (e) {}
   if (!ses || !ses.user) return;
   const rol = ses.user.rol || '';
+  // Pactador: fuera de Leads, Armador y Objeciones no hay nada (el Radar no carga x5-core.js, por eso se repite acá)
+  if (rol === 'Pactador' && ['crm.html', 'armador.html', 'entrenador.html'].indexOf(pagina) < 0) { location.replace(base + 'crm.html?tab=leads'); return; }
   const JEFES = ['Gerente Comercial', 'Jefe de Ventas', 'Supervisor', 'Director Comercial General'];
   const SOLO = ['Personal', 'RRHH', 'Control'];
   if (SOLO.indexOf(rol) >= 0) return; // ven una sola herramienta: no hace falta navegación
   const jefe = JEFES.indexOf(rol) >= 0;
+  const pacta = rol === 'Pactador'; // vendedor setter: solo Leads, Armador y Objeciones
 
   const IC = {
     inicio: '<path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z"/>',
@@ -58,10 +61,13 @@
   // Rol «Gestoría»: solo su módulo y las herramientas de documentos
   const gestor = rol === 'Gestoría';
   if (gestor) HERR.splice(0, HERR.length, ['Gestoría', 'gestoria.html', 'gestoria'], ['Legajos', 'unificador.html', 'legajo'], ['Validador DNI', 'dni.html', 'dni'], ['X5 Check', 'x5check.html', 'check']);
-  const BARRA = gestor ? HERR.map(h => h.slice()) : jefe
+  if (pacta) HERR.splice(0, HERR.length, ['Leads', 'crm.html?tab=leads&ver=hoy', 'leads', ['leads', 'agenda']], ['Armador de Plan', 'armador.html', 'armador'], ['Objeciones', 'entrenador.html', 'objeciones']);
+  const BARRA = gestor ? HERR.map(h => h.slice()) : pacta
+    ? [['Inicio', 'index.html', 'inicio']].concat(HERR.map(h => h.slice()), [['Más', '#mas', 'mas']])
+    : jefe
     ? [['Inicio', 'index.html', 'inicio'], ['CRM', 'crm.html', 'crm', ['agenda', 'leads', 'resumen']], ['Contratos', 'contratos.html', 'contratos'], ['Métricas', 'crm.html?tab=dashboard', 'metricas', ['dashboard']], ['Más', '#mas', 'mas']]
     : [['Inicio', 'index.html', 'inicio'], ['Agenda', 'crm.html?tab=agenda&ver=hoy', 'agenda', ['agenda', 'resumen', 'dashboard']], ['Leads', 'crm.html?tab=leads&ver=hoy', 'leads', ['leads']], ['Armador', 'armador.html', 'armador'], ['Más', '#mas', 'mas']];
-  const LATERAL = gestor ? [] : [['Inicio', 'index.html', 'inicio'], ['Agenda', 'crm.html?tab=agenda&ver=hoy', 'agenda', ['agenda', 'resumen']], ['Leads', 'crm.html?tab=leads&ver=hoy', 'leads', ['leads']]]
+  const LATERAL = gestor ? [] : pacta ? [['Inicio', 'index.html', 'inicio']] : [['Inicio', 'index.html', 'inicio'], ['Agenda', 'crm.html?tab=agenda&ver=hoy', 'agenda', ['agenda', 'resumen']], ['Leads', 'crm.html?tab=leads&ver=hoy', 'leads', ['leads']]]
     .concat(jefe ? [['Métricas', 'crm.html?tab=dashboard', 'metricas', ['dashboard']]] : []);
 
   const archivo = (h) => h.split('?')[0];
@@ -81,13 +87,13 @@
     side.innerHTML = `<a class="x5-side-logo" href="${base}index.html" aria-label="Inicio del Hub"><img class="logo" src="${base}brand/x5-logo-blanco.png" alt="X5 Argentina"></a>
       <button type="button" class="x5-side-buscar" data-buscar>${svg('buscar')}<span>Buscar</span><kbd>/</kbd></button>
       ${LATERAL.map(it => enlace(it)).join('')}
-      <h3>Herramientas</h3>${HERR.filter(h => h[1] !== 'crm.html').map(h => enlace(h)).join('')}
+      <h3>Herramientas</h3>${HERR.filter(h => archivo(h[1]) !== 'crm.html' || pacta).map(h => enlace(h)).join('')}
       <button type="button" class="x5-yo" data-mas><span class="x5-ini">${esc(ini)}</span><span><b>${esc(ses.user.nombre)}</b><span>${esc(rol)}</span></span></button>`;
     const mas = document.createElement('div');
     mas.className = 'x5-sheet-bg'; mas.id = 'x5-mas';
     mas.innerHTML = `<div class="x5-sheet" role="dialog" aria-modal="true" aria-labelledby="x5-mas-t">
       <div class="x5-mas-yo"><span class="x5-ini">${esc(ini)}</span><div><b id="x5-mas-t">${esc(ses.user.nombre)}</b><span>${esc(rol)}</span></div></div>
-      <button type="button" class="x5-mas-buscar" data-buscar>${svg('buscar')}Buscar cliente, teléfono o contrato</button>
+      <button type="button" class="x5-mas-buscar" data-buscar>${svg('buscar')}${pacta ? 'Buscar lead o teléfono' : 'Buscar cliente, teléfono o contrato'}</button>
       <div class="x5-mas-grid">${HERR.map(h => enlace(h)).join('')}</div>
       <button type="button" class="btn btn-ghost" data-salir>${svg('salir')}Cerrar sesión</button>
       <button type="button" class="btn btn-ghost" data-cerrar style="margin-top:8px">Volver</button></div>`;

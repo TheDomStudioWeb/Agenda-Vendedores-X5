@@ -14,6 +14,9 @@
  *  - Respuestas con { ok: true/false } para que la app sepa si se guardó.
  *
  *
+ * v2.38: rol «Pactador» (vendedor setter): solo carga, edita y maneja sus leads y pacta la entrevista a un vendedor o jefe
+ *       (la entrevista queda a nombre de ese vendedor, con el teléfono del lead y quién la pactó en «pactado_por»; aviso por
+ *       Telegram al vendedor). Además usa el Armador de Plan y el Entrenador de objeciones. Todo lo demás se le rechaza acá.
  * v2.14: Radar de usados con reservas compartidas (bloquean la unidad para todos los negociadores, vencen solas y avisan por
  *       Telegram con el botón para escribirle al proveedor), retoques de fotos, contactos de proveedores y stock propio.
  *       Lectura pública sin datos personales: ?action=radar_estado. Ver docs/MANUAL-RADAR-RESERVAS.md
@@ -103,6 +106,12 @@ const ROL_SUPERVISOR = 'Supervisor';     // solo lectura en todo el Hub: ve el C
 const ROL_DIRECTOR = 'Director Comercial General';
 // Radar de Usados: solo estos roles reservan unidades (el Asesor/vendedor y el Jefe de Ventas no)
 const ROLES_RESERVA = [ROL_DIRECTOR, 'Gerente Comercial', 'Negociador'];
+// v2.38 · Pactador (vendedor setter): contacta leads y pacta entrevistas para otro. Solo ve sus leads, el Armador y el Entrenador.
+const ROL_PACTADOR = 'Pactador';
+// A quién le puede pactar una entrevista
+const ROLES_RECIBEN_PACTADAS = ['Asesor', 'Referente', 'Jefe de Ventas', 'Negociador'];
+// Lo único que puede pedir al servidor (más add/update/delete de sus leads y add de la entrevista pactada)
+const ACCIONES_PACTADOR = ['datos', 'telegram_link', 'clave_datos', 'armador_reglas', 'hubbie_log', 'entreno_guardar'];
 
 const HOJAS = {
   agenda: 'Hoja 1',
@@ -113,7 +122,9 @@ const HOJAS = {
 
 // Columnas esperadas (se crean si faltan, en este orden al final de la hoja)
 const COLUMNAS = {
-  'Hoja 1': ['id', 'cliente', 'vehiculo', 'asesor', 'fecha', 'hora', 'estado', 'resultado', 'notas', 'lugar', 'auto_usado', 'nro_contrato', 'monto', 'actualizado', 'aviso_venta', 'codigo_plan', 'domicilio', 'lat', 'lng', 'lead_id', 'legajo_url', 'legajo_fecha', 'legajo_por', 'objecion'],
+  'Hoja 1': ['id', 'cliente', 'vehiculo', 'asesor', 'fecha', 'hora', 'estado', 'resultado', 'notas', 'lugar', 'auto_usado', 'nro_contrato', 'monto', 'actualizado', 'aviso_venta', 'codigo_plan', 'domicilio', 'lat', 'lng', 'lead_id', 'legajo_url', 'legajo_fecha', 'legajo_por', 'objecion',
+    // v2.38: entrevista pactada por un Pactador (quién la pactó y el teléfono del lead, para que el vendedor pueda escribirle)
+    'pactado_por', 'telefono'],
   'Leads': ['id', 'cliente', 'telefono', 'interes', 'origen', 'asignado_a', 'fecha_asignacion', 'hora_limite', 'estado', 'resultado', 'hora_contacto', 'notas', 'actualizado', 'aviso_vencido', 'aviso_seguimiento',
     // Calificación del Armador de Plan (se completan solo cuando el lead se guarda desde el Armador)
     'calif_sistema', 'calif_cuota', 'calif_capital', 'calif_urgencia', 'calif_usado', 'calif_0km',
@@ -128,7 +139,7 @@ const COLUMNAS = {
 // Campos que se guardan como texto (con apóstrofo) para que Sheets no los convierta
 const CAMPOS_TEXTO = ['telefono', 'fecha', 'hora', 'fecha_asignacion', 'hora_limite', 'hora_contacto', 'nro_contrato'];
 // Campos que el cliente nunca puede pisar
-const CAMPOS_PROTEGIDOS = ['id', 'actualizado', 'aviso_venta', 'aviso_vencido', 'aviso_seguimiento', 'legajo_url', 'legajo_fecha', 'legajo_por'];
+const CAMPOS_PROTEGIDOS = ['id', 'actualizado', 'aviso_venta', 'aviso_vencido', 'aviso_seguimiento', 'legajo_url', 'legajo_fecha', 'legajo_por', 'pactado_por'];
 // Campos con fecha y hora completas (el resto de las fechas se leen como día)
 const CAMPOS_MARCA_TIEMPO = ['actualizado', 'aviso_venta', 'aviso_vencido', 'aviso_seguimiento'];
 // Dirección pública del Hub (para los enlaces de los avisos y del widget)
@@ -195,6 +206,9 @@ function doPost(e) {
 
     const usuario = body.token ? validarToken_(body.token) : null;
     if (!usuario) return json_({ ok: false, error: 'sesion_vencida' });
+
+    // Rol «Pactador»: sus leads (cargar, editar, eliminar), pactar la entrevista, el Armador y el Entrenador. Nada más
+    if (esPactador_(usuario) && !accionPactadorOk_(body)) return json_({ ok: false, error: 'sin_permiso' });
 
     // Datos protegidos (v2.23): la clave de los archivos cifrados del Radar y las reglas del Armador.
     // El repositorio es público, así que esto no se publica: vive en las propiedades del script.
@@ -309,11 +323,15 @@ function doPost(e) {
         if (buscarFila_(sheet, datos.id) > 0) return json_({ ok: true, duplicado: true });
         // Un asesor solo puede cargar lo propio; asignarle a otro es de supervisión
         const colDuenio = nombreHoja === HOJAS.leads ? 'asignado_a' : 'asesor';
-        if (!esSupervision_(usuario) && String(datos[colDuenio]) !== String(usuario.nombre)) return json_({ ok: false, error: 'sin_permiso' });
+        // Excepción: el Pactador agenda la entrevista de un lead suyo a nombre de un vendedor o jefe
+        const pactada = nombreHoja === HOJAS.agenda && esPactador_(usuario);
+        if (pactada) { const v = validarPactada_(datos, usuario); if (!v.ok) return json_(v); }
+        else if (!esSupervision_(usuario) && String(datos[colDuenio]) !== String(usuario.nombre)) return json_({ ok: false, error: 'sin_permiso' });
         const fila = headers.map(h => valorParaCelda_(h, h === 'actualizado' ? new Date() : datos[h]));
         sheet.appendRow(fila);
         if (nombreHoja === HOJAS.agenda) { try { sincronizarReferidoAgenda_(datos); } catch (e) { console.warn('Padrinos: ' + e); } }
         if (nombreHoja === HOJAS.leads && String(datos.asignado_a) !== String(usuario.nombre)) avisos.push(() => avisarLeadAsignado_(datos, usuario)); // el lead propio no se avisa a uno mismo
+        if (pactada) avisos.push(() => avisarEntrevistaPactada_(datos, usuario));
         return json_({ ok: true });
       }
 
@@ -650,6 +668,7 @@ function firma_(texto) {
 
 // ── Armado de datos según quién pide ─────────────────────────────
 function armarDatos_(usuario) {
+  if (usuario && esPactador_(usuario)) return armarDatosPactador_(usuario);
   const personal = personalLimpio_().filter(p => !fueraDeVentas_(p.rol)); // el personal por horas y RRHH no venden ni reciben leads
   let agenda = leerHoja_(HOJAS.agenda);
   let leads = leerHoja_(HOJAS.leads);
@@ -1340,6 +1359,51 @@ function esGerente_(u) { return u.rol === 'Gerente Comercial'; }
 function esControl_(u) { return u.rol === ROL_CONTROL; }
 function esSupervisor_(u) { return u.rol === ROL_SUPERVISOR || u.rol === ROL_DIRECTOR; } // observadores: solo lectura
 function esDirector_(u) { return u.rol === ROL_DIRECTOR; }
+
+// ── Pactador (v2.38) ──────────────────────────────────────────────
+function esPactador_(u) { return !!u && u.rol === ROL_PACTADOR; }
+function accionPactadorOk_(body) {
+  const a = String(body.action || ''), tabla = body.tabla || HOJAS.agenda;
+  if (ACCIONES_PACTADOR.indexOf(a) > -1) return true;
+  if (tabla === HOJAS.leads) return ['add', 'update', 'delete'].indexOf(a) > -1;
+  return tabla === HOJAS.agenda && a === 'add'; // solo crear la entrevista pactada; después la maneja el vendedor
+}
+// Entrevista activa de un lead (la misma regla que usa el CRM para bloquear el lead)
+function entrevistaActivaDeLead_(leadId) {
+  return leerHoja_(HOJAS.agenda).find(a => String(a.lead_id || '') === String(leadId) && a.estado !== 'cancelado' && ['seguimiento', 'descartado'].indexOf(String(a.resultado)) < 0) || null;
+}
+/** Revisa y completa la entrevista que agenda un Pactador. Modifica «datos» (quién la pactó, teléfono, estado inicial). */
+function validarPactada_(datos, u) {
+  const lead = leerHoja_(HOJAS.leads).find(l => String(l.id) === String(datos.lead_id || ''));
+  if (!lead || !datos.lead_id || String(lead.asignado_a) !== String(u.nombre)) return { ok: false, error: 'sin_permiso' };
+  const destino = personalLimpio_().find(p => String(p.nombre) === String(datos.asesor || ''));
+  if (!destino || String(destino.estado) !== 'Activo' || ROLES_RECIBEN_PACTADAS.indexOf(destino.rol) < 0) return { ok: false, error: 'asesor_invalido' };
+  if (entrevistaActivaDeLead_(lead.id)) return { ok: false, error: 'ya_pactada' };
+  Object.assign(datos, { pactado_por: u.nombre, telefono: String(lead.telefono || '').replace(/^'/, ''), estado: 'pendiente', resultado: '',
+    nro_contrato: '', monto: '', codigo_plan: '', aviso_venta: '', legajo_url: '' });
+  return { ok: true };
+}
+function avisarEntrevistaPactada_(a, quien) {
+  const lugar = a.lugar === 'Domicilio' ? 'Domicilio' + (a.domicilio ? ' · ' + a.domicilio : '') : a.lugar === 'Virtual' ? 'Virtual' : 'En agencia';
+  const html = `📅 <b>Te pactaron una entrevista</b>\n\n<b>${esc_(a.cliente)}</b>\n🗓 ${esc_(fechaCorta_(a.fecha))} · ${esc_(String(a.hora || '').replace(/^'/, ''))} hs\n📍 ${esc_(lugar)}` +
+    (a.vehiculo ? `\n🚗 ${esc_(a.vehiculo)}` : '') + (a.telefono ? `\n📞 ${esc_(a.telefono)}` : '') + (a.notas ? `\n📝 ${esc_(a.notas)}` : '') +
+    `\n\n<i>Pactada por ${esc_(quien.nombre)}</i>`;
+  enviarA_([a.asesor], html, HUB_URL + 'crm.html?tab=agenda', 'Abrir mi agenda');
+}
+// Lo que recibe el Pactador: sus leads, de la agenda solo lo justo para saber qué lead ya tiene entrevista,
+// y del personal solo a quién le puede pactar (sin teléfonos ni nada más).
+function armarDatosPactador_(u) {
+  const leads = leerHoja_(HOJAS.leads).filter(l => String(l.asignado_a) === String(u.nombre));
+  const ids = new Set(leads.map(l => String(l.id)));
+  const agenda = leerHoja_(HOJAS.agenda).filter(a => a.lead_id && ids.has(String(a.lead_id)))
+    .map(a => ({ id: a.id, lead_id: a.lead_id, cliente: a.cliente, fecha: a.fecha, hora: a.hora, asesor: a.asesor, estado: a.estado, resultado: a.resultado, pactado_por: a.pactado_por }));
+  const personal = personalLimpio_().filter(p => String(p.estado) === 'Activo' && (p.nombre === u.nombre || ROLES_RECIBEN_PACTADAS.indexOf(p.rol) > -1))
+    .map(p => ({ nombre: p.nombre, rol: p.rol, estado: p.estado, reporta_a: p.reporta_a }));
+  const out = { ok: true, agenda, leads, personal, flota: leerHoja_(HOJAS.flota), usuario: u, servidor: new Date().toISOString(), solicitudes: [], metas: [], padrinos_saludar: 0 };
+  try { out.plantillas = JSON.parse(PropertiesService.getScriptProperties().getProperty('PLANTILLAS') || 'null'); } catch (e) { out.plantillas = null; }
+  if (EXP_TOKEN_ && EXP_TOKEN_ - Date.now() < RENOVAR_TOKEN_DIAS * 86400000) out.token_nuevo = firmarToken_(u.nombre, Date.now() + DIAS_TOKEN * 86400000);
+  return out;
+}
 function veTodoContratos_(u) { return esGerente_(u) || esControl_(u) || esSupervisor_(u); }
 // Personas a las que este usuario puede asignar o ver: él mismo y quienes le reportan (gerente: todos los activos)
 function ambitoContratos_(u, personal) {
