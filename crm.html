@@ -513,7 +513,7 @@ const SOLO_LECTURA = () => !!user && OBSERVADORES.includes(user.rol);
 const VE_TODO = () => !!user && (user.rol === 'Gerente Comercial' || OBSERVADORES.includes(user.rol));
 // Pactador (vendedor setter): solo ve la pestaña Leads. Carga y maneja sus leads y pacta la entrevista a un vendedor o jefe
 const PACTA = () => !!user && user.rol === 'Pactador';
-const RECIBEN_PACTADAS = ['Asesor', 'Referente', 'Jefe de Ventas', 'Negociador'];
+const RECIBEN_PACTADAS = ['Gerente Comercial', 'Jefe de Ventas']; // responsable de la entrevista pactada
 const $ = (id) => document.getElementById(id);
 const esc = X5.esc;
 
@@ -816,8 +816,8 @@ function llenarDesplegables() {
     .map(p => `<option value="${esc(p.nombre)}" ${p.nombre === user.nombre ? 'selected' : ''}>${esc(p.nombre)}</option>`).join('');
   // El Pactador le asigna la entrevista a un vendedor o jefe activo (no a sí mismo)
   const optsPacta = () => (db.personal || []).filter(p => p.estado === 'Activo' && RECIBEN_PACTADAS.includes(p.rol)).sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), 'es'))
-    .map(p => `<option value="${esc(p.nombre)}">${esc(p.nombre)}${p.rol === 'Jefe de Ventas' ? ' (Jefe de Ventas)' : ''}</option>`).join('');
-  $('ag-asesor').innerHTML = PACTA() ? '<option value="">¿A quién se la asignás?</option>' + optsPacta() : '<option value="">Asesor…</option>' + opts;
+    .map(p => `<option value="${esc(p.nombre)}">${esc(p.nombre)} · ${p.rol === 'Gerente Comercial' ? 'Gerencia' : 'Jefe de Ventas'}</option>`).join('');
+  $('ag-asesor').innerHTML = PACTA() ? '<option value="">Responsable de la entrevista…</option>' + optsPacta() : '<option value="">Asesor…</option>' + opts;
   $('ld-asignado').innerHTML = '<option value="">Asignar a…</option>' + opts;
   $('ag-auto').innerHTML = '<option value="">Vehículo de flota…</option>' + (db.flota || []).filter(f => f.estado === 'Activo')
     .map(f => `<option value="${esc(f.vehiculo)} (${esc(f.patente)})">${esc(f.vehiculo)} · ${esc(f.patente)}</option>`).join('') + `<option value="${VEH_PARTICULAR}">${VEH_PARTICULAR}</option>`;
@@ -1163,7 +1163,9 @@ function renderLeads() {
   let data = db.leads.filter(l => ver(l.asignado_a));
   if (rangoL) data = data.filter(l => { const x = soloFecha(l.fecha_asignacion); return x >= rangoL[0] && x <= rangoL[1]; });
   if (fl.estado) data = data.filter(l => estadoLeadOk(l, fl.estado));
-  if (filtro.leads === 'hoy') data = data.filter(l => soloFecha(l.fecha_asignacion) === hoy || (l.estado === 'pendiente' && soloFecha(l.fecha_asignacion) < hoy) || recorToca(l));
+  // «Para hoy» también muestra el lead con entrevista pactada que todavía no se agendó (si no, desaparecía al cambiarle el estado)
+  if (filtro.leads === 'hoy') data = data.filter(l => soloFecha(l.fecha_asignacion) === hoy || (l.estado === 'pendiente' && soloFecha(l.fecha_asignacion) < hoy) || recorToca(l) || (l.estado === 'entrevista_pactada' && (() => { const en = entrevistaDeLead(l); return !en || (PACTA() && soloFecha(en.fecha) >= hoy); })()));
+  // (el Pactador además sigue viendo hoy los leads cuya entrevista pactada todavía no pasó)
   if (filtro.leads === 'abiertos') data = data.filter(l => l.estado !== 'descartado');
   if (filtro.leads === 'vencidos') data = data.filter(l => l.estado === 'pendiente' && vencido(l.fecha_asignacion, l.hora_limite));
   if (filtro.leads === 'recuperar') data = data.filter(l => etapaRecuperar(l));
@@ -1195,7 +1197,7 @@ function renderLeads() {
       ${l.calif_sistema ? `<div class="meta" style="margin-top:6px"><span class="chip x5">Calificado</span><span><b>${esc(l.calif_sistema)}</b>${l.calif_cuota ? ' · anticipo ' + X5.moneyShort(l.calif_cuota) : ''}</span><span>Usados <b>${X5.moneyShort(l.calif_usado)}</b>${l.calif_0km ? ` · 0 km <b>${X5.moneyShort(l.calif_0km)}</b>` : ''}</span><span>${esc(l.calif_urgencia)}</span></div>` : ''}
       ${l.estado === 'esperando_horario' ? recordatorioHTML(l) : ''}
       ${ent ? `<div class="lead-bloq">${ent.resultado === 'venta' ? '✅ <b>Venta cerrada</b> en la entrevista' : '📅 <b>Entrevista pactada</b>'} · ${X5.fechaCorta(ent.fecha)} ${esc(String(ent.hora || '').slice(0, 5))} hs · ${esc(ent.asesor)}<br>${PACTA()
-        ? `<span class="muted">Ahora la sigue ${esc(String(ent.asesor).split(' ')[0])}. Si la entrevista queda en seguimiento, descartada o cancelada, el lead vuelve a habilitarse acá.</span>`
+        ? `<span class="muted">Ahora la sigue ${esc(ent.asesor)}, responsable de la entrevista. Si la entrevista queda en seguimiento, descartada o cancelada, el lead vuelve a habilitarse acá.</span>`
         : `<span class="muted">Este lead ya está en la agenda: se sigue desde la entrevista. Se vuelve a habilitar si la entrevista queda en seguimiento, descartada o cancelada.</span> <button type="button" class="btn btn-ghost btn-sm" data-ver-entrevista="${esc(ent.id)}" style="margin-top:6px">Ver la entrevista</button>`}</div>` : ''}
       <select data-campo="estado" ${ent ? 'disabled' : ''}>${opciones(estadosLead, l.estado || 'pendiente')}</select>
       ${objecionHTML('leads', l, ent)}
@@ -1677,6 +1679,9 @@ document.addEventListener('change', (e) => {
   if (!campo || el.tagName === 'TEXTAREA') return;
   const r = registro(el); if (!r) return;
   if (r.tabla === 'leads' && entrevistaDeLead(r.item)) return;
+  // Pactador: «Entrevista pactada» no se guarda suelto. Abre el formulario para elegir responsable, fecha y hora;
+  // el estado se guarda recién al pactar (si cancela, el lead queda como estaba)
+  if (PACTA() && r.tabla === 'leads' && campo === 'estado' && el.value === 'entrevista_pactada') { el.value = r.item.estado || 'pendiente'; abrirAgendar(r.item); return; }
   // Venta cerrada: el N.º de contrato es obligatorio. Hasta que lo carguen, la venta no se guarda.
   if (r.tabla === 'agenda' && campo === 'resultado' && el.value === 'venta' && (!String(r.item.nro_contrato || '').trim() || !String(r.item.codigo_plan || '').trim())) { pedirContrato(r.item); el.value = r.item.resultado || ''; return; }
   if (r.tabla === 'agenda' && campo === 'codigo_plan') {
@@ -1828,16 +1833,20 @@ document.addEventListener('click', (e) => {
   const ag = e.target.closest('[data-agendar]');
   if (ag) {
     const r = registro(ag); if (!r) return;
-    if (entrevistaDeLead(r.item)) return X5.toast('Este lead ya tiene una entrevista agendada.', 'bad', 3000);
-    if (PACTA()) { $('card-pactar').classList.remove('hidden'); cambiarTab('leads'); } else cambiarTab('agenda');
-    $('det-agenda').open = true;
-    $('ag-cliente').value = r.item.cliente; $('ag-vehiculo').value = r.item.interes || '';
-    $('ag-asesor').value = PACTA() ? '' : r.item.asignado_a; $('ag-lead-id').value = r.item.id;
-    $('ag-notas').value = r.item.notas ? 'Lead: ' + r.item.notas : '';
-    $('ag-fecha').focus();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    abrirAgendar(r.item);
   }
 });
+// Abre el formulario de la entrevista con los datos del lead. El Pactador lo ve dentro de Leads y elige al responsable
+function abrirAgendar(lead) {
+  if (entrevistaDeLead(lead)) return X5.toast('Este lead ya tiene una entrevista agendada.', 'bad', 3000);
+  if (PACTA()) { $('card-pactar').classList.remove('hidden'); cambiarTab('leads'); } else cambiarTab('agenda');
+  $('det-agenda').open = true;
+  $('ag-cliente').value = lead.cliente; $('ag-vehiculo').value = lead.interes || '';
+  $('ag-asesor').value = PACTA() ? '' : lead.asignado_a; $('ag-lead-id').value = lead.id;
+  $('ag-notas').value = lead.notas ? 'Lead: ' + lead.notas : '';
+  $('ag-fecha').focus();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
 
 /* ── Formularios ───────────────────────────────────────────── */
 $('ag-lugar').addEventListener('change', (e) => {
@@ -1865,6 +1874,7 @@ $('ag-gps').addEventListener('click', () => {
 $('form-agenda').addEventListener('submit', (e) => {
   e.preventDefault();
   if (PACTA() && !$('ag-lead-id').value) { X5.toast('Para pactar una entrevista, tocá «Pactar entrevista» en el lead.', 'bad', 4000); return; }
+  if (PACTA() && !$('ag-asesor').value) { X5.toast('Elegí el responsable de la entrevista (Gerencia o Jefe de Ventas).', 'bad', 4000); $('ag-asesor').focus(); return; }
   const lugar = $('ag-lugar').value;
   const item = {
     id: Date.now().toString(), cliente: $('ag-cliente').value.trim(), vehiculo: $('ag-vehiculo').value.trim(),
@@ -1881,7 +1891,7 @@ $('form-agenda').addEventListener('submit', (e) => {
   e.target.reset(); $('ag-fecha').value = X5.hoyISO(); $('wrap-auto').classList.add('hidden'); $('wrap-dir').classList.add('hidden'); geoMsg(''); $('det-agenda').open = false;
   $('ag-asesor').value = PACTA() ? '' : user.nombre; $('ag-lead-id').value = '';
   if (PACTA()) cerrarPactar();
-  X5.toast(PACTA() ? `Entrevista pactada con ${item.asesor.split(' ')[0]}` : 'Entrevista agendada', 'ok');
+  X5.toast(PACTA() ? `Entrevista pactada · responsable: ${item.asesor}` : 'Entrevista agendada', 'ok');
   render();
 });
 

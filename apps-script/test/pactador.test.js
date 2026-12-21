@@ -26,31 +26,31 @@ T('carga, edita y elimina sus leads; no los de otro ni a nombre de otro', () => 
   assert(m.como(P, { action: 'delete', tabla: 'Leads', data: { id: 'L1' } }).ok);
 });
 
-T('pacta la entrevista de su lead a un vendedor: queda a nombre del vendedor, con teléfono y quién la pactó, y se le avisa', () => {
-  const m = m0(); m.libro.Personal.filas[3][5] = '111'; // Telegram del vendedor
+T('pacta la entrevista de su lead a un jefe: queda a nombre del jefe, con teléfono y quién la pactó, y se le avisa', () => {
+  const m = m0(); m.libro.Personal.filas[2][5] = '111'; // Telegram del jefe
   m.como(P, { action: 'add', tabla: 'Leads', data: lead('L1', P) });
-  const r = m.como(P, { action: 'add', tabla: 'Hoja 1', data: ent('E1', 'L1', 'Vendedor Carlos', { resultado: 'venta', monto: '999', pactado_por: 'Otro' }) });
+  const r = m.como(P, { action: 'add', tabla: 'Hoja 1', data: ent('E1', 'L1', 'Jefe Ana', { resultado: 'venta', monto: '999', pactado_por: 'Otro' }) });
   assert(r.ok, JSON.stringify(r));
   const h = m.libro['Hoja 1'].filas, col = n => h[0].indexOf(n), fila = h[1];
-  assert.strictEqual(fila[col('asesor')], 'Vendedor Carlos'); assert.strictEqual(fila[col('pactado_por')], P);
+  assert.strictEqual(fila[col('asesor')], 'Jefe Ana'); assert.strictEqual(fila[col('pactado_por')], P);
   assert.strictEqual(String(fila[col('telefono')]), '2615550000'); assert.strictEqual(fila[col('resultado')], ''); assert.strictEqual(fila[col('monto')], '');
   assert(m.enviados.some(e => JSON.stringify(e).includes('Te pactaron una entrevista')), 'aviso al vendedor');
-  // El vendedor la ve en su agenda y la maneja; el pactador no puede tocarla
-  assert(m.como('Vendedor Carlos', { action: 'datos' }).agenda.some(a => String(a.id) === 'E1'));
+  // El jefe la ve en su agenda y la maneja; el pactador no puede tocarla
+  assert(m.como('Jefe Ana', { action: 'datos' }).agenda.some(a => String(a.id) === 'E1'));
   assert.strictEqual(m.como(P, { action: 'update', tabla: 'Hoja 1', data: { id: 'E1', resultado: 'venta' } }).error, 'sin_permiso');
-  assert(m.como('Vendedor Carlos', { action: 'update', tabla: 'Hoja 1', data: { id: 'E1', estado: 'realizada', pactado_por: 'Cambio' } }).ok);
+  assert(m.como('Jefe Ana', { action: 'update', tabla: 'Hoja 1', data: { id: 'E1', estado: 'realizada', pactado_por: 'Cambio' } }).ok);
   assert.strictEqual(m.libro['Hoja 1'].filas[1][col('pactado_por')], P, 'pactado_por no se puede pisar');
 });
 
-T('no pacta: sin lead propio, a una baja, a un supervisor, a otro pactador, ni dos veces el mismo lead', () => {
+T('no pacta: sin lead propio, a una baja, a un supervisor, a otro pactador, a un vendedor directo, ni dos veces el mismo lead', () => {
   const m = m0();
   m.como(P, { action: 'add', tabla: 'Leads', data: lead('L1', P) });
   m.como('Pacta Otro', { action: 'add', tabla: 'Leads', data: lead('L9', 'Pacta Otro') });
   assert.strictEqual(m.como(P, { action: 'add', tabla: 'Hoja 1', data: ent('E0', '', 'Vendedor Carlos') }).error, 'sin_permiso');
   assert.strictEqual(m.como(P, { action: 'add', tabla: 'Hoja 1', data: ent('E0', 'L9', 'Vendedor Carlos') }).error, 'sin_permiso');
-  ['Ex Vendedor', 'Super Visor', 'Pacta Otro', 'Gerente Uno'].forEach(a => assert.strictEqual(m.como(P, { action: 'add', tabla: 'Hoja 1', data: ent('E0', 'L1', a) }).error, 'asesor_invalido', a));
-  assert(m.como(P, { action: 'add', tabla: 'Hoja 1', data: ent('E1', 'L1', 'Jefe Ana') }).ok, 'al jefe de ventas sí');
-  assert.strictEqual(m.como(P, { action: 'add', tabla: 'Hoja 1', data: ent('E2', 'L1', 'Vendedor Carlos') }).error, 'ya_pactada');
+  ['Ex Vendedor', 'Super Visor', 'Pacta Otro', 'Vendedor Carlos'].forEach(a => assert.strictEqual(m.como(P, { action: 'add', tabla: 'Hoja 1', data: ent('E0', 'L1', a) }).error, 'asesor_invalido', a));
+  assert(m.como(P, { action: 'add', tabla: 'Hoja 1', data: ent('E1', 'L1', 'Gerente Uno') }).ok, 'a gerencia sí');
+  assert.strictEqual(m.como(P, { action: 'add', tabla: 'Hoja 1', data: ent('E2', 'L1', 'Jefe Ana') }).error, 'ya_pactada');
 });
 
 T('solo ve sus leads, de la agenda lo mínimo de sus entrevistas pactadas y del personal a quién pactar', () => {
@@ -58,11 +58,11 @@ T('solo ve sus leads, de la agenda lo mínimo de sus entrevistas pactadas y del 
   m.como(P, { action: 'add', tabla: 'Leads', data: lead('L1', P) });
   m.como('Vendedor Carlos', { action: 'add', tabla: 'Leads', data: lead('L3', 'Vendedor Carlos') });
   m.como('Vendedor Carlos', { action: 'add', tabla: 'Hoja 1', data: ent('E9', '', 'Vendedor Carlos') });
-  m.como(P, { action: 'add', tabla: 'Hoja 1', data: ent('E1', 'L1', 'Vendedor Carlos', { notas: 'privado' }) });
+  m.como(P, { action: 'add', tabla: 'Hoja 1', data: ent('E1', 'L1', 'Jefe Ana', { notas: 'privado' }) });
   const d = m.como(P, { action: 'datos' });
   assert(d.ok); assert.deepStrictEqual(d.leads.map(l => String(l.id)), ['L1']);
   assert.deepStrictEqual(d.agenda.map(a => String(a.id)), ['E1']); assert.strictEqual(d.agenda[0].notas, undefined);
-  assert.deepStrictEqual(d.personal.map(p => p.nombre).sort(), ['Jefe Ana', P, 'Vendedor Carlos'].sort());
+  assert.deepStrictEqual(d.personal.map(p => p.nombre).sort(), ['Gerente Uno', 'Jefe Ana', P].sort());
   assert.deepStrictEqual(d.solicitudes, []); assert.deepStrictEqual(d.metas, []);
   // El jefe del pactador ve sus leads
   assert(m.como('Jefe Ana', { action: 'datos' }).leads.some(l => String(l.id) === 'L1'));
