@@ -17,7 +17,7 @@
   let ses = null;
   try { ses = JSON.parse(localStorage.getItem('x5_session') || 'null'); } catch (e) {}
   if (!ses || !ses.user || !ses.token) return;
-  if (['Personal', 'RRHH', 'Control'].includes(ses.user.rol)) return;
+  if (['Personal', 'RRHH', 'Control', 'Pactador'].includes(ses.user.rol)) return;
   // Es para el celular: en la app Android o en pantallas chicas con pantalla táctil
   const enApp = /X5CuyoApp/.test(navigator.userAgent) || !!window.X5Voz;
   const celular = enApp || (matchMedia('(max-width: 900px)').matches && matchMedia('(pointer: coarse)').matches);

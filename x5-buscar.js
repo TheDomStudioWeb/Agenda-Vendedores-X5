@@ -26,7 +26,7 @@
   const copia = () => { const c = lee(CK, null); return c && Array.isArray(c.contratos) && c.usuario === ((ses() || {}).user || {}).nombre ? c : null; };
   const hora = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }) + ' hs'; };
   function traerContratos() {
-    const s = ses(); if (!s || s.user.rol === 'Personal' || s.user.rol === 'RRHH') return Promise.resolve([]);
+    const s = ses(); if (!s || ['Personal', 'RRHH', 'Pactador'].indexOf(s.user.rol) > -1) return Promise.resolve([]);
     if (contratos) return Promise.resolve(contratos);
     fallo = false;
     if (pidiendo) return pidiendo;
@@ -50,7 +50,8 @@
     const ld = (db.leads || []).filter(l => ok(l, ['cliente', 'interes', 'origen'], ['telefono']))
       .slice(0, 8).map(l => ({ t: l.cliente || 'Sin nombre', s: [l.telefono, l.asignado_a, String(l.estado || '').replace(/_/g, ' ')].filter(Boolean).join(' · '),
         h: `crm.html?tab=leads&ver=todo&q=${encodeURIComponent(porTel && dig(l.telefono).includes(d) ? d : (l.cliente || q))}` }));
-    const grupos = [{ n: 'Entrevistas', r: ag }, { n: 'Leads', r: ld }];
+    const pacta = ((ses() || {}).user || {}).rol === 'Pactador'; // vendedor setter: solo sus leads
+    const grupos = pacta ? [{ n: 'Leads', r: ld }] : [{ n: 'Entrevistas', r: ag }, { n: 'Leads', r: ld }];
     if (contratos) {
       const ct = contratos.filter(c => ok(c, ['numero', 'cliente'], ['numero'])).slice(0, 8)
         .map(c => ({ t: `Contrato ${c.numero}`, s: [c.cliente, c.responsable, c.estado].filter(Boolean).join(' · '), h: `contratos.html?q=${encodeURIComponent(c.numero)}` }));

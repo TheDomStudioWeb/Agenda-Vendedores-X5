@@ -135,7 +135,7 @@
 <main class="x5-wrap hub" id="app" hidden>
   <div class="top"><img class="logo" src="brand/x5-logo-blanco.png" alt="X5 Argentina"><button class="avatar" id="btn-yo" aria-label="Mi perfil"></button></div>
   <div class="hola"><h1 id="hola">Hola</h1><p id="hola-sub"></p></div>
-  <button type="button" class="x5-mas-buscar buscar-home" id="btn-buscar" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Buscar cliente, teléfono o contrato</button>
+  <button type="button" class="x5-mas-buscar buscar-home" id="btn-buscar" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span id="buscar-t">Buscar cliente, teléfono o contrato</span></button>
   <div class="cols">
     <div>
       <section class="sec" id="s-dia" hidden><h2><span id="dia-t">Tu día</span><a href="crm.html" id="dia-link">Abrir CRM</a></h2><div class="panel" id="dia"></div></section>
@@ -180,6 +180,7 @@ const apiPost = async (b) => (await fetch(SCRIPT_URL, { method: 'POST', headers:
 
 const JEFES = ['Gerente Comercial', 'Jefe de Ventas', 'Referente', 'Supervisor', 'Director Comercial General'];
 const VENDEN = ['Asesor', 'Referente'];
+const PACTA = 'Pactador'; // vendedor setter: solo Leads, Armador de Plan y Entrenador de objeciones
 let ses = store.get('x5_session', null);
 
 /* Íconos de línea (un solo trazo, color del texto) */
@@ -281,7 +282,16 @@ function calcular(db) {
   const ventasMes = ventas.filter(a => soloFecha(a.fecha).slice(0, 7) === mes);
   const sinLegajo = ventas.filter(a => !a.legajo_url);
   const atrasadas = A.filter(a => (a.estado || 'pendiente') === 'pendiente' && soloFecha(a.fecha) && soloFecha(a.fecha) < hoy);
-  return { saludar: +db.padrinos_saludar || 0, entHoy, pendHoy, proxima, vencidos, aContactar, esperando, recor, ventasMes, sinLegajo, atrasadas, fact: ventasMes.reduce((s, v) => s + factVenta(v), 0) };
+  const pactadasHoy = A.filter(a => a.pactado_por && +a.id > 1e12 && X5.hoyISO(new Date(+a.id)) === hoy).length; // el id es el momento en que se pactó
+  return { pactadasHoy, saludar: +db.padrinos_saludar || 0, entHoy, pendHoy, proxima, vencidos, aContactar, esperando, recor, ventasMes, sinLegajo, atrasadas, fact: ventasMes.reduce((s, v) => s + factVenta(v), 0) };
+}
+
+function pintarDiaPactador(c) {
+  $('s-dia').hidden = false;
+  $('dia-t').textContent = 'Tus leads de hoy'; $('dia-link').href = 'crm.html?tab=leads&ver=hoy'; $('dia-link').textContent = 'Abrir leads';
+  const kpi = (n, t, href, alerta) => `<a class="kpi ${alerta && n ? 'alerta' : ''}" href="${href}"><b>${n}</b><span>${t}</span></a>`;
+  $('dia').innerHTML = `<div class="kpis">${kpi(c.aContactar.length, 'Leads a contactar', 'crm.html?tab=leads&ver=hoy')}${kpi(c.vencidos.length, c.vencidos.length === 1 ? 'Lead vencido' : 'Leads vencidos', 'crm.html?tab=leads&ver=vencidos', true)}${kpi(c.pactadasHoy, c.pactadasHoy === 1 ? 'Entrevista pactada hoy' : 'Entrevistas pactadas hoy', 'crm.html?tab=leads&ver=abiertos')}</div>`
+    + (c.recor.length ? `<div class="vacio" style="margin-top:8px">${c.recor.length} lead${c.recor.length === 1 ? '' : 's'} esperando horario con recordatorio para enviar.</div>` : '');
 }
 
 function pintarDia(c, jefe) {
@@ -349,18 +359,23 @@ function pintarAcciones(rol) {
   if (ro) { $('s-acc').hidden = true; return; }
   $('s-acc').hidden = false;
   const a = (t, href, ic) => `<a class="accion" href="${href}">${svg(ic)}${t}</a>`;
+  if (rol === PACTA) { $('acc').innerHTML = a('Cargar lead', 'crm.html?tab=leads&accion=lead', 'lead') + a('Calificar cliente', 'armador.html', 'armador') + a('Practicar objeciones', 'entrenador.html', 'objeciones'); return; }
   $('acc').innerHTML = a('Nueva entrevista', 'crm.html?tab=agenda&accion=entrevista', 'nueva') + a('Calificar cliente', 'armador.html', 'armador')
     + a(JEFES.includes(rol) && rol !== 'Referente' ? 'Asignar lead' : 'Cargar lead', 'crm.html?tab=leads&accion=lead', 'lead') + a('Escanear legajo', 'unificador.html', 'legajo');
 }
 
 function herrDeRol(rol) {
   if (rol === 'Personal' || rol === 'RRHH') return HERR.filter(h => h.id === 'asistencia');
+  if (rol === PACTA) return [{ id: 'leads', t: 'Leads', href: 'crm.html?tab=leads&ver=hoy', ic: 'leads' }].concat(HERR.filter(h => h.id === 'armador' || h.id === 'objeciones'));
   return HERR.filter(h => h.id !== 'gestoria' || VEN_GESTORIA.includes(rol));
 }
 function pintarNav(rol, badges) {
   const solo = rol === 'Personal' || rol === 'RRHH';
   const jefe = JEFES.includes(rol) && rol !== 'Referente';
-  const items = solo ? [] : jefe
+  const pacta = rol === PACTA;
+  const items = solo ? [] : pacta
+    ? [['Inicio', 'index.html', 'inicio'], ['Leads', 'crm.html?tab=leads&ver=hoy', 'leads', badges.vencidos], ['Armador', 'armador.html', 'armador'], ['Objeciones', 'entrenador.html', 'objeciones'], ['Más', '#s-herr2', 'mas']]
+    : jefe
     ? [['Inicio', 'index.html', 'inicio'], ['CRM', 'crm.html', 'crm', badges.vencidos], ['Contratos', 'contratos.html', 'contratos'], ['Métricas', 'crm.html?tab=dashboard', 'metricas'], ['Más', '#s-herr2', 'mas']]
     : [['Inicio', 'index.html', 'inicio'], ['Agenda', 'crm.html?tab=agenda&ver=hoy', 'agenda'], ['Leads', 'crm.html?tab=leads&ver=hoy', 'leads', badges.vencidos], ['Armador', 'armador.html', 'armador'], ['Más', '#s-herr2', 'mas']];
   $('tabbar').hidden = !items.length;
@@ -371,8 +386,8 @@ function pintarNav(rol, badges) {
   $('side').innerHTML = `<img class="logo" src="brand/x5-logo-blanco.png" alt="X5 Argentina">
     ${solo ? '' : `<button type="button" class="x5-side-buscar" data-buscar><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span>Buscar</span><kbd>/</kbd></button>`}
     <a href="index.html" aria-current="page">${svg('inicio')}Inicio</a>
-    ${solo ? '' : `<a href="crm.html?tab=agenda&ver=hoy">${svg('agenda')}Agenda</a><a href="crm.html?tab=leads&ver=hoy">${svg('leads')}Leads${badges.vencidos ? `<i>${badges.vencidos}</i>` : ''}</a>${jefe ? `<a href="crm.html?tab=dashboard">${svg('metricas')}Métricas</a>` : ''}`}
-    <h3>Herramientas</h3>${herr.filter(h => h.id !== 'crm').map(h => `<a href="${h.href}">${svg(h.ic)}${h.t}</a>`).join('')}
+    ${solo || pacta ? '' : `<a href="crm.html?tab=agenda&ver=hoy">${svg('agenda')}Agenda</a><a href="crm.html?tab=leads&ver=hoy">${svg('leads')}Leads${badges.vencidos ? `<i>${badges.vencidos}</i>` : ''}</a>${jefe ? `<a href="crm.html?tab=dashboard">${svg('metricas')}Métricas</a>` : ''}`}
+    <h3>Herramientas</h3>${herr.filter(h => h.id !== 'crm' || pacta).map(h => `<a href="${h.href}">${svg(h.ic)}${h.t}</a>`).join('')}
     <button class="yo" id="btn-yo2"><span class="avatar" style="width:36px;height:36px;font-size:.8rem;display:grid;place-items:center">${esc(ini)}</span><span><b>${esc(ses.user.nombre)}</b><span>${esc(ses.user.rol)}</span></span></button>`;
   $('btn-yo2').onclick = abrirPerfil;
 }
@@ -381,7 +396,8 @@ function pintar(db) {
   const rol = ses.user.rol, jefe = JEFES.includes(rol) && rol !== 'Referente', vende = VENDEN.includes(rol), solo = rol === 'Personal' || rol === 'RRHH';
   const c = db ? calcular(db) : null;
   $('btn-buscar').hidden = solo;
-  if (c && !solo) { pintarDia(c, jefe); if (vende) pintarRuta(c); if (JEFES.includes(rol)) pintarGerencia(c, db); }
+  if (rol === PACTA) $('buscar-t').textContent = 'Buscar lead o teléfono';
+  if (c && !solo) { if (rol === PACTA) pintarDiaPactador(c); else { pintarDia(c, jefe); if (vende) pintarRuta(c); if (JEFES.includes(rol)) pintarGerencia(c, db); } }
   pintarMeta(vende && db ? X5Metas.progreso(db, [ses.user.nombre]) : null);
   pintarAcciones(solo ? 'Supervisor' : rol);
   $('herrs').innerHTML = herrDeRol(rol).map(h => `<a class="herr" href="${h.href}"><span class="ic">${svg(h.ic)}</span>${h.t}</a>`).join('');
@@ -418,7 +434,7 @@ async function entrar() {
 }
 
 /* Perfil */
-function abrirPerfil() { $('perfil-t').textContent = ses.user.nombre; $('perfil-r').textContent = ses.user.rol; $('btn-tarjeta').hidden = ['Personal', 'RRHH', 'Control', 'Gestoría'].includes(ses.user.rol); $('perfil').showModal(); }
+function abrirPerfil() { $('perfil-t').textContent = ses.user.nombre; $('perfil-r').textContent = ses.user.rol; $('btn-tarjeta').hidden = ['Personal', 'RRHH', 'Control', 'Gestoría', PACTA].includes(ses.user.rol); $('perfil').showModal(); }
 $('btn-yo').onclick = abrirPerfil;
 document.addEventListener('click', (e) => { if (e.target.closest('[data-buscar], #btn-buscar')) X5Buscar.abrir(); });
 $('btn-cerrar').onclick = () => $('perfil').close();
