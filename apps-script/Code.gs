@@ -14,6 +14,7 @@
  *  - Respuestas con { ok: true/false } para que la app sepa si se guardó.
  *
  *
+ * v2.39: Pactador: el responsable de la entrevista pactada es Gerencia o un Jefe de Ventas (ya no un vendedor directo).
  * v2.38: rol «Pactador» (vendedor setter): solo carga, edita y maneja sus leads y pacta la entrevista a un vendedor o jefe
  *       (la entrevista queda a nombre de ese vendedor, con el teléfono del lead y quién la pactó en «pactado_por»; aviso por
  *       Telegram al vendedor). Además usa el Armador de Plan y el Entrenador de objeciones. Todo lo demás se le rechaza acá.
@@ -108,8 +109,8 @@ const ROL_DIRECTOR = 'Director Comercial General';
 const ROLES_RESERVA = [ROL_DIRECTOR, 'Gerente Comercial', 'Negociador'];
 // v2.38 · Pactador (vendedor setter): contacta leads y pacta entrevistas para otro. Solo ve sus leads, el Armador y el Entrenador.
 const ROL_PACTADOR = 'Pactador';
-// A quién le puede pactar una entrevista
-const ROLES_RECIBEN_PACTADAS = ['Asesor', 'Referente', 'Jefe de Ventas', 'Negociador'];
+// Responsable de la entrevista pactada: Gerencia o un Jefe de Ventas (después la reasignan a un vendedor si hace falta)
+const ROLES_RECIBEN_PACTADAS = ['Gerente Comercial', 'Jefe de Ventas'];
 // Lo único que puede pedir al servidor (más add/update/delete de sus leads y add de la entrevista pactada)
 const ACCIONES_PACTADOR = ['datos', 'telegram_link', 'clave_datos', 'armador_reglas', 'hubbie_log', 'entreno_guardar'];
 
