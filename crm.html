@@ -21,7 +21,7 @@
   .arch-it small { display: block; color: var(--muted); font-size: .72rem; margin-top: 2px; }
   /* Supervisor: solo lectura. Se ocultan los controles que modifican; el servidor además rechaza cualquier cambio */
   body.pact .bnav-wrap, body.pact #tab-agenda { display: none !important; } /* Pactador: solo Leads (la barra del Hub ya lo lleva) */
-  body.ro .item-tools, body.ro #det-agenda, body.ro #panel-asignar, body.ro [data-agendar], body.ro #btn-avisos, body.ro .acc, body.ro #panel-arch, body.ro .ger-only { display: none !important; }
+  body.ro .item-tools, body.ro #det-agenda, body.ro #panel-asignar, body.ro [data-agendar], body.ro #btn-avisos, body.ro #btn-vida, body.ro .acc, body.ro #panel-arch, body.ro .ger-only { display: none !important; }
   body.ro [data-campo]:disabled { opacity: .85; -webkit-text-fill-color: currentColor; }
   /* Resumen semanal */
   .wk { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
@@ -375,7 +375,7 @@
         <div class="acc"><button type="button" class="btn btn-ghost btn-sm" data-limpiar>Limpiar filtros</button></div>
       </div>
       <div class="fsum hidden" id="fs-agenda"></div>
-      <div class="acc" style="margin-top:10px"><button type="button" class="btn btn-ghost btn-sm" data-dup="agenda" id="btn-dup-agenda">Buscar duplicados</button> <button type="button" class="btn btn-ghost btn-sm ger-only hidden" data-arch="1">Limpiar / archivar</button></div>
+      <div class="acc" style="margin-top:10px"><button type="button" class="btn btn-ghost btn-sm" data-dup="agenda" id="btn-dup-agenda">Buscar duplicados</button> <button type="button" class="btn btn-ghost btn-sm hidden" id="btn-vida">Verlas en DOMino Vida</button> <button type="button" class="btn btn-ghost btn-sm ger-only hidden" data-arch="1">Limpiar / archivar</button></div>
       <div id="ruta-dia" class="hidden" style="margin-top:10px"></div>
       <div id="lista-agenda" style="margin-top:12px"></div>
     </div>
@@ -624,6 +624,7 @@ async function sincronizar(manual = false) {
     if (r && r.error === 'sin_permiso' && user && (user.rol === 'Personal' || user.rol === 'RRHH')) { location.href = 'asistencia.html'; return false; } // solo usan Ingreso y egreso
     if (!r || !Array.isArray(r.agenda)) throw new Error('respuesta');
     if (r.token_nuevo && token) { token = r.token_nuevo; store.set('x5_session', { user, token }); } // la sesión se renueva sola
+    $('btn-vida').classList.toggle('hidden', !r.vida || SOLO_LECTURA()); // solo si el script ya tiene la conexión
     db = aplicarPendientes({ agenda: r.agenda || [], leads: r.leads || [], personal: r.personal || [], flota: r.flota || [], metas: r.metas || [], padrinos_saludar: r.padrinos_saludar || 0, plantillas: r.plantillas || null, solicitudes: r.solicitudes || [] });
     store.set('x5_db', db);
     if (user) render();
@@ -800,6 +801,23 @@ async function activarAvisos() {
     } else if (r && r.error === 'sesion_vencida') sesionVencida();
     else X5.toast('Los avisos por Telegram todavía no están configurados', 'bad', 3500);
   } catch (e) { X5.toast('Sin conexión', 'bad'); }
+  finally { btn.disabled = false; }
+}
+
+/* ── DOMino Vida: mis entrevistas en mi agenda personal ──── */
+async function conectarVida() {
+  if (SOLO_LECTURA()) return;
+  const btn = $('btn-vida'), v = window.open('about:blank', '_blank'); btn.disabled = true; // se abre ya: después de esperar, el navegador la bloquearía
+  const no = t => { if (v) v.close(); if (t) X5.toast(t, 'bad', 3500); };
+  try {
+    const r = await apiPost({ action: 'vida_llave', token });
+    if (r && r.ok && r.llave) {
+      const d = JSON.stringify({ n: document.title.split('·').pop().trim() || 'Hub Comercial', t: 'entrevistas', u: SCRIPT_URL, k: r.llave, w: location.origin + location.pathname });
+      const url = 'https://domino-vida.web.app/#hub=' + btoa(String.fromCharCode(...new TextEncoder().encode(d))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      if (v) { v.opener = null; v.location.replace(url); } else location.href = url;
+    } else if (r && r.error === 'sesion_vencida') { no(); sesionVencida(); }
+    else no('Todavía no se puede conectar con DOMino Vida');
+  } catch (e) { no('Sin conexión'); }
   finally { btn.disabled = false; }
 }
 
@@ -2870,6 +2888,7 @@ $('btn-rep-pdf').addEventListener('click', async () => {
 /* ── Arranque ──────────────────────────────────────────────── */
 $('btn-logout').addEventListener('click', cerrarSesion);
 $('btn-avisos').addEventListener('click', activarAvisos);
+$('btn-vida').addEventListener('click', conectarVida);
 $('sync-pill').addEventListener('click', async () => { await procesarCola(); await sincronizar(true); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && user) { procesarCola(); sincronizar(); } });
 // Al volver con «atrás» (página guardada) o si otra pantalla del Hub cambió los datos (por ejemplo, el legajo desde el escáner)

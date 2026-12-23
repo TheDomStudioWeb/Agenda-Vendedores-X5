@@ -193,3 +193,9 @@ Cada cliente con plan puede ser **padrino**: recomienda a alguien y, cuando esa 
 2. Tocá **Enviarle su pase por WhatsApp**: le llega el link a su tarjeta, donde ve sus puntos y puede **cargar referidos** él mismo.
 3. Los referidos entran a tu **Mini CRM** como leads con origen «Referido» y te llega el aviso por Telegram. Los que carga el padrino desde su tarjeta vienen con plazo de 2 horas: contactalos rápido.
 4. Trabajalos como cualquier lead. Al marcar la entrevista realizada y al cerrar la venta, el club se actualiza solo. La cuota 3 y el retiro los confirma gerencia.
+
+## Tus entrevistas en DOMino Vida
+Si usás DOMino Vida para organizar tu día, podés ver ahí tus entrevistas del CRM como tareas.
+1. En el **Mini CRM → Agenda**, tocá **Verlas en DOMino Vida** y confirmá. Se hace una sola vez.
+2. Pasan solo el nombre del cliente, el día, la hora, el lugar y el estado. Los leads, teléfonos, vehículos, montos y notas se quedan en el Hub.
+3. Los cambios que hagas en el Hub llegan solos en unos 10 minutos, con Vida abierta. **Lo que tildes en Vida no cambia el Hub**: el estado y el resultado se cargan siempre en el CRM.

@@ -505,3 +505,24 @@ Además de Semanal, Quincenal y Mensual, el informe se puede sacar **de un día 
   - **Propios:** los que cargó el mismo vendedor (sin hora límite).
   - **Asignados:** los que le pasó el jefe, gerencia o la web, con hora límite.
   - **Reasignados:** los que venían de otro asesor (tienen la marca «reasignado» en las notas).
+
+## Entrevistas en DOMino Vida (23/12/2026)
+
+Para Claudio: explicalo en lenguaje simple.
+
+Cada persona del equipo puede ver **sus** entrevistas como tareas en DOMino Vida, la app para organizar el día.
+
+- **Cómo se conecta:** en el Mini CRM, Agenda, tocar «Verlas en DOMino Vida» y confirmar en Vida. Se hace una sola vez.
+- **Qué pasa a Vida:** solo el nombre del cliente, el día, la hora, el lugar (Agencia, Domicilio o Virtual) y el estado de la entrevista. Nunca leads, teléfonos, direcciones, vehículos, montos, contratos ni notas.
+- **Solo las propias:** un gerente o un jefe también ve únicamente las entrevistas que están a su nombre, no las del equipo.
+- **Un solo sentido:** los cambios del Hub llegan solos a Vida en unos 10 minutos, con la app abierta. Lo que se tilda o se toca en Vida no cambia el Hub.
+- **Quién no tiene el botón:** los usuarios de solo lectura (Supervisor y Director Comercial General) y el Pactador, que no tiene entrevistas a su nombre.
+- **Para sacarla:** en Vida, en el perfil, está la opción para quitar la conexión.
+
+### Para quien administra el Hub
+
+- **Activarla:** pegar el `apps-script/Code.gs` nuevo (v2.42) en Apps Script y publicar en Implementar, Administrar implementaciones, lápiz, Versión nueva. La dirección no cambia. Hasta entonces el botón no aparece.
+- **Cortarle el acceso a una persona:** pasarla a inactiva en la hoja Personal. Se corta en un minuto, más o menos.
+- **Anular todas las conexiones juntas:** en Apps Script, Configuración del proyecto, Propiedades de la secuencia de comandos, poner `VIDA_SERIE` en 2 (la próxima vez, en 3). Después cada persona se conecta de nuevo desde el CRM.
+- **Seguridad:** la llave es personal y de solo lectura. No sirve para entrar al Hub, y la sesión del Hub tampoco sirve como llave.
+- **Acciones del script:** `vida_llave` (con sesión, entrega la llave) y `vida` (con la llave, devuelve las entrevistas). Pruebas: `node apps-script/test/vida.test.js`.
