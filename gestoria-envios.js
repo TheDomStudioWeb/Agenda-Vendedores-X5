@@ -126,7 +126,7 @@ window.GEnvios = function (ctx) {
     $('v-envio').innerHTML = `${cabecera(nuevo ? 'Informar envío' : 'Editar envío')}
       <form id="env-frm" autocomplete="off" onsubmit="return false">
         <div class="card"><div class="card-title"><span><span class="dot"></span>Recorrido</span></div>
-          <div class="field">${seg('sentido', [['recibimos', 'Nos mandan'], ['enviamos', 'Mandamos']], st.sentido)}</div>
+          <div class="field">${seg('sentido', [['recibimos', 'Llega a la agencia'], ['enviamos', 'Sale de la agencia']], st.sentido)}</div>
           <div class="grid2">${campo('origen', 'Sale de', e.origen, 'list="env-lugares"')}${campo('destino', 'Va a', e.destino, 'list="env-lugares"')}</div>
           <datalist id="env-lugares">${[casa].concat(suc).map(s => `<option value="${esc(s)}">`).join('')}</datalist>
           <label class="chk"><input type="checkbox" id="n-urgente" ${e.urgente ? 'checked' : ''}>Es urgente</label></div>

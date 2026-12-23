@@ -59,13 +59,15 @@ Sirve para que ningún envío llegue sin que se sepa **qué es, quién lo mandó
 
 **Informar un envío**
 1. Gestoría → **Envíos** → **+ Envío**.
-2. Elegir **Nos mandan** (por ejemplo, casa central a Mendoza) o **Mandamos**, y tildar **Es urgente** si corresponde.
+2. Elegir **Llega a la agencia** (por ejemplo, de casa central a Mendoza) o **Sale de la agencia**, y tildar **Es urgente** si corresponde.
 3. Cargar qué contiene, el cliente o dominio (opcional), quién lo manda y a nombre de quién va.
 4. Elegir cómo va: **Encomienda** (transporte y n.º de guía), **En mano** (quién lo lleva) o **Digital** (solo archivos).
 5. Adjuntar la **guía** o la **documentación**: PDF, o fotos JPG o PNG, hasta 20 MB cada una y 20 por envío.
 6. **Informar envío**. A Gerencia y a Gestoría les llega un aviso por Telegram, menos a quien lo cargó.
 
-**Si no se saben los datos:** un envío que nos mandan se puede cargar igual, aunque falte todo. Queda marcado con lo que falta averiguar, y **Pedir los datos por WhatsApp** arma el mensaje con esa lista. En lo que mandamos nosotros, el contenido, quién lo manda, a nombre de quién y la fecha son obligatorios.
+**Si no se saben los datos:** un envío que llega a la agencia se puede cargar igual, aunque falte todo. Queda marcado con lo que falta averiguar, y **Pedir los datos por WhatsApp** arma el mensaje con esa lista. En lo que sale de la agencia, el contenido, quién lo manda, a nombre de quién y la fecha son obligatorios.
+
+**Casa central:** informa sus envíos con un usuario propio de rol `Gestoría` (una fila en la hoja **Personal** con nombre, rol, estado `Activo` y clave). Para lo que manda a Mendoza usa **Llega a la agencia**. Ese usuario ve y puede editar todo Gestoría, y también recibe los avisos si activa Telegram.
 
 **Al recibirlo:** abrir el envío y tocar **Confirmar recepción**: quién lo recibió, la fecha y si llegó completo o con diferencias (en ese caso hay que escribir cuáles). Se puede sumar una foto. También sale aviso por Telegram.
 
