@@ -86,6 +86,26 @@
   .foot { text-align: center; color: var(--faint); font-size: .7rem; margin: 26px 0 6px; line-height: 1.6; }
   textarea.leyenda { min-height: 110px; font-size: .85rem; }
 
+  /* Envíos de documentación */
+  .tabs .n { display: inline-block; min-width: 18px; padding: 1px 5px; margin-left: 5px; border-radius: 999px; background: var(--x5); color: #fff; font-size: .68rem; font-weight: 800; }
+  .env-cont { color: var(--text) !important; white-space: pre-line; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .env-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .resumen dd { white-space: pre-line; }
+  .env-wsp { margin-top: 14px; }
+  .env-nada { font-size: .86rem; }
+  .env-adj { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-top: 10px; }
+  .env-adj .btn { padding: 12px 10px; font-size: .84rem; text-align: center; }
+  .env-arch { display: grid; }
+  .env-arch .a { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .env-arch .a > div:first-child { flex: 1 1 160px; min-width: 0; }
+  .env-arch b { display: block; font-size: .88rem; overflow-wrap: anywhere; }
+  .env-arch span { font-size: .76rem; color: var(--muted); overflow-wrap: anywhere; }
+  .env-arch .bt { display: flex; gap: 6px; }
+  #env-frm .grid2 > *, #env-frm input { min-width: 0; }
+  .env-tg { margin: 14px auto 0; display: flex; }
+  .field label.chk { margin: 0; }
+  @media (max-width: 480px) { .tabs button { padding: 9px 4px; font-size: .76rem; } }
+
   /* ── Hojas A4 de los documentos (siempre en papel blanco) ── */
   .gd-hoja { --emp: #E3182D; width: 210mm; height: 297mm; background: #fff; color: #1B1B1D; position: relative; padding: 12mm 16mm 9mm; margin: 0 0 7mm; box-shadow: 0 4px 18px rgba(0,0,0,.35); display: flex; flex-direction: column; font-family: Montserrat, Arial, sans-serif; overflow: hidden; color-scheme: light; }
   .gd-hoja * { box-sizing: border-box; }
@@ -249,7 +269,7 @@
   <!-- Lista -->
   <section id="v-lista">
     <div class="seg tabs" role="tablist" id="tabs">
-      <button data-tab="ops" class="on">Operaciones</button><button data-tab="gar">Garantías vigentes</button><button data-tab="aj" id="tab-aj" hidden>Ajustes</button>
+      <button data-tab="ops" class="on">Operaciones</button><button data-tab="env" id="tab-env">Envíos<span class="n" id="env-n" hidden></span></button><button data-tab="gar">Garantías</button><button data-tab="aj" id="tab-aj" hidden>Ajustes</button>
     </div>
     <div id="t-ops">
       <div class="barra"><input type="search" id="buscar" placeholder="Buscar titular, DNI, dominio, chasis…" autocomplete="off"></div>
@@ -259,12 +279,19 @@
       </div>
       <div class="ops" id="ops"></div>
     </div>
+    <div id="t-env" hidden>
+      <div class="barra"><input type="search" id="env-buscar" placeholder="Buscar cliente, contenido, guía, persona…" aria-label="Buscar envíos" autocomplete="off"></div>
+      <div class="filtro" id="env-filtro"><button data-f="camino" class="on">En camino</button><button data-f="faltan">Faltan datos</button><button data-f="recibidos">Recibidos</button><button data-f="todos">Todos</button><button data-f="anulados">Anulados</button></div>
+      <div class="ops" id="envs"></div>
+      <button class="btn btn-ghost btn-sm env-tg" id="env-tg">Recibir los avisos por Telegram</button>
+    </div>
     <div id="t-gar" hidden><div class="ops" id="gars"></div></div>
     <div id="t-aj" hidden></div>
-    <div class="foot">Gestoría v5 · Desarrollado por <span class="dom-sign">The DOM Studio Web</span> · WhatsApp 261-3431216 · thedomstudioweb@gmail.com</div>
+    <div class="foot">Gestoría v6 · Desarrollado por <span class="dom-sign">The DOM Studio Web</span> · WhatsApp 261-3431216 · thedomstudioweb@gmail.com</div>
     <div class="fab" id="fab" hidden>
       <button class="btn btn-ghost" id="nueva-resc">+ Rescisión</button>
       <button class="btn" id="nueva-ent">+ Entrega</button>
+      <button class="btn" id="nuevo-env" hidden>+ Envío</button>
     </div>
   </section>
 
@@ -273,6 +300,9 @@
 
   <!-- Operación -->
   <section id="v-op" hidden></section>
+
+  <!-- Envío de documentación -->
+  <section id="v-envio" hidden></section>
 </main>
 
 <div id="imprimir"></div>
@@ -290,6 +320,7 @@
 <script src="gestoria-docs.js?v=3"></script>
 <script src="x5-visor.js"></script>
 <script src="fd-control.js?v=1"></script>
+<script src="gestoria-envios.js?v=1"></script>
 <script>
 (() => {
 'use strict';
@@ -374,9 +405,18 @@ async function cargar(manual) {
 }
 function refrescar() {
   $('fab').hidden = !edita(); $('tab-aj').hidden = !edita();
+  Envios.pintarContador();
+  if (pedido && Envios.abrir(pedido)) { pedido = null; return; }
+  if (!$('v-envio').hidden) return Envios.refrescar();
   if (!$('v-op').hidden && actual) pintarOperacion(); else if ($('v-form').hidden) pintarLista();
 }
-function vista(v) { ['v-lista', 'v-form', 'v-op'].forEach(id => { $(id).hidden = id !== v; }); window.scrollTo(0, 0); if (v === 'v-op') requestAnimationFrame(escalar); }
+function vista(v) { ['v-lista', 'v-form', 'v-op', 'v-envio'].forEach(id => { $(id).hidden = id !== v; }); window.scrollTo(0, 0); if (v === 'v-op') requestAnimationFrame(escalar); }
+
+/* ── Envío y recepción de documentación (gestoria-envios.js) ── */
+const Envios = GEnvios({ post, edita, user, vencida, vista, datos: () => D, guardarCopia: () => store.set('x5_gestoria', D), sucursales: () => ajustes().sucursales, pintarLista: () => pintarLista() });
+let pedido = new URLSearchParams(location.search).get('envio'); // enlace del aviso de Telegram
+if (pedido || new URLSearchParams(location.search).get('ver') === 'envios') { tab = 'env'; document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x.dataset.tab === 'env')); }
+if (DEMO) $('tab-env').hidden = true;
 
 /* ── Lista ── */
 $('tabs').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; tab = b.dataset.tab; document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b)); pintarLista(); };
@@ -395,7 +435,9 @@ function tarjeta(o) {
   return `<button class="op${o.anulada ? ' anulada' : ''}" data-id="${esc(o.id)}" style="--emp:${colorEmp(o.empresa)}"><div class="r1"><b>${esc(String(o.titular).toUpperCase())}</b><span class="f">${esc(GDocs.fechaNum(o.fecha))}</span></div><div class="v">${esc(unidad)}</div><div class="chips">${chips.join('')}</div></button>`;
 }
 function pintarLista() {
-  $('t-ops').hidden = tab !== 'ops'; $('t-gar').hidden = tab !== 'gar'; $('t-aj').hidden = tab !== 'aj';
+  $('t-ops').hidden = tab !== 'ops'; $('t-gar').hidden = tab !== 'gar'; $('t-aj').hidden = tab !== 'aj'; $('t-env').hidden = tab !== 'env';
+  $('nueva-ent').hidden = $('nueva-resc').hidden = tab === 'env'; $('nuevo-env').hidden = tab !== 'env' || !Envios.disponible(); $('env-tg').hidden = !edita() || !Envios.disponible();
+  if (tab === 'env') return Envios.pintarLista();
   if (tab === 'aj') return pintarAjustes();
   if (!D) { $('ops').innerHTML = $('gars').innerHTML = `<div class="empty"><span class="spinner"></span><p>${cargando ? 'Conectando con el servidor… Mientras tanto podés cargar una operación nueva.' : 'No se pudo traer la lista. Tocá ↻ para reintentar.'}</p></div>`; return; }
   const ops = D.operaciones || [];
