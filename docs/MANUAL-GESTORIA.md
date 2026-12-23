@@ -38,6 +38,26 @@ Cada documento lleva el logo y el color de la empresa elegida: rojo X5 o naranja
 10. **Descargar PDF**, **Word** o **Imprimir** (en la app de Android: **Compartir**).
 11. Hacer firmar: **en pantalla** (ver más abajo; se guarda solo como legajo) o **en papel** y después **Subir legajo firmado**: un PDF, o fotos de las hojas (pasan por el escáner, se enderezan y se unen en un solo PDF).
 
+## Entregas pendientes y ya hechas (v2.41)
+Cada entrega está **Pendiente** o **Entregada**. Queda entregada cuando están marcadas las dos partes: **Vehículo** y **Papelería**. Si el cliente retiró la unidad pero falta el título, sigue en Pendientes con la etiqueta «Falta papelería».
+
+**Entrega a futuro:** **+ Entrega** → **Por entregar**. Se carga la fecha prevista o, si no se sabe, se deja vacía. Para firmar en pantalla hay que tener la fecha cargada, porque sale en los documentos.
+
+**Marcar lo entregado:** abrir la operación y, en **Seguimiento**, tocar **Marcar** en el vehículo o en la papelería, o **Se entregó todo**. Se elige el día; no acepta fechas futuras. Queda anotado quién lo marcó, y **Deshacer** lo vuelve a pendiente. Firmar o subir el legajo no marca la entrega: se marca aparte.
+
+**Entrega ya hecha con firma en papel:** **+ Entrega** → **Ya se entregó**. Pide la fecha real, el titular, la unidad y el PDF o las fotos de lo firmado (se puede subir después). Si falta la papelería, destildar **La papelería también se entregó**. En un usado, la garantía arranca en «Sin garantía»: elegir el plazo que figura en el papel.
+
+**Fechas:** al marcar el vehículo, la fecha prevista pasa a ser la real. Si ya hay un legajo firmado, la fecha del documento no cambia. La garantía se cuenta desde la fecha del documento y aparece en **Garantías** cuando se retiró la unidad.
+
+**Filtros:** Pendientes (las atrasadas primero, las sin fecha al final), Entregadas, Todas, Entregas, Rescisiones, Sin legajo y Anuladas. **Atrasada** es una entrega cuya fecha prevista pasó y nadie marcó el retiro.
+
+**Operaciones anteriores a la v2.41:** las que tienen fecha hasta el día en que se empezó a usar esta versión quedan como entregadas; las de fecha posterior, como pendientes.
+
+## Selector de empresa
+Arriba de la pantalla: **Todas**, **Plan X5** o **MotorPlan**. Se aplica a Operaciones, Envíos y Garantías, se combina con los demás filtros y cada celular recuerda la última elección. No limita permisos: cualquier usuario de Gestoría puede ver las dos empresas.
+
+En los envíos se elige **Plan X5**, **MotorPlan** o **Ambas**. Los de «Ambas» y los que dicen «Sin empresa» se ven siempre, para que ninguno quede escondido. A los anteriores se les pone la empresa con **Editar**.
+
 ## Firma en pantalla
 - En cada operación, **Firmar en pantalla** (o, al tocar **Descargar PDF** o **Compartir**, la opción **En pantalla, ahora**).
 - Se arma **una sola copia** de cada documento tildado, sin duplicados. Firma el titular con el dedo en el celular. Si retira otra persona y va la constancia, firma también quien retira.
@@ -96,6 +116,8 @@ El control de la unidad usada (recepción o entrega) se sigue haciendo con **X5 
 - **¿Se numeran los documentos?** No. Cada legajo se identifica por su nombre: Titular-Auto-Sucursal.
 
 ## Puesta en marcha (una sola vez)
+Para pendientes, entregadas y empresa en los envíos (v2.41): pegar el `Code.gs` nuevo y publicar una **Nueva versión**. Las columnas se agregan solas. Hasta hacerlo, la pantalla funciona como antes y solo suma el selector de empresa.
+
 Para los envíos (v2.40): pegar el `Code.gs` nuevo y publicar una **Nueva versión**. La hoja **GestoriaEnvios** y la carpeta **Envíos** se crean solas con la primera carga.
 
 1. Pegar el `Code.gs` nuevo en Apps Script y publicar una **Nueva versión** de la implementación actual.

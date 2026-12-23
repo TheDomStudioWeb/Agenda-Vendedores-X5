@@ -79,4 +79,40 @@ T('nombre del legajo de una rescisión', () => {
   const r = m.post({ action: 'gestoria_legajo', token: t, id, pdf: Buffer.from('%PDF-1.4').toString('base64') }); assert.strictEqual(r.nombre, 'JUAN CRISTIAN ALEJANDRO-RESCISIÓN 4521-Mendoza.pdf');
 });
 
+T('seguimiento: lo nuevo queda pendiente, puede ir sin fecha y se marca por partes', () => {
+  const m = crear(personal), t = tok(m, 'Gestora Laura'), g = (x) => m.post({ action: 'gestoria_guardar', token: t, op: Object.assign({}, OP, x) }), e = (x) => m.post(Object.assign({ action: 'gestoria_entregar', token: t }, x));
+  m.reloj('2026-12-23T12:00:00-03:00');
+  const o = g({ fecha: '', pendiente: true }).operacion; assert(o && !o.fecha && !o.unidad_entregada && !o.papeleria_entregada);
+  assert.strictEqual(e({ id: o.id, que: ['unidad'], fecha: '2026-12-24' }).error, 'fecha_futura'); assert.strictEqual(e({ id: o.id, que: [], fecha: '2026-12-23' }).error, 'faltan_datos');
+  let r = e({ id: o.id, que: ['unidad'], fecha: '2026-12-22' }).operacion; assert(r.unidad_entregada === '2026-12-22' && r.unidad_por === 'Gestora Laura' && !r.papeleria_entregada && r.fecha === '2026-12-22');
+  r = g({ id: o.id, fecha: '2026-12-21', color: 'Rojo' }).operacion; assert(r.unidad_entregada === '2026-12-21' && r.color === 'Rojo' && !r.papeleria_entregada, 'editar corrige la fecha y no pierde el seguimiento');
+  assert.strictEqual(g({ id: o.id, fecha: '' }).error, 'falta_fecha'); assert.strictEqual(g({ id: o.id, fecha: '2027-01-05' }).error, 'fecha_futura');
+  r = e({ id: o.id, que: ['papeleria'], fecha: '2026-12-23' }).operacion; assert(r.papeleria_entregada === '2026-12-23' && r.fecha === '2026-12-21');
+  r = e({ id: o.id, que: ['unidad'], deshacer: true }).operacion; assert(!r.unidad_entregada && !r.unidad_por && r.papeleria_entregada);
+  const d = m.post({ action: 'gestoria_datos', token: t }); assert(d.seguimiento); assert.strictEqual(d.operaciones[0].papeleria_entregada, '2026-12-23');
+  assert.strictEqual(m.post({ action: 'gestoria_entregar', token: tok(m, 'Sup Uno'), id: o.id, que: ['unidad'], fecha: '2026-12-22' }).error, 'sin_permiso');
+});
+T('seguimiento: entrega ya hecha, con o sin papelería; no acepta fecha futura', () => {
+  const m = crear(personal), t = tok(m, 'Gestora Laura'), g = (x) => m.post({ action: 'gestoria_guardar', token: t, op: Object.assign({}, OP, x) });
+  m.reloj('2026-12-23T12:00:00-03:00');
+  let o = g({ fecha: '2026-05-10', pendiente: false }).operacion; assert(o.unidad_entregada === '2026-05-10' && o.papeleria_entregada === '2026-05-10');
+  o = g({ fecha: '2026-05-10', pendiente: false, falta_papeleria: true }).operacion; assert(o.unidad_entregada && !o.papeleria_entregada);
+  assert.strictEqual(g({ fecha: '2027-01-10', pendiente: false }).error, 'fecha_futura'); assert.strictEqual(g({ fecha: '', pendiente: false }).error, 'falta_fecha');
+  assert(g({ fecha: '2026-12-23' }).operacion.unidad_entregada, 'pantalla anterior, fecha de hoy'); assert(!g({ fecha: '2027-01-10' }).operacion.unidad_entregada, 'pantalla anterior, fecha futura');
+  assert.strictEqual(g({ tipo: 'rescision', fecha: '' }).error, 'falta_fecha');
+});
+T('seguimiento: las operaciones anteriores valen entregadas o pendientes según su fecha, y no cambian solas con los días', () => {
+  const m = crear(personal), t = tok(m, 'Gestora Laura'); m.reloj('2026-12-23T12:00:00-03:00');
+  ['2026-11-01', '2026-12-28'].forEach(fecha => m.post({ action: 'gestoria_guardar', token: t, op: Object.assign({}, OP, { fecha }) }));
+  const h = m.libro.Gestoria.filas, ks = ['seguimiento', 'unidad_entregada', 'papeleria_entregada']; h.slice(1).forEach(f => ks.forEach(k => { f[h[0].indexOf(k)] = ''; }));
+  const ver = () => m.post({ action: 'gestoria_datos', token: t }).operaciones.map(o => o.unidad_entregada);
+  assert.deepStrictEqual(ver(), ['', '2026-11-01']); m.reloj('2027-01-10T12:00:00-03:00'); assert.deepStrictEqual(ver(), ['', '2026-11-01']);
+});
+T('seguimiento: con legajo firmado, marcar el retiro no cambia la fecha del documento', () => {
+  const m = crear(personal), t = tok(m, 'Gestora Laura'); m.reloj('2026-12-23T12:00:00-03:00');
+  const id = m.post({ action: 'gestoria_guardar', token: t, op: Object.assign({}, OP, { fecha: '2026-12-20', pendiente: true }) }).operacion.id;
+  assert(m.post({ action: 'gestoria_legajo', token: t, id, pdf: Buffer.from('%PDF-1.4').toString('base64') }).ok);
+  const o = m.post({ action: 'gestoria_entregar', token: t, id, que: ['unidad', 'papeleria'], fecha: '2026-12-23' }).operacion; assert(o.fecha === '2026-12-20' && o.unidad_entregada === '2026-12-23' && o.legajo_url);
+});
+
 console.log(`\n${ok} bien, ${fail} con error`); process.exit(fail ? 1 : 0);

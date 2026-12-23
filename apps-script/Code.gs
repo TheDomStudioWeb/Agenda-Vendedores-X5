@@ -14,6 +14,8 @@
  *  - Respuestas con { ok: true/false } para que la app sepa si se guardó.
  *
  *
+ * v2.41: Gestoría: cada entrega queda pendiente o entregada, con el vehículo y la papelería por separado (columnas nuevas en «Gestoria»);
+ *       entregas ya hechas, entregas a futuro sin fecha y empresa (X5, MotorPlan o ambas) en los envíos.
  * v2.40: Gestoría: envío y recepción de documentación (hoja «GestoriaEnvios»): qué se manda, quién, a nombre de quién y por dónde;
  *       foto o PDF de la guía y documentación digital en Drive (carpeta «Envíos»), confirmación de recepción y avisos por Telegram.
  * v2.39: Pactador: el responsable de la entrevista pactada es Gerencia o un Jefe de Ventas (ya no un vendedor directo).
@@ -2966,12 +2968,13 @@ const HOJA_GESTORIA = 'Gestoria';
 const COL_GESTORIA = ['id', 'tipo', 'empresa', 'sucursal', 'fecha', 'hora', 'titular', 'dni', 'domicilio', 'iva', 'telefono',
   'unidad_tipo', 'condicion', 'marca', 'modelo', 'color', 'anio', 'km', 'chasis', 'motor', 'dominio', 'remito',
   'contrato', 'valor_nominal', 'garantia_dias', 'garantia_cubre', 'garantia_otra', 'docs', 'docs_otros', 'docs_nota', 'receptor', 'receptor_dni', 'notas',
-  'legajo_url', 'legajo_fecha', 'legajo_por', 'creado_por', 'creado', 'actualizado', 'actualizado_por', 'anulada', 'anulada_por', 'anulada_motivo'];
+  'legajo_url', 'legajo_fecha', 'legajo_por', 'creado_por', 'creado', 'actualizado', 'actualizado_por', 'anulada', 'anulada_por', 'anulada_motivo',
+  'seguimiento', 'unidad_entregada', 'unidad_por', 'papeleria_entregada', 'papeleria_por'];
 // Lo que se carga desde la pantalla (el resto lo pone el servidor)
 const GESTORIA_EDITABLES = ['tipo', 'empresa', 'sucursal', 'fecha', 'hora', 'titular', 'dni', 'domicilio', 'iva', 'telefono', 'unidad_tipo', 'condicion', 'marca', 'modelo', 'color',
   'anio', 'km', 'chasis', 'motor', 'dominio', 'remito', 'contrato', 'valor_nominal', 'garantia_dias', 'garantia_cubre', 'garantia_otra', 'docs', 'docs_otros', 'docs_nota', 'receptor', 'receptor_dni', 'notas'];
 // Se guardan como texto para que Sheets no los convierta en números o fechas
-const GESTORIA_TEXTO = ['fecha', 'hora', 'dni', 'telefono', 'anio', 'km', 'chasis', 'motor', 'dominio', 'remito', 'contrato', 'valor_nominal', 'receptor_dni', 'garantia_dias'];
+const GESTORIA_TEXTO = ['fecha', 'hora', 'dni', 'telefono', 'anio', 'km', 'chasis', 'motor', 'dominio', 'remito', 'contrato', 'valor_nominal', 'receptor_dni', 'garantia_dias', 'unidad_entregada', 'papeleria_entregada'];
 const GESTORIA_EMPRESAS = ['x5', 'motorplan'];
 const GESTORIA_CAMPOS_EMPRESA = ['nombre', 'razon', 'domicilio', 'ciudad', 'cp', 'cuit', 'leyenda', 'domicilio_legal', 'tel', 'web', 'color', 'tel_reclamos', 'mail_reclamos', 'producto', 'producto_contrato', 'articulo', 'jurisdiccion', 'plazo_docs'];
 const GESTORIA_SUCURSALES = ['Mendoza'];
@@ -2998,6 +3001,7 @@ function despacharGestoria_(body, u) {
     if (a === 'gestoria_envio_recibir') return envioRecibir_(body, u, avisos);
     if (a === 'gestoria_envio_anular') return envioAnular_(body, u);
     if (a === 'gestoria_guardar') return gestoriaGuardar_(body, u);
+    if (a === 'gestoria_entregar') return gestoriaEntregar_(body, u);
     if (a === 'gestoria_anular') return gestoriaAnular_(body, u);
     if (a === 'gestoria_ajustes') return gestoriaAjustesGuardar_(body, u);
     if (a === 'gestoria_legajo') return gestoriaLegajo_(body, u);
@@ -3020,18 +3024,36 @@ function gestoriaAjustes_() {
   return a;
 }
 
+// Seguimiento de la entrega (v2.41): «unidad_entregada» y «papeleria_entregada» guardan la fecha; vacías = pendiente.
+// Las operaciones anteriores no lo tienen: valen como entregadas si su fecha es hasta el día en que se empezó a usar.
+let gestoriaCorteMem_ = ''; // una sola lectura por pedido, aunque haya muchas filas
+function gestoriaCorte_() {
+  if (gestoriaCorteMem_) return gestoriaCorteMem_;
+  const props = PropertiesService.getScriptProperties();
+  let d = props.getProperty('GESTORIA_SEGUIMIENTO_DESDE');
+  if (!d) { d = hoyP_(); props.setProperty('GESTORIA_SEGUIMIENTO_DESDE', d); }
+  return (gestoriaCorteMem_ = d);
+}
+function gestoriaSeguimiento_(o) {
+  if (o.tipo === 'entrega' && o.seguimiento !== 'si') {
+    const hecha = o.fecha && o.fecha.slice(0, 10) <= gestoriaCorte_() ? o.fecha.slice(0, 10) : '';
+    o.unidad_entregada = hecha; o.papeleria_entregada = hecha;
+  }
+  return o;
+}
+
 function gestoriaFila_(r) {
   const o = {};
   COL_GESTORIA.forEach(k => { const v = r[k]; o[k] = v instanceof Date ? Utilities.formatDate(v, Session.getScriptTimeZone(), "yyyy-MM-dd'T'HH:mm:ss") : txtP_(v); });
   ['docs', 'garantia_cubre'].forEach(k => { o[k] = o[k] ? o[k].split(',').map(x => x.trim()).filter(Boolean) : []; });
   o.id = String(o.id);
-  return o;
+  return gestoriaSeguimiento_(o);
 }
 
 function gestoriaDatos_(u) {
   hojaGestoria_();
   const ops = leerHoja_(HOJA_GESTORIA).map(gestoriaFila_).filter(o => o.id).sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)) || String(b.id).localeCompare(String(a.id)));
-  return { ok: true, usuario: { nombre: u.nombre, rol: u.rol }, edita: gestoriaEdita_(u), operaciones: ops, envios: enviosLista_(), ajustes: gestoriaAjustes_(), servidor: new Date().toISOString() };
+  return { ok: true, usuario: { nombre: u.nombre, rol: u.rol }, edita: gestoriaEdita_(u), seguimiento: true, operaciones: ops, envios: enviosLista_(), ajustes: gestoriaAjustes_(), servidor: new Date().toISOString() };
 }
 
 function gestoriaCelda_(k, v) {
@@ -3049,28 +3071,72 @@ function gestoriaGuardar_(body, u) {
   if (['entrega', 'rescision'].indexOf(tipo) < 0) return { ok: false, error: 'tipo_invalido' };
   if (GESTORIA_EMPRESAS.indexOf(empresa) < 0) return { ok: false, error: 'empresa_invalida' };
   if (!txtP_(op.titular)) return { ok: false, error: 'falta_titular' };
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(op.fecha || ''))) return { ok: false, error: 'falta_fecha' };
+  const fecha = String(op.fecha || ''), hoy = hoyP_();
+  if (fecha && !FECHA_ISO_.test(fecha)) return { ok: false, error: 'falta_fecha' };
   const sh = hojaGestoria_(), headers = asegurarColumnas_(sh, COL_GESTORIA);
   const id = String(op.id || '').trim(), ahora = new Date();
   const fila = id ? buscarFila_(sh, id) : -1;
   if (id && fila < 0) return { ok: false, error: 'no_encontrado' };
   let actual;
+  const seg = { unidad_entregada: '', unidad_por: '', papeleria_entregada: '', papeleria_por: '' };
   if (fila > 0) {
     actual = sh.getRange(fila, 1, 1, headers.length).getValues()[0];
     if (txtP_(actual[headers.indexOf('anulada')])) return { ok: false, error: 'anulada' };
+    const r = {}; headers.forEach((h, i) => r[h] = actual[i]);
+    const antes = gestoriaFila_(r);
+    Object.keys(seg).forEach(k => { seg[k] = antes[k]; });
+    // Al corregir la fecha de una entrega ya hecha se corrige también la del seguimiento
+    if (fecha && fecha !== antes.fecha) ['unidad_entregada', 'papeleria_entregada'].forEach(k => { if (seg[k] && seg[k] === antes.fecha) seg[k] = fecha; });
   } else {
+    // «pendiente» lo manda la pantalla; sin ese dato (versión anterior guardada en el celular) decide la fecha
+    const hecha = op.pendiente === false || (op.pendiente !== true && fecha && fecha <= hoy);
+    if (tipo === 'entrega' && hecha) {
+      seg.unidad_entregada = fecha; seg.unidad_por = u.nombre;
+      if (op.falta_papeleria !== true) { seg.papeleria_entregada = fecha; seg.papeleria_por = u.nombre; }
+    }
+    if (tipo === 'entrega' && op.pendiente === false && !fecha) return { ok: false, error: 'falta_fecha' };
     actual = headers.map(() => '');
     actual[headers.indexOf('id')] = String(Date.now());
     actual[headers.indexOf('creado_por')] = u.nombre;
     actual[headers.indexOf('creado')] = ahora;
   }
+  // Solo una entrega pendiente de retiro puede quedar sin fecha
+  if (!fecha && (tipo !== 'entrega' || seg.unidad_entregada)) return { ok: false, error: 'falta_fecha' };
+  if ([seg.unidad_entregada, seg.papeleria_entregada].some(f => f > hoy)) return { ok: false, error: 'fecha_futura' };
   GESTORIA_EDITABLES.forEach(k => { const i = headers.indexOf(k); if (i > -1 && Object.prototype.hasOwnProperty.call(op, k)) actual[i] = gestoriaCelda_(k, op[k]); });
+  if (tipo === 'entrega') {
+    actual[headers.indexOf('seguimiento')] = 'si';
+    Object.keys(seg).forEach(k => { actual[headers.indexOf(k)] = gestoriaCelda_(k, seg[k]); });
+  }
   actual[headers.indexOf('actualizado')] = ahora;
   actual[headers.indexOf('actualizado_por')] = u.nombre;
   if (fila > 0) sh.getRange(fila, 1, 1, headers.length).setValues([actual]);
   else sh.appendRow(actual);
   const o = {}; headers.forEach((h, i) => o[h] = actual[i]);
   return { ok: true, operacion: gestoriaFila_(o) };
+}
+
+// Marca (o desmarca) el retiro del vehículo y la entrega de la papelería
+function gestoriaEntregar_(body, u) {
+  const que = (Array.isArray(body.que) ? body.que : []).filter(k => k === 'unidad' || k === 'papeleria');
+  const deshacer = body.deshacer === true, fecha = String(body.fecha || '');
+  if (!que.length) return { ok: false, error: 'faltan_datos' };
+  if (!deshacer && !FECHA_ISO_.test(fecha)) return { ok: false, error: 'falta_fecha' };
+  if (!deshacer && fecha > hoyP_()) return { ok: false, error: 'fecha_futura' };
+  const sh = hojaGestoria_(), headers = asegurarColumnas_(sh, COL_GESTORIA), fila = buscarFila_(sh, String(body.id || '').trim());
+  if (fila < 0) return { ok: false, error: 'no_encontrado' };
+  const vals = sh.getRange(fila, 1, 1, headers.length).getValues()[0], r = {};
+  headers.forEach((h, i) => r[h] = vals[i]);
+  const o = gestoriaFila_(r);
+  if (o.anulada) return { ok: false, error: 'anulada' };
+  if (o.tipo !== 'entrega') return { ok: false, error: 'tipo_invalido' };
+  que.forEach(k => { o[k + '_entregada'] = deshacer ? '' : fecha; o[k + '_por'] = deshacer ? '' : u.nombre; });
+  // La fecha prevista pasa a ser la real, salvo que ya haya un legajo firmado con otra fecha
+  if (!deshacer && que.indexOf('unidad') > -1 && (!o.legajo_url || !o.fecha)) o.fecha = fecha;
+  o.seguimiento = 'si'; r.actualizado = new Date(); r.actualizado_por = u.nombre;
+  ['fecha', 'seguimiento', 'unidad_entregada', 'unidad_por', 'papeleria_entregada', 'papeleria_por'].forEach(k => { r[k] = gestoriaCelda_(k, o[k]); });
+  ['fecha', 'seguimiento', 'unidad_entregada', 'unidad_por', 'papeleria_entregada', 'papeleria_por', 'actualizado', 'actualizado_por'].forEach(k => sh.getRange(fila, headers.indexOf(k) + 1).setValue(r[k]));
+  return { ok: true, operacion: gestoriaFila_(r) };
 }
 
 function gestoriaAnular_(body, u) {
@@ -3159,8 +3225,9 @@ function gestoriaGuardarLegajo_(sh, headers, fila, o, bytes, u, extra) {
 // Los archivos (guía, documentación digital, foto de lo recibido) van a Drive: «Legajos Gestoría X5 Cuyo / Envíos / año-mes».
 const HOJA_ENVIOS = 'GestoriaEnvios';
 const COL_ENVIOS = ['id', 'sentido', 'urgente', 'origen', 'destino', 'contenido', 'referencia', 'remitente', 'destinatario', 'medio', 'transporte', 'guia', 'fecha_envio', 'fecha_estimada', 'notas',
-  'estado', 'recibido_por', 'recibido_fecha', 'recibido_como', 'recibido_nota', 'archivos', 'creado_por', 'creado', 'actualizado', 'actualizado_por', 'anulado_por', 'anulado_motivo'];
-const ENVIO_EDITABLES = ['sentido', 'urgente', 'origen', 'destino', 'contenido', 'referencia', 'remitente', 'destinatario', 'medio', 'transporte', 'guia', 'fecha_envio', 'fecha_estimada', 'notas'];
+  'estado', 'recibido_por', 'recibido_fecha', 'recibido_como', 'recibido_nota', 'archivos', 'creado_por', 'creado', 'actualizado', 'actualizado_por', 'anulado_por', 'anulado_motivo', 'empresa'];
+const ENVIO_EMPRESAS = ['', 'x5', 'motorplan', 'ambas'];
+const ENVIO_EDITABLES = ['sentido', 'urgente', 'origen', 'destino', 'contenido', 'referencia', 'remitente', 'destinatario', 'medio', 'transporte', 'guia', 'fecha_envio', 'fecha_estimada', 'notas', 'empresa'];
 const ENVIO_SENTIDOS = ['recibimos', 'enviamos'];
 const ENVIO_MEDIOS = ['encomienda', 'mano', 'digital'];
 const ENVIO_TIPOS_ARCHIVO = { guia: 'Guía', documentacion: 'Documentación', recepcion: 'Recepción' };
@@ -3225,6 +3292,7 @@ function envioGuardar_(body, u, avisos) {
   const e = Object.assign({}, x.e);
   ENVIO_EDITABLES.forEach(k => { if (Object.prototype.hasOwnProperty.call(d, k)) e[k] = k === 'urgente' ? d[k] === true : txtP_(envioCelda_(k, d[k])); });
   if (ENVIO_SENTIDOS.indexOf(e.sentido) < 0 || ENVIO_MEDIOS.indexOf(e.medio) < 0) return { ok: false, error: 'faltan_datos' };
+  if (ENVIO_EMPRESAS.indexOf(e.empresa) < 0) return { ok: false, error: 'empresa_invalida' };
   if (!e.origen || !e.destino) return { ok: false, error: 'falta_lugar' };
   if ([e.fecha_envio, e.fecha_estimada].some(f => f && !FECHA_ISO_.test(f))) return { ok: false, error: 'falta_fecha' };
   // Lo que mandamos nosotros se carga completo; lo que nos mandan se puede cargar aunque falten datos
@@ -3297,7 +3365,7 @@ function envioAnular_(body, u) {
 function avisarEnvio_(e, u, que, faltan) {
   const para = personalCompleto_().filter(p => p.rol === 'Gerente Comercial' || p.rol === ROL_GESTORIA).map(p => p.nombre).filter(n => n !== u.nombre);
   const linea = (ico, t, v) => v ? `\n${ico} ${t}: <b>${esc_(v)}</b>` : '';
-  const ruta = `${esc_(e.origen)} → ${esc_(e.destino)}`;
+  const ruta = `${esc_(e.origen)} → ${esc_(e.destino)}` + linea('🏢', 'Empresa', { x5: 'Plan X5', motorplan: 'MotorPlan', ambas: 'Plan X5 y MotorPlan' }[e.empresa]);
   const html = que === 'recibido'
     ? `${e.recibido_como === 'diferencias' ? '⚠️ <b>Envío recibido con diferencias</b>' : '✅ <b>Envío recibido</b>'}\n\n${ruta}` + linea('📄', 'Contiene', e.contenido) + linea('👤', 'Recibió', e.recibido_por) + linea('📅', 'Fecha', fechaCorta_(e.recibido_fecha)) + linea('📝', 'Observación', e.recibido_nota)
     : `${e.urgente ? '🔴 <b>Envío URGENTE</b>' : '📦 <b>Envío de documentación</b>'}\n\n${ruta}` + linea('📄', 'Contiene', e.contenido) + linea('✍️', 'Lo mandó', e.remitente) + linea('👤', 'A nombre de', e.destinatario) +

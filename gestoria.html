@@ -35,6 +35,17 @@
   @media (min-width: 900px) { .fab { bottom: 24px; } }
   .fab .btn { width: auto; box-shadow: 0 10px 26px rgba(0,0,0,.45); }
 
+  .emp-vista { margin-bottom: 10px; }
+  .emp-vista button[data-e="x5"].on, .seg[data-seg="empresa"] button[data-v="x5"].on { background: #E3182D; color: #fff; }
+  .emp-vista button[data-e="motorplan"].on, .seg[data-seg="empresa"] button[data-v="motorplan"].on { background: #F58634; color: #1d1206; }
+  .filtro .n { margin-left: 6px; font-variant-numeric: tabular-nums; }
+  .seguim { display: grid; gap: 10px; }
+  .seguim .p { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+  .seguim .p b { display: block; font-size: .92rem; }
+  .seguim .p span { font-size: .8rem; color: var(--muted); }
+  .seguim .p span.falta { color: var(--warn); }
+  .seguim .btn-sm { flex: none; width: auto; }
+
   /* Formulario */
   .form-h { display: flex; align-items: center; gap: 10px; margin: 4px 0 12px; }
   .form-h h2 { margin: 0; font-size: 1.1rem; }
@@ -54,7 +65,7 @@
   .guardar { position: sticky; bottom: calc(70px + var(--safe-bottom)); display: flex; gap: 8px; margin-top: 14px; padding: 10px; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); border-radius: 14px; border: 1px solid var(--line); z-index: 20; }
   @media (min-width: 900px) { .guardar { bottom: 12px; } }
   .emp-seg button[data-v="x5"].on { background: #E3182D; color: #fff; }
-  .emp-seg button[data-v="motorplan"].on { background: #F58634; color: #fff; }
+  .emp-seg button[data-v="motorplan"].on { background: #F58634; color: #1d1206; }
 
   /* Operación */
   .det { display: grid; gap: 14px; }
@@ -268,13 +279,14 @@
 <main id="app">
   <!-- Lista -->
   <section id="v-lista">
+    <div class="seg emp-vista" id="emp-vista" role="group" aria-label="Empresa"><button data-e="">Todas</button><button data-e="x5">Plan X5</button><button data-e="motorplan">MotorPlan</button></div>
     <div class="seg tabs" role="tablist" id="tabs">
       <button data-tab="ops" class="on">Operaciones</button><button data-tab="env" id="tab-env">Envíos<span class="n" id="env-n" hidden></span></button><button data-tab="gar">Garantías</button><button data-tab="aj" id="tab-aj" hidden>Ajustes</button>
     </div>
     <div id="t-ops">
       <div class="barra"><input type="search" id="buscar" placeholder="Buscar titular, DNI, dominio, chasis…" autocomplete="off"></div>
       <div class="filtro" id="filtro">
-        <button data-f="todas" class="on">Todas</button><button data-f="x5">X5</button><button data-f="motorplan">MotorPlan</button>
+        <button data-f="pendientes" data-seguimiento hidden>Pendientes<span class="n" id="pend-n" hidden></span></button><button data-f="hechas" data-seguimiento hidden>Entregadas</button><button data-f="todas" class="on">Todas</button>
         <button data-f="entrega">Entregas</button><button data-f="rescision">Rescisiones</button><button data-f="sin_legajo">Sin legajo</button><button data-f="anuladas">Anuladas</button>
       </div>
       <div class="ops" id="ops"></div>
@@ -287,7 +299,7 @@
     </div>
     <div id="t-gar" hidden><div class="ops" id="gars"></div></div>
     <div id="t-aj" hidden></div>
-    <div class="foot">Gestoría v6 · Desarrollado por <span class="dom-sign">The DOM Studio Web</span> · WhatsApp 261-3431216 · thedomstudioweb@gmail.com</div>
+    <div class="foot">Gestoría v7 · Desarrollado por <span class="dom-sign">The DOM Studio Web</span> · WhatsApp 261-3431216 · thedomstudioweb@gmail.com</div>
     <div class="fab" id="fab" hidden>
       <button class="btn btn-ghost" id="nueva-resc">+ Rescisión</button>
       <button class="btn" id="nueva-ent">+ Entrega</button>
@@ -320,7 +332,7 @@
 <script src="gestoria-docs.js?v=3"></script>
 <script src="x5-visor.js"></script>
 <script src="fd-control.js?v=1"></script>
-<script src="gestoria-envios.js?v=1"></script>
+<script src="gestoria-envios.js?v=2"></script>
 <script>
 (() => {
 'use strict';
@@ -333,12 +345,13 @@ const store = DEMO ? { get: (k, d) => (k in memoria ? memoria[k] : d), set: (k, 
 const ses = DEMO ? { token: 'demo', user: { nombre: 'Gestoría X5 Cuyo', rol: 'Gestoría' } } : store.get('x5_session', null);
 const token = ses && ses.token, user = (ses && ses.user) || {};
 const VEN = ['Gerente Comercial', 'Gestoría', 'Supervisor', 'Director Comercial General'];
-const ERR = { sin_permiso: 'No tenés permiso para esto.', tipo_invalido: 'Elegí entrega o rescisión.', empresa_invalida: 'Elegí la empresa.', falta_titular: 'Falta el titular.', falta_fecha: 'Falta la fecha.', no_encontrado: 'No se encontró la operación. Actualizá la lista.',
+const ERR = { sin_permiso: 'No tenés permiso para esto.', tipo_invalido: 'Elegí entrega o rescisión.', empresa_invalida: 'Elegí la empresa.', falta_titular: 'Falta el titular.', falta_fecha: 'Falta la fecha.', fecha_futura: 'La fecha de lo ya entregado no puede ser futura.', no_encontrado: 'No se encontró la operación. Actualizá la lista.',
   anulada: 'La operación está anulada.', demora: 'El servidor no respondió a tiempo (señal débil). Probá de nuevo.', sin_red: 'Sin conexión. Probá de nuevo cuando haya señal.', falta_motivo: 'Escribí el motivo.', no_es_pdf: 'El archivo no es un PDF válido.', muy_grande: 'El PDF es demasiado grande (máximo 20 MB).', accion_invalida: 'Falta cargar el Code.gs nuevo en Apps Script.', archivo_invalido: 'No se pudo leer el archivo.' };
-const EMP = { x5: { n: 'X5', c: '#E3182D' }, motorplan: { n: 'MotorPlan', c: '#F58634' } };
+const EMP = { x5: { n: 'Plan X5', c: '#E3182D' }, motorplan: { n: 'MotorPlan', c: '#F58634' } };
 let D = store.get('x5_gestoria', null);
 if (D && (!D.usuario || D.usuario.nombre !== user.nombre)) D = null; // la copia guardada es de otro usuario
-let tab = 'ops', filtro = 'todas', actual = null, seleccion = null, cargando = false;
+let empVista = store.get('x5_gestoria_empresa', ''); if (!EMP[empVista]) empVista = '';
+let tab = 'ops', filtro = '', actual = null, seleccion = null, cargando = false;
 
 // Con señal débil el pedido puede quedar colgado: se corta a los «ms» y se informa, sin trabar la pantalla
 const post = async (b, ms) => {
@@ -351,6 +364,10 @@ const post = async (b, ms) => {
 // Los botones dependen del rol de la sesión, no de la respuesta del servidor (que puede tardar con poca señal)
 const EDITAN = ['Gerente Comercial', 'Gestoría'];
 const edita = () => D && typeof D.edita === 'boolean' ? D.edita : EDITAN.includes(user.rol);
+// Con el Code.gs anterior al v2.41 no hay seguimiento de entregas: la pantalla funciona como antes
+const conSeguimiento = () => !!(D && D.seguimiento);
+const pendiente = (o) => o.tipo === 'entrega' && !o.anulada && !(o.unidad_entregada && o.papeleria_entregada);
+const atrasada = (o) => pendiente(o) && !o.unidad_entregada && !!o.fecha && o.fecha < X5.hoyISO();
 const ajustes = () => (D && D.ajustes) || { empresas: {}, sucursales: ['Mendoza'] };
 const colorEmp = (id) => GDocs.empresa(ajustes(), id).color;
 const vencida = () => { store.del('x5_session'); X5.toast('Tu sesión venció. Ingresá de nuevo.', 'bad', 4000); setTimeout(() => location.replace('index.html?volver=gestoria.html'), 1500); };
@@ -413,14 +430,17 @@ function refrescar() {
 function vista(v) { ['v-lista', 'v-form', 'v-op', 'v-envio'].forEach(id => { $(id).hidden = id !== v; }); window.scrollTo(0, 0); if (v === 'v-op') requestAnimationFrame(escalar); }
 
 /* ── Envío y recepción de documentación (gestoria-envios.js) ── */
-const Envios = GEnvios({ post, edita, user, vencida, vista, datos: () => D, guardarCopia: () => store.set('x5_gestoria', D), sucursales: () => ajustes().sucursales, pintarLista: () => pintarLista() });
+const Envios = GEnvios({ post, edita, user, vencida, vista, datos: () => D, guardarCopia: () => store.set('x5_gestoria', D), sucursales: () => ajustes().sucursales, empresa: () => empVista, seguimiento: conSeguimiento, pintarLista: () => pintarLista() });
 let pedido = new URLSearchParams(location.search).get('envio'); // enlace del aviso de Telegram
 if (pedido || new URLSearchParams(location.search).get('ver') === 'envios') { tab = 'env'; document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x.dataset.tab === 'env')); }
 if (DEMO) $('tab-env').hidden = true;
 
 /* ── Lista ── */
 $('tabs').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; tab = b.dataset.tab; document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b)); pintarLista(); };
-$('filtro').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; filtro = b.dataset.f; document.querySelectorAll('#filtro button').forEach(x => x.classList.toggle('on', x === b)); pintarLista(); };
+const marcarEmpresa = () => document.querySelectorAll('#emp-vista button').forEach(x => { const on = x.dataset.e === empVista; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
+$('emp-vista').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; empVista = b.dataset.e; store.set('x5_gestoria_empresa', empVista); marcarEmpresa(); Envios.pintarContador(); pintarLista(); };
+marcarEmpresa(); $('emp-vista').hidden = DEMO;
+$('filtro').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; filtro = b.dataset.f; pintarLista(); };
 $('buscar').oninput = () => pintarLista();
 $('nueva-ent').onclick = () => abrirForm({ tipo: 'entrega' });
 $('nueva-resc').onclick = () => abrirForm({ tipo: 'rescision' });
@@ -431,33 +451,43 @@ function tarjeta(o) {
   const chips = [`<span class="chip"><span class="emp-dot"></span>${esc(e.n)}</span>`, `<span class="chip">${o.tipo === 'rescision' ? 'Rescisión' : (o.condicion === 'usado' ? 'Usado' : '0 km')}</span>`];
   if (o.anulada) chips.push('<span class="chip bad">Anulada</span>');
   else chips.push(o.legajo_url ? '<span class="chip ok">Legajo en Drive</span>' : '<span class="chip warn">Falta legajo firmado</span>');
+  if (conSeguimiento() && pendiente(o)) {
+    if (atrasada(o)) chips.push('<span class="chip bad">Atrasada</span>');
+    chips.push(`<span class="chip warn">${!o.unidad_entregada && !o.papeleria_entregada ? 'Falta entregar todo' : o.unidad_entregada ? 'Falta papelería' : 'Falta retirar el vehículo'}</span>`);
+  }
   if (o.sucursal) chips.push(`<span class="chip">${esc(o.sucursal)}</span>`);
-  return `<button class="op${o.anulada ? ' anulada' : ''}" data-id="${esc(o.id)}" style="--emp:${colorEmp(o.empresa)}"><div class="r1"><b>${esc(String(o.titular).toUpperCase())}</b><span class="f">${esc(GDocs.fechaNum(o.fecha))}</span></div><div class="v">${esc(unidad)}</div><div class="chips">${chips.join('')}</div></button>`;
+  return `<button class="op${o.anulada ? ' anulada' : ''}" data-id="${esc(o.id)}" style="--emp:${colorEmp(o.empresa)}"><div class="r1"><b>${esc(String(o.titular).toUpperCase())}</b><span class="f">${esc(GDocs.fechaNum(o.fecha) || 'sin fecha')}</span></div><div class="v">${esc(unidad)}</div><div class="chips">${chips.join('')}</div></button>`;
 }
 function pintarLista() {
-  $('t-ops').hidden = tab !== 'ops'; $('t-gar').hidden = tab !== 'gar'; $('t-aj').hidden = tab !== 'aj'; $('t-env').hidden = tab !== 'env';
+  $('t-ops').hidden = tab !== 'ops'; $('t-gar').hidden = tab !== 'gar'; $('t-aj').hidden = tab !== 'aj'; $('emp-vista').hidden = DEMO || tab === 'aj'; $('t-env').hidden = tab !== 'env';
   $('nueva-ent').hidden = $('nueva-resc').hidden = tab === 'env'; $('nuevo-env').hidden = tab !== 'env' || !Envios.disponible(); $('env-tg').hidden = !edita() || !Envios.disponible();
   if (tab === 'env') return Envios.pintarLista();
   if (tab === 'aj') return pintarAjustes();
   if (!D) { $('ops').innerHTML = $('gars').innerHTML = `<div class="empty"><span class="spinner"></span><p>${cargando ? 'Conectando con el servidor… Mientras tanto podés cargar una operación nueva.' : 'No se pudo traer la lista. Tocá ↻ para reintentar.'}</p></div>`; return; }
-  const ops = D.operaciones || [];
+  const ops = (D.operaciones || []).filter(o => !empVista || o.empresa === empVista), seg = conSeguimiento(), nPend = ops.filter(pendiente).length;
+  if (!filtro || (!seg && ['pendientes', 'hechas'].includes(filtro))) filtro = seg && nPend ? 'pendientes' : 'todas';
+  document.querySelectorAll('#filtro button').forEach(x => { x.classList.toggle('on', x.dataset.f === filtro); if ('seguimiento' in x.dataset) x.hidden = !seg; });
+  $('pend-n').textContent = nPend || ''; $('pend-n').hidden = !nPend;
   if (tab === 'gar') return pintarGarantias(ops);
   const q = norm($('buscar').value).trim();
   const lista = ops.filter(o => {
     if (filtro === 'anuladas') { if (!o.anulada) return false; } else if (o.anulada) return false;
-    if (filtro === 'x5' || filtro === 'motorplan') { if (o.empresa !== filtro) return false; }
+    if (filtro === 'pendientes' && !pendiente(o)) return false;
+    if (filtro === 'hechas' && (o.tipo !== 'entrega' || pendiente(o))) return false;
     if (filtro === 'entrega' || filtro === 'rescision') { if (o.tipo !== filtro) return false; }
     if (filtro === 'sin_legajo' && o.legajo_url) return false;
     if (!q) return true;
     return norm([o.titular, o.dni, o.dominio, o.chasis, o.motor, o.marca, o.modelo, o.contrato, o.sucursal].join(' ')).includes(q) || String(o.dni).replace(/\D/g, '').includes(q.replace(/\D/g, '') || '§');
   });
-  $('ops').innerHTML = lista.length ? lista.map(tarjeta).join('') : `<div class="empty">${ops.length ? 'No hay operaciones con ese filtro.' : 'Todavía no hay operaciones cargadas.' + (edita() ? '<br>Tocá <b>+ Entrega</b> o <b>+ Rescisión</b> para empezar.' : '')}</div>`;
+  // Pendientes: primero lo más viejo; lo que no tiene fecha, al final
+  if (filtro === 'pendientes') lista.sort((a, b) => (atrasada(b) - atrasada(a)) || (a.fecha || '9999').localeCompare(b.fecha || '9999'));
+  $('ops').innerHTML = lista.length ? lista.map(tarjeta).join('') : `<div class="empty">${ops.length ? (filtro === 'pendientes' && !q ? 'No queda nada pendiente de entregar.' : 'No hay operaciones con ese filtro.') : 'Todavía no hay operaciones cargadas.' + (edita() ? '<br>Tocá <b>+ Entrega</b> o <b>+ Rescisión</b> para empezar.' : '')}</div>`;
 }
 $('ops').onclick = $('gars').onclick = (e) => { const b = e.target.closest('.op'); if (!b) return; actual = D.operaciones.find(o => o.id === b.dataset.id); if (actual) { seleccion = null; pintarOperacion(); vista('v-op'); } };
 
 function pintarGarantias(ops) {
   const hoy = X5.hoyISO();
-  const gar = ops.filter(o => !o.anulada && o.tipo === 'entrega' && o.condicion === 'usado' && +o.garantia_dias > 0).map(o => ({ o, vence: GDocs.sumarDias(o.fecha, o.garantia_dias) }));
+  const gar = ops.filter(o => !o.anulada && o.tipo === 'entrega' && o.condicion === 'usado' && +o.garantia_dias > 0 && (!conSeguimiento() || o.unidad_entregada)).map(o => ({ o, vence: GDocs.sumarDias(o.fecha, o.garantia_dias) }));
   const vig = gar.filter(g => g.vence >= hoy).sort((a, b) => a.vence.localeCompare(b.vence));
   const dias = (iso) => Math.round((Date.parse(iso + 'T12:00:00') - Date.parse(hoy + 'T12:00:00')) / 864e5);
   $('gars').innerHTML = vig.length ? vig.map(g => { const d = dias(g.vence), o = g.o;
@@ -469,8 +499,9 @@ function pintarGarantias(ops) {
 function campo(id, label, valor, extra) { return `<div class="field ${extra && extra.cls || ''}" ${extra && extra.wrap || ''}><label for="f-${id}">${label}</label><input id="f-${id}" value="${esc(valor || '')}" ${extra && extra.attr || ''}>${extra && extra.hint ? `<span class="hint">${extra.hint}</span>` : ''}</div>`; }
 function abrirForm(o) {
   if (!edita()) return;
-  o = Object.assign({ empresa: 'x5', sucursal: ajustes().sucursales[0] || 'Mendoza', fecha: X5.hoyISO(), iva: 'Consumidor final', unidad_tipo: 'auto', condicion: 'usado', garantia_dias: '90', garantia_cubre: ['motor', 'caja', 'embrague'], docs: [] }, o);
-  if (o.tipo === 'rescision' && !o.id) o.empresa = 'motorplan';
+  const seguir = !o.id && o.tipo === 'entrega' && conSeguimiento(), sinRetirar = seguir || (conSeguimiento() && o.tipo === 'entrega' && !!o.id && !o.unidad_entregada);
+  o = Object.assign({ empresa: empVista || 'x5', sucursal: ajustes().sucursales[0] || 'Mendoza', fecha: X5.hoyISO(), iva: 'Consumidor final', unidad_tipo: 'auto', condicion: 'usado', garantia_dias: '90', garantia_cubre: ['motor', 'caja', 'embrague'], docs: [] }, o);
+  if (o.tipo === 'rescision' && !o.id) o.empresa = empVista || 'motorplan';
   const nuevo = !o.id, res = o.tipo === 'rescision';
   const suc = ajustes().sucursales.slice(); if (o.sucursal && !suc.includes(o.sucursal)) suc.push(o.sucursal);
   const segBtns = (name, opciones, v) => `<div class="seg ${name === 'empresa' ? 'emp-seg' : ''}" data-seg="${name}">${opciones.map(([val, t]) => `<button type="button" data-v="${val}" class="${String(v) === String(val) ? 'on' : ''}">${t}</button>`).join('')}</div>`;
@@ -478,26 +509,28 @@ function abrirForm(o) {
     <div class="form-h"><button class="x5-back" id="f-cancelar" aria-label="Cancelar"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><h2>${nuevo ? 'Nueva' : 'Editar'} ${res ? 'rescisión' : 'entrega'}</h2></div>
     <form id="frm" autocomplete="off" onsubmit="return false">
       <div class="card"><div class="card-title"><span><span class="dot"></span>Operación</span></div>
-        <div class="field"><label>Empresa</label>${segBtns('empresa', [['x5', 'X5'], ['motorplan', 'MotorPlan']], o.empresa)}</div>
+        ${seguir ? `<div class="field"><label>Estado</label>${segBtns('momento', [['pendiente', 'Por entregar'], ['hecha', 'Ya se entregó']], 'pendiente')}<span class="hint" id="f-mom-txt"></span></div>` : ''}
+        <div class="field"><label>Empresa</label>${segBtns('empresa', [['x5', 'Plan X5'], ['motorplan', 'MotorPlan']], o.empresa)}</div>
         <div class="grid3">
           <div class="field"><label for="f-sucursal">Sucursal</label><select id="f-sucursal">${suc.map(s => `<option ${s === o.sucursal ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></div>
-          ${campo('fecha', res ? 'Fecha de la carta' : 'Fecha de entrega', o.fecha, { attr: 'type="date" required' })}
-          ${res ? campo('contrato', 'N.º de título / contrato', o.contrato, { hint: 'Opcional' }) : campo('hora', 'Hora', o.hora, { attr: 'type="time"' })}
+          ${campo('fecha', res ? 'Fecha de la carta' : 'Fecha de entrega', o.fecha, { attr: 'type="date"', hint: sinRetirar ? '<span data-pend>Si todavía no se sabe, dejala vacía</span>' : '' })}
+          ${res ? campo('contrato', 'N.º de título / contrato', o.contrato, { hint: 'Opcional' }) : campo('hora', 'Hora', o.hora, { attr: 'type="time"', wrap: 'data-pend' })}
         </div>
-        ${res ? '' : campo('remito', 'Remito N.º', o.remito, { hint: 'Opcional' })}
+        ${res ? '' : campo('remito', 'Remito N.º', o.remito, { hint: 'Opcional', wrap: 'data-pend' })}
+        ${seguir ? '<label class="chk" data-hecha><input type="checkbox" id="f-papeles" checked>La papelería también se entregó</label>' : ''}
       </div>
       <div class="card"><div class="card-title"><span><span class="dot"></span>Titular</span></div>
         ${campo('titular', 'Apellido y nombres', o.titular, { attr: 'required autocapitalize="words"' })}
         <div class="grid2">${campo('dni', 'DNI', o.dni, { attr: 'inputmode="numeric"' })}${res ? campo('valor_nominal', 'Valor nominal ($)', o.valor_nominal, { attr: 'inputmode="numeric"' }) : campo('telefono', 'Teléfono', o.telefono, { attr: 'inputmode="tel"', hint: 'Opcional' })}</div>
-        ${res ? '' : `${campo('domicilio', 'Domicilio', o.domicilio, { hint: 'Calle, número y departamento' })}
-        <div class="field"><label for="f-iva">Condición frente al IVA</label><select id="f-iva">${['Consumidor final', 'Responsable inscripto', 'Monotributo', 'Exento'].map(x => `<option ${x === o.iva ? 'selected' : ''}>${x}</option>`).join('')}</select></div>`}
+        ${res ? '' : `<div data-pend>${campo('domicilio', 'Domicilio', o.domicilio, { hint: 'Calle, número y departamento' })}
+        <div class="field"><label for="f-iva">Condición frente al IVA</label><select id="f-iva">${['Consumidor final', 'Responsable inscripto', 'Monotributo', 'Exento'].map(x => `<option ${x === o.iva ? 'selected' : ''}>${x}</option>`).join('')}</select></div></div>`}
       </div>
       ${res ? '' : `
       <div class="card"><div class="card-title"><span><span class="dot"></span>Unidad</span></div>
         <div class="grid2"><div class="field"><label>Tipo</label>${segBtns('unidad_tipo', [['auto', 'Auto / camioneta'], ['moto', 'Moto']], o.unidad_tipo)}</div>
         <div class="field"><label>Condición</label>${segBtns('condicion', [['0km', '0 km'], ['usado', 'Usado']], o.condicion)}</div></div>
         <div class="grid3">${campo('marca', 'Marca', o.marca, { attr: 'style="text-transform:uppercase"' })}${campo('modelo', 'Modelo / versión', o.modelo, { attr: 'style="text-transform:uppercase"', cls: 'full-sm' })}${campo('color', 'Color', o.color, { attr: 'style="text-transform:uppercase"' })}</div>
-        <div class="grid2">${campo('chasis', 'Chasis', o.chasis, { attr: 'style="text-transform:uppercase" autocapitalize="characters"' })}${campo('motor', 'Motor', o.motor, { attr: 'style="text-transform:uppercase" autocapitalize="characters"' })}</div>
+        <div class="grid2" data-pend>${campo('chasis', 'Chasis', o.chasis, { attr: 'style="text-transform:uppercase" autocapitalize="characters"' })}${campo('motor', 'Motor', o.motor, { attr: 'style="text-transform:uppercase" autocapitalize="characters"' })}</div>
         <div class="grid3">
           <div class="field"><label for="f-dominio">Dominio</label><input id="f-dominio" value="${esc(o.dominio || '')}" style="text-transform:uppercase" maxlength="9"><label class="inline"><input type="checkbox" id="f-tramite" ${o.dominio ? '' : 'checked'}> En trámite</label></div>
           ${campo('anio', 'Año', o.anio, { attr: 'inputmode="numeric" maxlength="4"', wrap: 'data-usado' })}
@@ -509,7 +542,10 @@ function abrirForm(o) {
         <div data-gar><div class="field"><label>Cubre</label><div class="checks">${GDocs.COBERTURAS.map(c => `<label class="chk"><input type="checkbox" name="cob" value="${c.id}" ${(o.garantia_cubre || []).includes(c.id) ? 'checked' : ''}>${esc(c.txt)}</label>`).join('')}</div></div>
         ${campo('garantia_otra', 'Otro componente cubierto', o.garantia_otra, { hint: 'Opcional' })}</div>
       </div>
-      <div class="card"><div class="card-title"><span><span class="dot"></span>Documentación que se entrega</span></div>
+      ${seguir ? `<div class="card" data-hecha><div class="card-title"><span><span class="dot"></span>Legajo firmado en papel</span></div>
+        <label class="btn btn-ghost"><span id="f-leg-t">Elegir PDF o fotos</span><input type="file" id="f-legajo" accept="application/pdf,image/*" multiple hidden></label>
+        <span class="hint">Se sube al guardar. Si ahora no lo tenés, lo podés cargar después.</span></div>` : ''}
+      <div class="card" data-pend><div class="card-title"><span><span class="dot"></span>Documentación que se entrega</span></div>
         <div class="checks dos">${GDocs.DOCUMENTACION.map(d => `<label class="chk"><input type="checkbox" name="doc" value="${d.id}" ${(o.docs || []).includes(d.id) ? 'checked' : ''}>${esc(d.txt)}</label>`).join('')}</div>
         <div style="margin-top:10px">${campo('docs_otros', 'Otros documentos', o.docs_otros, { hint: 'Separados por coma' })}</div>
         ${campo('docs_nota', 'Observaciones', o.docs_nota, { hint: 'Ej.: el título se entrega cuando salga del registro' })}
@@ -520,14 +556,28 @@ function abrirForm(o) {
       <div class="card"><div class="card-title"><span><span class="dot"></span>Notas internas</span></div><textarea id="f-notas" placeholder="No salen en los documentos">${esc(o.notas || '')}</textarea></div>
       <div class="guardar"><button type="button" class="btn btn-ghost" id="f-cancelar2" style="flex:0 0 auto;width:auto">Cancelar</button><button type="button" class="btn" id="f-guardar">Guardar ${res ? 'rescisión' : 'entrega'}</button></div>
     </form>`;
-  const f = $('frm'), st = { empresa: o.empresa, unidad_tipo: o.unidad_tipo, condicion: o.condicion, garantia_dias: String(o.garantia_dias || '0') };
+  const f = $('frm'), st = { empresa: o.empresa, unidad_tipo: o.unidad_tipo, condicion: o.condicion, garantia_dias: String(o.garantia_dias || '0'), momento: 'pendiente' };
+  let archivos = [], garTocada = false;
   const sync = () => {
+    if (seguir) {
+      const hecha = st.momento === 'hecha';
+      f.querySelectorAll('[data-hecha]').forEach(el => { el.hidden = !hecha; });
+      f.querySelectorAll('[data-pend]').forEach(el => { el.hidden = hecha; });
+      $('f-mom-txt').textContent = hecha ? 'Carga corta, para entregas ya hechas y firmadas en papel.' : 'Queda en Pendientes hasta marcar el vehículo y la papelería.';
+    }
     f.querySelectorAll('[data-usado]').forEach(el => { el.hidden = st.condicion !== 'usado'; });
     const g = f.querySelector('[data-gar]'); if (g) g.hidden = st.garantia_dias === '0';
     if ($('f-tramite')) { $('f-dominio').disabled = $('f-tramite').checked; if ($('f-tramite').checked) $('f-dominio').value = ''; }
     if ($('f-recep')) $('f-recep').hidden = !$('f-otro').checked;
   };
-  f.querySelectorAll('[data-seg]').forEach(s => s.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; st[s.dataset.seg] = b.dataset.v; s.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); sync(); }));
+  f.querySelectorAll('[data-seg]').forEach(s => s.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; st[s.dataset.seg] = b.dataset.v; s.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    if (s.dataset.seg === 'garantia_dias') garTocada = true;
+    // En lo ya entregado la garantía arranca en «Sin garantía»: se carga solo la que figura en el papel firmado
+    // …y la fecha se pide, para que no quede la de hoy sin querer
+    if (s.dataset.seg === 'momento') { const x = $('f-fecha'); if (st.momento === 'hecha' && x.value === X5.hoyISO()) x.value = ''; else if (st.momento === 'pendiente' && !x.value) x.value = X5.hoyISO(); }
+    if (s.dataset.seg === 'momento' && !garTocada) { st.garantia_dias = st.momento === 'hecha' ? '0' : '90'; f.querySelectorAll('[data-seg="garantia_dias"] button').forEach(x => x.classList.toggle('on', x.dataset.v === st.garantia_dias)); }
+    sync(); }));
+  if ($('f-legajo')) $('f-legajo').onchange = (e) => { archivos = [...e.target.files]; $('f-leg-t').textContent = archivos.length ? (archivos.length === 1 ? archivos[0].name : archivos.length + ' archivos elegidos') : 'Elegir PDF o fotos'; };
   f.addEventListener('change', sync);
   f.addEventListener('input', (e) => {
     const id = e.target.id;
@@ -551,12 +601,15 @@ function abrirForm(o) {
         docs: [...f.querySelectorAll('input[name=doc]:checked')].map(i => i.value), docs_otros: val('docs_otros'), docs_nota: val('docs_nota'),
         receptor: $('f-otro').checked ? val('receptor') : '', receptor_dni: $('f-otro').checked ? val('receptor_dni') : '' });
     }
+    const hecha = seguir && st.momento === 'hecha';
+    if (seguir) { op.pendiente = !hecha; if (hecha) { op.falta_papeleria = !$('f-papeles').checked; Object.assign(op, { docs: [], docs_otros: '', docs_nota: '', receptor: '', receptor_dni: '' }); } }
     const falta = [];
     if (!op.titular) falta.push(['titular', 'el titular']);
-    if (!op.fecha) falta.push(['fecha', 'la fecha']);
+    if (!op.fecha && (hecha || !sinRetirar)) falta.push(['fecha', 'la fecha']);
     if (!res && !op.marca) falta.push(['marca', 'la marca']);
     if (!res && !op.modelo) falta.push(['modelo', 'el modelo']);
     if (falta.length) { X5.toast('Falta ' + falta.map(x => x[1]).join(', ') + '.', 'bad', 3500); $('f-' + falta[0][0]).focus(); return; }
+    if (hecha && op.fecha > X5.hoyISO()) { X5.toast(ERR.fecha_futura, 'bad', 4000); $('f-fecha').focus(); return; }
     const b = $('f-guardar'); b.disabled = true; b.textContent = 'Guardando…';
     try {
       const r = await post({ action: 'gestoria_guardar', op });
@@ -567,6 +620,7 @@ function abrirForm(o) {
       if (i >= 0) D.operaciones[i] = r.operacion; else D.operaciones.unshift(r.operacion);
       store.set('x5_gestoria', D); actual = r.operacion; seleccion = null;
       X5.toast('Guardado ✓', 'ok'); pintarOperacion(); vista('v-op');
+      if (hecha && archivos.length) subirLegajo(archivos);
     } catch (e) { X5.toast(ERR[e.message] || 'No se pudo guardar. Revisá la conexión.', 'bad', 4000); b.disabled = false; b.textContent = 'Guardar'; }
   };
   vista('v-form');
@@ -586,13 +640,43 @@ function faltantesEmpresa(o) {
   if (ids.includes('rescision')) { if (!e.cuit) f.push('CUIT'); if (!e.producto) f.push('nombre del título o contrato'); if (!e.articulo) f.push('artículo de rescate'); }
   return f;
 }
+function tarjetaSeguimiento(o, ro) {
+  const parte = (k, nombre, falta) => { const f = o[k + '_entregada'];
+    return `<div class="p"><div><b>${nombre}</b><span class="${f ? '' : 'falta'}">${f ? esc(GDocs.fechaNum(f) + (o[k + '_por'] ? ' · marcó ' + o[k + '_por'] : '')) : falta}</span></div>${ro ? '' : f ? `<button class="btn btn-ghost btn-sm" data-deshacer="${k}">Deshacer</button>` : `<button class="btn btn-ghost btn-sm" data-entregar="${k}">Marcar</button>`}</div>`; };
+  return `<div class="card"><div class="card-title"><span><span class="dot"></span>Seguimiento</span><span class="chip ${pendiente(o) ? (atrasada(o) ? 'bad' : 'warn') : 'ok'}">${pendiente(o) ? (atrasada(o) ? 'Atrasada' : 'Pendiente') : 'Entregada'}</span></div>
+    <div class="seguim" id="seguim">${parte('unidad', 'Vehículo', 'Pendiente de retiro')}${parte('papeleria', 'Papelería', 'Pendiente de entrega')}
+    ${!ro && !o.unidad_entregada && !o.papeleria_entregada ? '<button class="btn" data-entregar="unidad,papeleria">Se entregó todo</button>' : ''}</div></div>`;
+}
+function marcarEntrega(que, deshacer) {
+  const o = actual, d = $('dlg'), n = que.length > 1 ? 'el vehículo y la papelería' : que[0] === 'unidad' ? 'el vehículo' : 'la papelería';
+  d.innerHTML = `<div class="card-title"><span>${deshacer ? 'Volver a pendiente' : 'Marcar como entregado'}</span></div>
+    <p class="muted" style="font-size:.86rem;margin-top:0">${deshacer ? `Se borra la fecha en que se entregó ${n} y la operación vuelve a Pendientes.` : `¿Qué día se entregó ${n}?`}</p>
+    ${deshacer ? '' : campo('seg-fecha', 'Fecha', X5.hoyISO(), { attr: `type="date" max="${X5.hoyISO()}"` })}
+    <div class="row"><button class="btn btn-ghost" id="s-no">Cancelar</button><button class="btn" id="s-si">${deshacer ? 'Volver a pendiente' : 'Confirmar'}</button></div>`;
+  $('s-no').onclick = () => d.close();
+  $('s-si').onclick = async (ev) => {
+    const b = ev.currentTarget, fecha = deshacer ? '' : $('f-seg-fecha').value;
+    if (!deshacer && (!fecha || fecha > X5.hoyISO())) return X5.toast(fecha ? ERR.fecha_futura : ERR.falta_fecha, 'bad', 4000);
+    b.disabled = true;
+    try {
+      const r = await post({ action: 'gestoria_entregar', id: o.id, que, fecha, deshacer: !!deshacer });
+      if (r.error === 'sesion_vencida') return vencida();
+      if (!r.ok) throw new Error(r.error);
+      const i = D.operaciones.findIndex(x => x.id === o.id); if (i >= 0) D.operaciones[i] = r.operacion;
+      store.set('x5_gestoria', D); d.close();
+      X5.toast(deshacer ? 'Volvió a Pendientes' : pendiente(r.operacion) ? 'Marcado ✓ Sigue en Pendientes' : 'Entrega completa ✓', 'ok', 3500);
+      if (actual && actual.id === o.id) { actual = r.operacion; pintarOperacion(); }
+    } catch (e) { X5.toast(ERR[e.message] || 'No se pudo guardar. Revisá la conexión.', 'bad', 4000); b.disabled = false; }
+  };
+  d.showModal();
+}
 function pintarOperacion() {
   const o = actual; if (!o) return;
   if (!seleccion || seleccion.op !== o.id) seleccion = { op: o.id, ids: GDocs.aplicables(o), copias: {} };
   const e = GDocs.empresa(ajustes(), o.empresa), ro = !edita() || !!o.anulada;
   const filas = o.tipo === 'rescision'
     ? [['Empresa', e.nombre], ['Fecha', GDocs.fechaNum(o.fecha)], ['Titular', String(o.titular).toUpperCase()], ['DNI', o.dni], ['Título N.º', o.contrato || '—'], ['Valor nominal', o.valor_nominal ? '$' + o.valor_nominal : '—'], ['Sucursal', o.sucursal]]
-    : [['Empresa', e.nombre], ['Entrega', GDocs.fechaNum(o.fecha) + (o.hora ? ' · ' + o.hora : '')], ['Titular', String(o.titular).toUpperCase()], ['DNI', o.dni || '—'], ['Unidad', [o.marca, o.modelo, o.color].filter(Boolean).join(' ') + ' · ' + (o.condicion === 'usado' ? 'usado' : '0 km')],
+    : [['Empresa', e.nombre], [conSeguimiento() && !o.unidad_entregada ? 'Entrega prevista' : 'Entrega', (GDocs.fechaNum(o.fecha) || 'Sin fecha') + (o.hora ? ' · ' + o.hora : '')], ['Titular', String(o.titular).toUpperCase()], ['DNI', o.dni || '—'], ['Unidad', [o.marca, o.modelo, o.color].filter(Boolean).join(' ') + ' · ' + (o.condicion === 'usado' ? 'usado' : '0 km')],
       ['Chasis', o.chasis || '—'], ['Motor', o.motor || '—'], ['Dominio', o.dominio ? o.dominio.toUpperCase() : 'En trámite'], ['Garantía', o.condicion === 'usado' && +o.garantia_dias > 0 ? o.garantia_dias + ' días (vence ' + GDocs.fechaNum(GDocs.sumarDias(o.fecha, o.garantia_dias)) + ')' : '—'], ['Sucursal', o.sucursal]];
   if (o.notas) filas.push(['Notas', o.notas]);
   const falta = faltantesEmpresa(o);
@@ -604,6 +688,7 @@ function pintarOperacion() {
         ${o.anulada ? `<div class="card" style="border-color:var(--bad)"><b style="color:var(--bad)">Anulada</b><div class="muted" style="font-size:.84rem;margin-top:4px">${esc(o.anulada_por)} · ${esc(GDocs.fechaNum(o.anulada))}<br>${esc(o.anulada_motivo)}</div></div>` : ''}
         <div class="card resumen"><div class="card-title"><span><span class="dot" style="background:${e.color}"></span>Datos</span>${ro ? '' : '<button class="btn btn-ghost btn-sm" id="o-editar">Editar</button>'}</div>
           <dl>${filas.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></div>
+        ${o.tipo === 'entrega' && !o.anulada && conSeguimiento() ? tarjetaSeguimiento(o, ro) : ''}
         <div class="card"><div class="card-title"><span><span class="dot"></span>Documentos para firmar</span></div>
           <div class="docsel" id="docsel">${disponibles(o).map(id => `<label class="d"><input type="checkbox" value="${id}" ${seleccion.ids.includes(id) ? 'checked' : ''}><span>${esc(GDocs.DOCS[id].titulo)}</span><select data-copias="${id}"><option value="1" ${(seleccion.copias[id] || GDocs.DOCS[id].copias) == 1 ? 'selected' : ''}>1 copia</option><option value="2" ${(seleccion.copias[id] || GDocs.DOCS[id].copias) == 2 ? 'selected' : ''}>Original + duplicado</option></select></label>`).join('')}</div>
           ${falta.length ? `<div class="aviso">Faltan datos de ${esc(e.nombre)}: ${esc(falta.join(', '))}. Salen como línea para completar a mano.${edita() ? ' Cargalos en <b>Ajustes</b>.' : ''}</div>` : ''}
@@ -630,6 +715,7 @@ function pintarOperacion() {
     </div>`;
   $('o-volver').onclick = () => { actual = null; vista('v-lista'); pintarLista(); };
   if ($('o-editar')) $('o-editar').onclick = () => abrirForm(Object.assign({}, o));
+  if ($('seguim')) $('seguim').onclick = (ev) => { const b = ev.target.closest('button'); if (b) marcarEntrega((b.dataset.entregar || b.dataset.deshacer).split(','), !!b.dataset.deshacer); };
   $('docsel').onchange = (ev) => {
     const t = ev.target;
     if (t.dataset.copias) seleccion.copias[t.dataset.copias] = +t.value;
@@ -884,6 +970,7 @@ async function hojaConstancia(blob, W) {
 
 async function firmarEnPantalla() {
   const ids = seleccion.ids.slice(); if (!ids.length) return X5.toast('Elegí al menos un documento.', 'bad');
+  if (!actual.fecha) return X5.toast('Antes de firmar, cargá la fecha de entrega con Editar: sale en los documentos.', 'bad', 5000);
   const copias = {}; ids.forEach(id => { copias[id] = 1; });
   const W = { paso: 1, docs: GDocs.documentos(actual, ajustes(), ids, copias), quienes: GDocs.firmantes(actual, ids), consent: false, presencial: false, motivo: '', email: '', enviado: '', codigo: '' };
   W.fotos = W.quienes.map(() => ({})); W.ctrl = W.quienes.map(() => ({})); W.intentos = W.quienes.map(() => ({})); W.revisando = {};

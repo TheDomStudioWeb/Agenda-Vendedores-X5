@@ -27,6 +27,11 @@ T('lo que nos mandan se carga aunque no se sepa nada, y el aviso dice qué falta
   assert.strictEqual(alta(m, t, { origen: '' }).error, 'falta_lugar'); assert.strictEqual(alta(m, t, { medio: 'paloma' }).error, 'faltan_datos'); assert.strictEqual(alta(m, t, { fecha_envio: '24/10' }).error, 'falta_fecha');
   m.enviados.length = 0; alta(m, t, { guia: '' }, { adjuntos: ['guia'] }); assert(!/Falta saber/.test(m.enviados[0].text), 'la foto de la guía viene en camino');
 });
+T('la empresa del envío se guarda, es opcional y sale en el aviso', () => {
+  const m = crear(personal), t = tok(m, 'Gestora Laura'); m.enviados.length = 0; const e = alta(m, t, { empresa: 'motorplan' }).envio;
+  assert.strictEqual(e.empresa, 'motorplan'); assert(/MotorPlan/.test(m.enviados[0].text)); assert.strictEqual(alta(m, t).envio.empresa, ''); assert.strictEqual(alta(m, t, { empresa: 'otra' }).error, 'empresa_invalida');
+  assert.strictEqual(alta(m, t, { id: e.id }).envio.empresa, 'motorplan', 'una pantalla vieja no la borra');
+});
 T('editar no duplica ni vuelve a avisar', () => {
   const m = crear(personal), t = tok(m, 'Gestora Laura'), id = alta(m, t).envio.id; m.enviados.length = 0;
   assert(alta(m, t, { id, destinatario: 'Pedro' }).ok); const l = m.post({ action: 'gestoria_datos', token: t }).envios;
