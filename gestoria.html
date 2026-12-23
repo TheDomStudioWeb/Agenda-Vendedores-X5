@@ -675,8 +675,8 @@ function pintarOperacion() {
   if (!seleccion || seleccion.op !== o.id) seleccion = { op: o.id, ids: GDocs.aplicables(o), copias: {} };
   const e = GDocs.empresa(ajustes(), o.empresa), ro = !edita() || !!o.anulada;
   const filas = o.tipo === 'rescision'
-    ? [['Empresa', e.nombre], ['Fecha', GDocs.fechaNum(o.fecha)], ['Titular', String(o.titular).toUpperCase()], ['DNI', o.dni], ['Título N.º', o.contrato || '—'], ['Valor nominal', o.valor_nominal ? '$' + o.valor_nominal : '—'], ['Sucursal', o.sucursal]]
-    : [['Empresa', e.nombre], [conSeguimiento() && !o.unidad_entregada ? 'Entrega prevista' : 'Entrega', (GDocs.fechaNum(o.fecha) || 'Sin fecha') + (o.hora ? ' · ' + o.hora : '')], ['Titular', String(o.titular).toUpperCase()], ['DNI', o.dni || '—'], ['Unidad', [o.marca, o.modelo, o.color].filter(Boolean).join(' ') + ' · ' + (o.condicion === 'usado' ? 'usado' : '0 km')],
+    ? [['Empresa', (EMP[o.empresa] || EMP.x5).n], ['Fecha', GDocs.fechaNum(o.fecha)], ['Titular', String(o.titular).toUpperCase()], ['DNI', o.dni], ['Título N.º', o.contrato || '—'], ['Valor nominal', o.valor_nominal ? '$' + o.valor_nominal : '—'], ['Sucursal', o.sucursal]]
+    : [['Empresa', (EMP[o.empresa] || EMP.x5).n], [conSeguimiento() && !o.unidad_entregada ? 'Entrega prevista' : 'Entrega', (GDocs.fechaNum(o.fecha) || 'Sin fecha') + (o.hora ? ' · ' + o.hora : '')], ['Titular', String(o.titular).toUpperCase()], ['DNI', o.dni || '—'], ['Unidad', [o.marca, o.modelo, o.color].filter(Boolean).join(' ') + ' · ' + (o.condicion === 'usado' ? 'usado' : '0 km')],
       ['Chasis', o.chasis || '—'], ['Motor', o.motor || '—'], ['Dominio', o.dominio ? o.dominio.toUpperCase() : 'En trámite'], ['Garantía', o.condicion === 'usado' && +o.garantia_dias > 0 ? o.garantia_dias + ' días (vence ' + GDocs.fechaNum(GDocs.sumarDias(o.fecha, o.garantia_dias)) + ')' : '—'], ['Sucursal', o.sucursal]];
   if (o.notas) filas.push(['Notas', o.notas]);
   const falta = faltantesEmpresa(o);
@@ -691,7 +691,7 @@ function pintarOperacion() {
         ${o.tipo === 'entrega' && !o.anulada && conSeguimiento() ? tarjetaSeguimiento(o, ro) : ''}
         <div class="card"><div class="card-title"><span><span class="dot"></span>Documentos para firmar</span></div>
           <div class="docsel" id="docsel">${disponibles(o).map(id => `<label class="d"><input type="checkbox" value="${id}" ${seleccion.ids.includes(id) ? 'checked' : ''}><span>${esc(GDocs.DOCS[id].titulo)}</span><select data-copias="${id}"><option value="1" ${(seleccion.copias[id] || GDocs.DOCS[id].copias) == 1 ? 'selected' : ''}>1 copia</option><option value="2" ${(seleccion.copias[id] || GDocs.DOCS[id].copias) == 2 ? 'selected' : ''}>Original + duplicado</option></select></label>`).join('')}</div>
-          ${falta.length ? `<div class="aviso">Faltan datos de ${esc(e.nombre)}: ${esc(falta.join(', '))}. Salen como línea para completar a mano.${edita() ? ' Cargalos en <b>Ajustes</b>.' : ''}</div>` : ''}
+          ${falta.length ? `<div class="aviso">Faltan datos de ${esc((EMP[o.empresa] || EMP.x5).n)}: ${esc(falta.join(', '))}. Salen como línea para completar a mano.${edita() ? ' Cargalos en <b>Ajustes</b>.' : ''}</div>` : ''}
           <div class="acc">
             ${ro ? '' : '<button class="btn ancho" id="o-firmar">Firmar en pantalla</button>'}
             <button class="btn ${ro ? '' : 'btn-ghost '}ancho" id="o-pdf">Descargar PDF</button>
@@ -1129,7 +1129,7 @@ function pintarAjustes() {
   if (!edita()) { $('t-aj').innerHTML = ''; return; }
   const e = GDocs.empresa(ajustes(), ajEmp), base = GDocs.EMPRESAS_BASE[ajEmp];
   $('t-aj').innerHTML = `<div class="card"><div class="card-title"><span><span class="dot"></span>Datos de cada empresa</span></div>
-    <div class="seg emp-seg" id="aj-emp" style="margin-bottom:12px"><button data-v="x5" class="${ajEmp === 'x5' ? 'on' : ''}">X5</button><button data-v="motorplan" class="${ajEmp === 'motorplan' ? 'on' : ''}">MotorPlan</button></div>
+    <div class="seg emp-seg" id="aj-emp" style="margin-bottom:12px"><button data-v="x5" class="${ajEmp === 'x5' ? 'on' : ''}">Plan X5</button><button data-v="motorplan" class="${ajEmp === 'motorplan' ? 'on' : ''}">MotorPlan</button></div>
     <div class="grid2">${CAMPOS_AJ.map(([k, l]) => `<div class="field ${['razon', 'domicilio_legal', 'producto'].includes(k) ? 'full' : ''}"><label for="aj-${k}">${l}</label><input id="aj-${k}" ${k === 'color' ? 'type="color" style="height:46px;padding:4px"' : ''} value="${esc(e[k] || '')}" placeholder="${esc(base[k] || 'A completar')}"></div>`).join('')}
     <div class="field full"><label for="aj-leyenda">Leyenda legal (membrete de la rescisión)</label><textarea id="aj-leyenda" class="leyenda">${esc(e.leyenda || '')}</textarea></div></div>
     <span class="hint">Lo que quede vacío sale en los documentos como línea para completar a mano. El logo de cada empresa es el de la marca; para cambiarlo, pedíselo a The DOM Studio Web.</span></div>

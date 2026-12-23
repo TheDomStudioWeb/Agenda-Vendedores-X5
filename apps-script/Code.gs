@@ -3226,7 +3226,7 @@ function gestoriaGuardarLegajo_(sh, headers, fila, o, bytes, u, extra) {
 const HOJA_ENVIOS = 'GestoriaEnvios';
 const COL_ENVIOS = ['id', 'sentido', 'urgente', 'origen', 'destino', 'contenido', 'referencia', 'remitente', 'destinatario', 'medio', 'transporte', 'guia', 'fecha_envio', 'fecha_estimada', 'notas',
   'estado', 'recibido_por', 'recibido_fecha', 'recibido_como', 'recibido_nota', 'archivos', 'creado_por', 'creado', 'actualizado', 'actualizado_por', 'anulado_por', 'anulado_motivo', 'empresa'];
-const ENVIO_EMPRESAS = ['', 'x5', 'motorplan', 'ambas'];
+const ENVIO_EMPRESAS = ['x5', 'motorplan', 'ambas'];
 const ENVIO_EDITABLES = ['sentido', 'urgente', 'origen', 'destino', 'contenido', 'referencia', 'remitente', 'destinatario', 'medio', 'transporte', 'guia', 'fecha_envio', 'fecha_estimada', 'notas', 'empresa'];
 const ENVIO_SENTIDOS = ['recibimos', 'enviamos'];
 const ENVIO_MEDIOS = ['encomienda', 'mano', 'digital'];
@@ -3248,6 +3248,7 @@ function envioLeido_(r) {
   const o = {}; COL_ENVIOS.forEach(k => { o[k] = txtP_(r[k]); });
   try { o.archivos = JSON.parse(o.archivos || '[]'); } catch (e) { o.archivos = []; }
   o.urgente = o.urgente === 'si';
+  if (!o.empresa) o.empresa = 'x5'; // los envíos anteriores a la v2.41 son todos de Plan X5
   return o;
 }
 function enviosLista_() {

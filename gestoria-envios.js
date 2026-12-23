@@ -18,8 +18,8 @@ window.GEnvios = function (ctx) {
   let filtro = 'camino', actual = null, enForm = false;
 
   const EMPRESAS = { x5: 'Plan X5', motorplan: 'MotorPlan', ambas: 'Plan X5 y MotorPlan' };
-  // Los de «ambas» y los que no tienen empresa cargada se ven siempre, para que ninguno quede escondido
-  const deEmpresa = (e) => { const v = ctx.empresa(); return !v || !e.empresa || e.empresa === 'ambas' || e.empresa === v; };
+  // Los de «ambas» se ven con cualquiera de las dos; los anteriores a la v2.41 son todos de Plan X5
+  const deEmpresa = (e) => { const v = ctx.empresa(), s = e.empresa || 'x5'; return !v || s === 'ambas' || s === v; };
   const lista = () => { const d = ctx.datos(); return d && Array.isArray(d.envios) ? d.envios : null; };
   const anotar = (e) => { const l = lista(), i = l.findIndex(x => x.id === e.id); if (i >= 0) l[i] = e; else l.unshift(e); actual = e; ctx.guardarCopia(); };
   // Pide al servidor y deja el envío actualizado en la lista
@@ -46,7 +46,7 @@ window.GEnvios = function (ctx) {
     return f;
   }
   function chips(e) {
-    const c = ctx.seguimiento() ? [`<span class="chip">${EMPRESAS[e.empresa] || 'Sin empresa'}</span>`] : [];
+    const c = ctx.seguimiento() ? [`<span class="chip">${EMPRESAS[e.empresa] || EMPRESAS.x5}</span>`] : [];
     if (e.estado === 'anulado') c.push('<span class="chip bad">Anulado</span>');
     else if (e.estado === 'recibido') c.push(e.recibido_como === 'diferencias' ? '<span class="chip warn">Recibido con diferencias</span>' : '<span class="chip ok">Recibido</span>');
     else c.push(demorado(e) ? '<span class="chip bad">Demorado</span>' : '<span class="chip">En camino</span>');
@@ -173,6 +173,8 @@ window.GEnvios = function (ctx) {
     $('env-ok').onclick = async (ev) => {
       const envio = { id: e.id || '', sentido: st.sentido, medio: st.medio, empresa: st.empresa, urgente: $('n-urgente').checked };
       ['origen', 'destino', 'contenido', 'referencia', 'remitente', 'destinatario', 'transporte', 'guia', 'fecha_envio', 'fecha_estimada', 'notas'].forEach(k => { envio[k] = V(k); });
+      if (ctx.seguimiento() && !st.empresa) { X5.toast(ERR.empresa_invalida, 'bad', 4000); return f.querySelector('[data-seg="empresa"] button').focus(); }
+      if (!st.empresa) delete envio.empresa;
       const pide = ['origen', 'destino'].concat(st.sentido === 'enviamos' ? ['contenido', 'remitente', 'destinatario', 'fecha_envio'] : []).find(k => !envio[k]);
       if (pide) { X5.toast(['origen', 'destino'].includes(pide) ? ERR.falta_lugar : ERR.envio_incompleto, 'bad', 4500); return $('n-' + pide).focus(); }
       const subirAhora = cola.filter(x => x.tipo !== 'guia' || st.medio === 'encomienda');

@@ -1,7 +1,7 @@
 # Manual interno: Gestoría (Hub X5 Cuyo)
 
 ## Qué es
-Gestoría es el módulo del Hub donde se cargan las **entregas** y las **rescisiones** de **X5** y de **MotorPlan**. Con los datos de cada operación arma los documentos que firma el cliente, en hoja A4, para imprimir, descargar en PDF o editar en Word. Después se sube el legajo firmado, que queda guardado en Google Drive.
+Gestoría es el módulo del Hub donde se cargan las **entregas** y las **rescisiones** de **Plan X5** y de **MotorPlan**, las dos empresas que engloba X5 Argentina. Con los datos de cada operación arma los documentos que firma el cliente, en hoja A4, para imprimir, descargar en PDF o editar en Word. Después se sube el legajo firmado, que queda guardado en Google Drive.
 
 ## Quién lo usa
 | Rol | Ve | Carga, edita, sube legajos y cambia ajustes |
@@ -28,7 +28,7 @@ Cada documento lleva el logo y el color de la empresa elegida: rojo X5 o naranja
 ## Cómo se usa
 1. Entrar al Hub y tocar **Gestoría** (el usuario Gestoría entra directo).
 2. Tocar **+ Entrega** o **+ Rescisión**.
-3. Elegir la empresa (X5 o MotorPlan), la sucursal y la fecha.
+3. Elegir la empresa (Plan X5 o MotorPlan), la sucursal y la fecha.
 4. Cargar el titular: apellido y nombres, DNI, domicilio y condición frente al IVA.
 5. En una entrega, cargar la unidad: tipo (auto o moto), condición (0 km o usado), marca, modelo, color, chasis y motor. Si todavía no hay patente, dejar marcado **En trámite**.
 6. Si es usado: año, kilometraje y la garantía (plazo y qué cubre). Con «Sin garantía» no sale la hoja de garantía.
@@ -56,7 +56,7 @@ Cada entrega está **Pendiente** o **Entregada**. Queda entregada cuando están 
 ## Selector de empresa
 Arriba de la pantalla: **Todas**, **Plan X5** o **MotorPlan**. Se aplica a Operaciones, Envíos y Garantías, se combina con los demás filtros y cada celular recuerda la última elección. No limita permisos: cualquier usuario de Gestoría puede ver las dos empresas.
 
-En los envíos se elige **Plan X5**, **MotorPlan** o **Ambas**. Los de «Ambas» y los que dicen «Sin empresa» se ven siempre, para que ninguno quede escondido. A los anteriores se les pone la empresa con **Editar**.
+En los envíos se elige **Plan X5**, **MotorPlan** o **Ambas**. Es obligatorio, y los de «Ambas» se ven con cualquiera de las dos. Los envíos cargados antes de la v2.41 figuran como **Plan X5**; si alguno no lo es, se corrige con **Editar**.
 
 ## Firma en pantalla
 - En cada operación, **Firmar en pantalla** (o, al tocar **Descargar PDF** o **Compartir**, la opción **En pantalla, ahora**).
