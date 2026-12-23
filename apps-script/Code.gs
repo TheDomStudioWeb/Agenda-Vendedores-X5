@@ -14,6 +14,8 @@
  *  - Respuestas con { ok: true/false } para que la app sepa si se guardó.
  *
  *
+ * v2.42: DOMino Vida: cada persona puede ver sus propias entrevistas en su agenda personal (acciones «vida_llave» y «vida»), con una
+ *       llave de solo lectura que no abre sesión. Solo nombre, día, hora, lugar y estado. VIDA_SERIE anula todas las llaves.
  * v2.41: Gestoría: cada entrega queda pendiente o entregada, con el vehículo y la papelería por separado (columnas nuevas en «Gestoria»);
  *       entregas ya hechas, entregas a futuro sin fecha y empresa (X5, MotorPlan o ambas) en los envíos.
  * v2.40: Gestoría: envío y recepción de documentación (hoja «GestoriaEnvios»): qué se manda, quién, a nombre de quién y por dónde;
@@ -209,6 +211,9 @@ function doPost(e) {
       return json_(r);
     }
 
+    // DOMino Vida (sin sesión: con la llave personal de solo lectura)
+    if (body.action === 'vida') return json_(vidaDatos_(body));
+
     const usuario = body.token ? validarToken_(body.token) : null;
     if (!usuario) return json_({ ok: false, error: 'sesion_vencida' });
 
@@ -240,6 +245,7 @@ function doPost(e) {
 
     // Lectura de datos y enlace de Telegram (la sesión viaja en el cuerpo, no en la dirección)
     if (body.action === 'datos') { if (!usuario) return json_({ ok: false, error: 'sesion_vencida' }); return json_(armarDatos_(usuario)); }
+    if (body.action === 'vida_llave') return json_({ ok: true, llave: vidaLlave_(usuario.nombre) });
     if (body.action === 'telegram_link') { if (!usuario) return json_({ ok: false, error: 'sesion_vencida' }); return json_(linkTelegram_(usuario.nombre)); }
 
     // Ingreso y egreso del personal (la hora la pone el servidor)
@@ -684,7 +690,7 @@ function armarDatos_(usuario) {
     agenda = agenda.filter(a => puedeVer(a.asesor));
     leads = leads.filter(l => puedeVer(l.asignado_a));
   }
-  const out = { ok: true, agenda: agenda, leads: leads, personal: personal, flota: flota, usuario: usuario || undefined, servidor: new Date().toISOString() };
+  const out = { ok: true, agenda: agenda, leads: leads, personal: personal, flota: flota, usuario: usuario || undefined, servidor: new Date().toISOString(), vida: true };
   try { out.solicitudes = usuario ? listarSolicitudes_(usuario) : []; } catch (e) { out.solicitudes = []; }
   try { out.plantillas = JSON.parse(PropertiesService.getScriptProperties().getProperty('PLANTILLAS') || 'null'); } catch (e) { out.plantillas = null; }
   try { out.padrinos_saludar = padrinosParaSaludar_(usuario).length; } catch (e) { out.padrinos_saludar = 0; }
@@ -3896,4 +3902,36 @@ function tarjetaFoto_(body, u) {
   sh.getRange(f, 2, 1, 2).setValues([[foto, Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd/MM/yyyy HH:mm')]]);
   CacheService.getScriptCache().remove('tarjeta_' + slugNombre_(nombre));
   return { ok: true };
+}
+
+// ── DOMino Vida: las entrevistas propias, para verlas en la agenda personal ──────────
+// La llave es de solo lectura y sirve solo para esto: no abre sesión. Se corta si la persona deja de estar
+// activa. Para anular todas las llaves juntas, cambiar la propiedad VIDA_SERIE del script (por ejemplo, a 2).
+// Nunca salen leads, teléfonos, vehículos, montos ni notas.
+function vidaFirma_(datos) {
+  return firma_('vida:' + (PropertiesService.getScriptProperties().getProperty('VIDA_SERIE') || '1') + ':' + datos);
+}
+function vidaLlave_(nombre) {
+  const datos = Utilities.base64EncodeWebSafe(Utilities.newBlob(nombre).getBytes()).replace(/=+$/, '');
+  return datos + '.' + vidaFirma_(datos);
+}
+function vidaPersona_(llave) {
+  const x = String(llave || '').split('.');
+  if (x.length !== 2 || !x[0] || vidaFirma_(x[0]) !== x[1]) return null;
+  const nombre = Utilities.newBlob(Utilities.base64DecodeWebSafe(x[0])).getDataAsString();
+  const p = personalLimpio_().find(y => String(y.nombre) === nombre);
+  return p && String(p.estado) === 'Activo' ? p : null;
+}
+function vidaDatos_(body) {
+  const persona = vidaPersona_(body.k), esDia = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v));
+  if (!persona) return { ok: false, error: 'clave' };
+  if (!esDia(body.desde) || !esDia(body.hasta)) return { ok: false, error: 'fecha_invalida' };
+  const items = leerHoja_(HOJAS.agenda)
+    .filter(a => mismoNombre_(a.asesor, persona.nombre) && a.id && String(a.fecha) >= body.desde && String(a.fecha) <= body.hasta)
+    .slice(0, 300)
+    .map(a => ({
+      id: String(a.id), n: 'Entrevista con ' + (String(a.cliente || '').trim() || 'cliente'), fecha: String(a.fecha), hora: String(a.hora || ''),
+      dur: 60, lugar: String(a.lugar || ''), estado: a.estado === 'realizado' ? 'hecho' : a.estado === 'cancelado' ? 'cancelado' : 'activo'
+    }));
+  return { ok: true, items: items };
 }
