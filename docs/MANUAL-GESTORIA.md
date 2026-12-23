@@ -54,8 +54,31 @@ Cada documento lleva el logo y el color de la empresa elegida: rojo X5 o naranja
 - **Abrir legajo** lo muestra dentro del Hub, a pantalla completa, sin ir a Drive. Gerencia y Gestoría tienen el botón **Descargar**; Supervisor y Director Comercial solo lo miran. Hace falta conexión. (v2.33)
 - En la lista, cada operación muestra **Legajo en Drive** o **Falta legajo firmado**. El filtro **Sin legajo** muestra las pendientes.
 
+## Envío y recepción de documentación (pestaña Envíos, v2.40)
+Sirve para que ningún envío llegue sin que se sepa **qué es, quién lo mandó, a nombre de quién y cuándo**. Cargan Gerencia y Gestoría; Supervisor y Director Comercial solo miran (abren los archivos, sin descargar).
+
+**Informar un envío**
+1. Gestoría → **Envíos** → **+ Envío**.
+2. Elegir **Nos mandan** (por ejemplo, casa central a Mendoza) o **Mandamos**, y tildar **Es urgente** si corresponde.
+3. Cargar qué contiene, el cliente o dominio (opcional), quién lo manda y a nombre de quién va.
+4. Elegir cómo va: **Encomienda** (transporte y n.º de guía), **En mano** (quién lo lleva) o **Digital** (solo archivos).
+5. Adjuntar la **guía** o la **documentación**: PDF, o fotos JPG o PNG, hasta 20 MB cada una y 20 por envío.
+6. **Informar envío**. A Gerencia y a Gestoría les llega un aviso por Telegram, menos a quien lo cargó.
+
+**Si no se saben los datos:** un envío que nos mandan se puede cargar igual, aunque falte todo. Queda marcado con lo que falta averiguar, y **Pedir los datos por WhatsApp** arma el mensaje con esa lista. En lo que mandamos nosotros, el contenido, quién lo manda, a nombre de quién y la fecha son obligatorios.
+
+**Al recibirlo:** abrir el envío y tocar **Confirmar recepción**: quién lo recibió, la fecha y si llegó completo o con diferencias (en ese caso hay que escribir cuáles). Se puede sumar una foto. También sale aviso por Telegram.
+
+**Descargar:** cada archivo tiene **Abrir** y **Descargar**. Quedan en Drive, en **Legajos Gestoría X5 Cuyo / Envíos / año-mes**.
+
+**Filtros:** En camino (urgentes primero), Faltan datos, Recibidos, Todos y Anulados. **Demorado** aparece cuando pasó la fecha estimada y nadie confirmó la recepción. El número rojo de la pestaña es la cantidad de envíos en camino.
+
+**Avisos por Telegram:** cada persona los activa una vez con **Recibir los avisos por Telegram**, al pie de la lista. Sin eso, no le llegan.
+
+**Errores de carga:** se corrigen con **Editar**; si sobra, se **anula** con un motivo (no se borra).
+
 ## Otras pestañas
-- **Garantías vigentes**: las garantías de usados que todavía no vencieron, de la más próxima a vencer a la más lejana, con los días que les quedan. En amarillo las que vencen en 7 días o menos.
+- **Garantías**: las garantías de usados que todavía no vencieron, de la más próxima a vencer a la más lejana, con los días que les quedan. En amarillo las que vencen en 7 días o menos.
 - **Ajustes** (Gerencia y Gestoría): datos de cada empresa (razón social, domicilio, CUIT, leyenda legal del membrete, teléfono y mail de reclamos, datos de la carta de rescisión, jurisdicción y días para entregar la documentación) y la lista de sucursales. Lo que queda vacío sale en los documentos como línea para completar a mano.
 
 ## Anular
@@ -71,6 +94,8 @@ El control de la unidad usada (recepción o entrega) se sigue haciendo con **X5 
 - **¿Se numeran los documentos?** No. Cada legajo se identifica por su nombre: Titular-Auto-Sucursal.
 
 ## Puesta en marcha (una sola vez)
+Para los envíos (v2.40): pegar el `Code.gs` nuevo y publicar una **Nueva versión**. La hoja **GestoriaEnvios** y la carpeta **Envíos** se crean solas con la primera carga.
+
 1. Pegar el `Code.gs` nuevo en Apps Script y publicar una **Nueva versión** de la implementación actual.
 2. La primera vez que alguien sube un legajo, Apps Script crea la carpeta **Legajos Gestoría X5 Cuyo** en el Drive de la cuenta dueña del script.
 3. Crear los usuarios con rol `Gestoría` en la hoja Personal.

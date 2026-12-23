@@ -1,8 +1,8 @@
 /* =====================================================================
    X5 Cuyo · Hub Comercial — Visor de PDF a pantalla completa
-   Dibuja las páginas con pdf.js (libs/), sin el visor del navegador:
+   Dibuja las páginas con pdf.js (libs/), sin el visor del navegador (las fotos, tal cual):
    así a quien solo consulta no le aparece la opción de descargar.
-   Uso: X5Visor.abrir('Título', async () => ({ ok, pdf: base64, nombre, descarga }))
+   Uso: X5Visor.abrir('Título', async () => ({ ok, pdf: base64, nombre, descarga, mime }))
    ===================================================================== */
 (function () {
   'use strict';
@@ -43,7 +43,7 @@
     el.querySelector('#x5v-c').addEventListener('contextmenu', (e) => e.preventDefault());
     el.querySelector('#x5v-dl').onclick = () => {
       if (!actual || !actual.blob) return;
-      if (window.X5 && X5.guardarArchivo) X5.guardarArchivo(actual.blob, actual.nombre).then(() => X5.toast && X5.toast('PDF descargado', 'ok'));
+      if (window.X5 && X5.guardarArchivo) X5.guardarArchivo(actual.blob, actual.nombre).then(() => X5.toast && X5.toast('Archivo descargado', 'ok'));
       else { const a = document.createElement('a'); a.href = URL.createObjectURL(actual.blob); a.download = actual.nombre; a.click(); }
     };
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && el && !el.hidden) cerrar(); });
@@ -66,8 +66,13 @@
       if (actual !== yo) return;
       const bytes = Uint8Array.from(atob(r.pdf), ch => ch.charCodeAt(0));
       yo.nombre = r.nombre || 'documento.pdf';
-      yo.blob = r.descarga ? new Blob([bytes], { type: 'application/pdf' }) : null;
+      yo.blob = r.descarga ? new Blob([bytes], { type: r.mime || 'application/pdf' }) : null;
       dl.hidden = !r.descarga;
+      if (/^image\//.test(r.mime || '')) {
+        const im = new Image(); im.src = `data:${r.mime};base64,${r.pdf}`; await im.decode(); if (actual !== yo) return;
+        const cv = document.createElement('canvas'); cv.width = im.naturalWidth; cv.height = im.naturalHeight; cv.getContext('2d').drawImage(im, 0, 0);
+        cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', titulo || 'Foto'); c.innerHTML = ''; c.appendChild(cv); return;
+      }
       const doc = await lib.getDocument({ data: bytes }).promise;
       c.innerHTML = '';
       const ancho = Math.min(c.clientWidth - 24, 900), dpr = Math.min(window.devicePixelRatio || 1, 2);

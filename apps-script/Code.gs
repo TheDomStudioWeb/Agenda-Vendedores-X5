@@ -14,6 +14,8 @@
  *  - Respuestas con { ok: true/false } para que la app sepa si se guardó.
  *
  *
+ * v2.40: Gestoría: envío y recepción de documentación (hoja «GestoriaEnvios»): qué se manda, quién, a nombre de quién y por dónde;
+ *       foto o PDF de la guía y documentación digital en Drive (carpeta «Envíos»), confirmación de recepción y avisos por Telegram.
  * v2.39: Pactador: el responsable de la entrevista pactada es Gerencia o un Jefe de Ventas (ya no un vendedor directo).
  * v2.38: rol «Pactador» (vendedor setter): solo carga, edita y maneja sus leads y pacta la entrevista a un vendedor o jefe
  *       (la entrevista queda a nombre de ese vendedor, con el teléfono del lead y quién la pactó en «pactado_por»; aviso por
@@ -232,7 +234,7 @@ function doPost(e) {
     // Rol «Control»: únicamente mira el gestor de contratos (ver todo, sin modificar nada ni entrar al CRM)
     if (esControl_(usuario) && ['contratos_datos', 'contratos_precios'].indexOf(String(body.action)) < 0) return json_({ ok: false, error: 'sin_permiso' });
     // Rol «Supervisor»: mira todo (CRM completo y contratos) y nada más. Solo se aceptan pedidos de lectura; cualquier otra acción se rechaza acá, antes de tocar la planilla
-    if (esSupervisor_(usuario) && !(esDirector_(usuario) && String(body.action).indexOf('radar_') === 0) && ['datos', 'contratos_datos', 'contratos_precios', 'asistencia_datos', 'padrinos_datos', 'radar_datos', 'entreno_datos', 'gestoria_datos', 'solicitudes_datos', 'solicitud_detalle', 'solicitud_pdf', 'legajos_lista', 'legajo_archivo', 'gestoria_legajo_ver'].indexOf(String(body.action)) < 0) return json_({ ok: false, error: 'sin_permiso' });
+    if (esSupervisor_(usuario) && !(esDirector_(usuario) && String(body.action).indexOf('radar_') === 0) && ['datos', 'contratos_datos', 'contratos_precios', 'asistencia_datos', 'padrinos_datos', 'radar_datos', 'entreno_datos', 'gestoria_datos', 'solicitudes_datos', 'solicitud_detalle', 'solicitud_pdf', 'legajos_lista', 'legajo_archivo', 'gestoria_legajo_ver', 'gestoria_envio_ver'].indexOf(String(body.action)) < 0) return json_({ ok: false, error: 'sin_permiso' });
 
     // Lectura de datos y enlace de Telegram (la sesión viaja en el cuerpo, no en la dirección)
     if (body.action === 'datos') { if (!usuario) return json_({ ok: false, error: 'sesion_vencida' }); return json_(armarDatos_(usuario)); }
@@ -2984,9 +2986,17 @@ function despacharGestoria_(body, u) {
   const a = String(body.action);
   if (a === 'gestoria_datos') return gestoriaDatos_(u);
   if (a === 'gestoria_legajo_ver') return gestoriaLegajoVer_(body, u);
+  if (a === 'gestoria_envio_ver') return envioVer_(body, u);
   if (!gestoriaEdita_(u)) return { ok: false, error: 'sin_permiso' };
+  if (a === 'gestoria_telegram') return linkTelegram_(u.nombre);
+  const avisos = []; // salen después de liberar el lock
   const lock = LockService.getScriptLock(); lock.waitLock(30000);
   try {
+    if (a === 'gestoria_envio_guardar') return envioGuardar_(body, u, avisos);
+    if (a === 'gestoria_envio_archivo') return envioArchivo_(body, u);
+    if (a === 'gestoria_envio_quitar') return envioQuitar_(body, u);
+    if (a === 'gestoria_envio_recibir') return envioRecibir_(body, u, avisos);
+    if (a === 'gestoria_envio_anular') return envioAnular_(body, u);
     if (a === 'gestoria_guardar') return gestoriaGuardar_(body, u);
     if (a === 'gestoria_anular') return gestoriaAnular_(body, u);
     if (a === 'gestoria_ajustes') return gestoriaAjustesGuardar_(body, u);
@@ -2995,7 +3005,10 @@ function despacharGestoria_(body, u) {
     if (a === 'gestoria_firma_codigo') return firmaCodigo_(body, u);
     if (a === 'gestoria_firma_cerrar') return firmaCerrar_(body, u);
     return { ok: false, error: 'accion_invalida' };
-  } finally { lock.releaseLock(); }
+  } finally {
+    lock.releaseLock();
+    avisos.forEach(fn => { try { fn(); } catch (e) { console.warn('Aviso no enviado: ' + e); } });
+  }
 }
 
 function gestoriaAjustes_() {
@@ -3018,7 +3031,7 @@ function gestoriaFila_(r) {
 function gestoriaDatos_(u) {
   hojaGestoria_();
   const ops = leerHoja_(HOJA_GESTORIA).map(gestoriaFila_).filter(o => o.id).sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)) || String(b.id).localeCompare(String(a.id)));
-  return { ok: true, usuario: { nombre: u.nombre, rol: u.rol }, edita: gestoriaEdita_(u), operaciones: ops, ajustes: gestoriaAjustes_(), servidor: new Date().toISOString() };
+  return { ok: true, usuario: { nombre: u.nombre, rol: u.rol }, edita: gestoriaEdita_(u), operaciones: ops, envios: enviosLista_(), ajustes: gestoriaAjustes_(), servidor: new Date().toISOString() };
 }
 
 function gestoriaCelda_(k, v) {
@@ -3138,6 +3151,158 @@ function gestoriaGuardarLegajo_(sh, headers, fila, o, bytes, u, extra) {
   const put = (h, v) => sh.getRange(fila, headers.indexOf(h) + 1).setValue(v);
   put('legajo_url', url); put('legajo_fecha', cuando); put('legajo_por', u.nombre);
   return { ok: true, url, nombre, fecha: Utilities.formatDate(cuando, Session.getScriptTimeZone(), "yyyy-MM-dd'T'HH:mm:ss"), por: u.nombre, reemplazo: !!previo };
+}
+
+
+// ── Envío y recepción de documentación (v2.40) ────────────────────
+// Cada envío dice qué va, quién lo mandó, a nombre de quién y por dónde. Lo que no se sabe queda señalado como faltante.
+// Los archivos (guía, documentación digital, foto de lo recibido) van a Drive: «Legajos Gestoría X5 Cuyo / Envíos / año-mes».
+const HOJA_ENVIOS = 'GestoriaEnvios';
+const COL_ENVIOS = ['id', 'sentido', 'urgente', 'origen', 'destino', 'contenido', 'referencia', 'remitente', 'destinatario', 'medio', 'transporte', 'guia', 'fecha_envio', 'fecha_estimada', 'notas',
+  'estado', 'recibido_por', 'recibido_fecha', 'recibido_como', 'recibido_nota', 'archivos', 'creado_por', 'creado', 'actualizado', 'actualizado_por', 'anulado_por', 'anulado_motivo'];
+const ENVIO_EDITABLES = ['sentido', 'urgente', 'origen', 'destino', 'contenido', 'referencia', 'remitente', 'destinatario', 'medio', 'transporte', 'guia', 'fecha_envio', 'fecha_estimada', 'notas'];
+const ENVIO_SENTIDOS = ['recibimos', 'enviamos'];
+const ENVIO_MEDIOS = ['encomienda', 'mano', 'digital'];
+const ENVIO_TIPOS_ARCHIVO = { guia: 'Guía', documentacion: 'Documentación', recepcion: 'Recepción' };
+const ENVIO_MAX_ARCHIVOS = 20;
+const FECHA_ISO_ = /^\d{4}-\d{2}-\d{2}$/;
+
+function hojaEnvios_() { return hojaContratos_(HOJA_ENVIOS, COL_ENVIOS); }
+function envioAhora_() { const d = new Date(); return diaA_(d) + ' ' + horaA_(d); }
+// Todo se guarda como texto: Sheets no convierte guías largas ni fechas
+function envioCelda_(k, v) {
+  if (k === 'archivos') return v ? "'" + v : '';
+  const largo = ['contenido', 'notas', 'recibido_nota', 'anulado_motivo'].indexOf(k) > -1;
+  let t = String(v == null ? '' : v);
+  t = (largo ? t.replace(/[ \t]+/g, ' ') : t.replace(/\s+/g, ' ')).trim().slice(0, largo ? 1500 : 160);
+  return t ? "'" + t : '';
+}
+function envioLeido_(r) {
+  const o = {}; COL_ENVIOS.forEach(k => { o[k] = txtP_(r[k]); });
+  try { o.archivos = JSON.parse(o.archivos || '[]'); } catch (e) { o.archivos = []; }
+  o.urgente = o.urgente === 'si';
+  return o;
+}
+function enviosLista_() {
+  return leerHoja_(HOJA_ENVIOS).map(envioLeido_).filter(o => o.id).sort((a, b) => b.id.localeCompare(a.id)).slice(0, 1000);
+}
+function envioFila_(id) {
+  const sh = hojaEnvios_(), headers = asegurarColumnas_(sh, COL_ENVIOS), fila = buscarFila_(sh, String(id || '').trim());
+  if (fila < 0) return null;
+  const vals = sh.getRange(fila, 1, 1, headers.length).getValues()[0], r = {};
+  headers.forEach((h, i) => { r[h] = normalizar_(vals[i], Session.getScriptTimeZone(), h); });
+  return { sh, headers, fila, e: envioLeido_(r) };
+}
+function envioEscribir_(x, u) {
+  x.e.actualizado = envioAhora_(); x.e.actualizado_por = u.nombre;
+  const fila = x.headers.map(h => COL_ENVIOS.indexOf(h) < 0 ? '' : envioCelda_(h, h === 'archivos' ? (x.e.archivos.length ? JSON.stringify(x.e.archivos) : '') : h === 'urgente' ? (x.e.urgente ? 'si' : 'no') : x.e[h]));
+  if (x.fila > 0) x.sh.getRange(x.fila, 1, 1, x.headers.length).setValues([fila]); else x.sh.appendRow(fila);
+  return { ok: true, envio: x.e };
+}
+function envioFaltan_(e, adjuntos) {
+  const f = [], hay = (t) => e.archivos.some(a => a.tipo === t) || (adjuntos || []).indexOf(t) > -1;
+  if (!e.contenido) f.push('qué contiene');
+  if (!e.remitente) f.push('quién lo mandó');
+  if (!e.destinatario) f.push('a nombre de quién');
+  if (!e.fecha_envio) f.push('cuándo salió');
+  if (e.medio === 'digital') { if (!hay('documentacion')) f.push('los archivos'); }
+  else {
+    if (!e.transporte) f.push('quién lo trae');
+    if (e.medio === 'encomienda' && !e.guia && !hay('guia')) f.push('la guía');
+  }
+  return f;
+}
+
+function envioGuardar_(body, u, avisos) {
+  const d = body.envio || {}, id = String(d.id || '').trim();
+  let x;
+  if (id) {
+    x = envioFila_(id); if (!x) return { ok: false, error: 'no_encontrado' };
+    if (x.e.estado === 'anulado') return { ok: false, error: 'anulada' };
+  } else {
+    const sh = hojaEnvios_(); x = { sh, headers: asegurarColumnas_(sh, COL_ENVIOS), fila: 0, e: envioLeido_({ id: 'E' + Date.now(), estado: 'en_camino', creado_por: u.nombre, creado: envioAhora_() }) };
+  }
+  const e = Object.assign({}, x.e);
+  ENVIO_EDITABLES.forEach(k => { if (Object.prototype.hasOwnProperty.call(d, k)) e[k] = k === 'urgente' ? d[k] === true : txtP_(envioCelda_(k, d[k])); });
+  if (ENVIO_SENTIDOS.indexOf(e.sentido) < 0 || ENVIO_MEDIOS.indexOf(e.medio) < 0) return { ok: false, error: 'faltan_datos' };
+  if (!e.origen || !e.destino) return { ok: false, error: 'falta_lugar' };
+  if ([e.fecha_envio, e.fecha_estimada].some(f => f && !FECHA_ISO_.test(f))) return { ok: false, error: 'falta_fecha' };
+  // Lo que mandamos nosotros se carga completo; lo que nos mandan se puede cargar aunque falten datos
+  if (e.sentido === 'enviamos' && (!e.contenido || !e.remitente || !e.destinatario || !e.fecha_envio)) return { ok: false, error: 'envio_incompleto' };
+  if (e.medio === 'digital') { e.transporte = ''; e.guia = ''; e.fecha_estimada = ''; }
+  x.e = e;
+  const r = envioEscribir_(x, u);
+  if (!id) { const adj = Array.isArray(body.adjuntos) ? body.adjuntos : []; avisos.push(() => avisarEnvio_(e, u, 'nuevo', envioFaltan_(e, adj))); }
+  return r;
+}
+
+function envioArchivo_(body, u) {
+  const x = envioFila_(body.id); if (!x) return { ok: false, error: 'no_encontrado' };
+  if (x.e.estado === 'anulado') return { ok: false, error: 'anulada' };
+  const tipo = String(body.tipo || ''); if (!Object.prototype.hasOwnProperty.call(ENVIO_TIPOS_ARCHIVO, tipo)) return { ok: false, error: 'faltan_datos' };
+  if (x.e.archivos.length >= ENVIO_MAX_ARCHIVOS) return { ok: false, error: 'muchos_archivos' };
+  let bytes; try { bytes = Utilities.base64Decode(String(body.datos || '').replace(/^data:[^,]*,/, '')); } catch (e) { return { ok: false, error: 'archivo_invalido' }; }
+  if (bytes.length > LEGAJO_MAX_MB * 1048576) return { ok: false, error: 'muy_grande', max_mb: LEGAJO_MAX_MB };
+  // El tipo se mira en el contenido, no en el nombre: solo PDF, JPG o PNG
+  const b = bytes.slice(0, 4).map(n => n & 255), es = (m) => m.every((n, i) => b[i] === n);
+  const f = es([0x25, 0x50, 0x44, 0x46]) ? ['application/pdf', '.pdf'] : es([0xFF, 0xD8, 0xFF]) ? ['image/jpeg', '.jpg'] : es([0x89, 0x50, 0x4E, 0x47]) ? ['image/png', '.png'] : null;
+  if (!f) return { ok: false, error: 'archivo_invalido' };
+  const limpio = (s, n) => txtP_(s).replace(/[\\/:*?"<>|#%{}$!'@`=+]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
+  const original = limpio(String(body.nombre || '').replace(/\.[a-z0-9]{2,5}$/i, ''), 60);
+  const dia = x.e.fecha_envio || x.e.creado.slice(0, 10);
+  const nombre = [dia, limpio(x.e.origen, 30) + ' a ' + limpio(x.e.destino, 30), ENVIO_TIPOS_ARCHIVO[tipo], original].filter(Boolean).join(' - ') + f[1];
+  const carpeta = subcarpeta_(subcarpeta_(carpetaGestoria_(), 'Envíos'), dia.slice(0, 7));
+  const a = carpeta.createFile(Utilities.newBlob(bytes, f[0], nombre));
+  a.setDescription(`Envío ${x.e.id} · cargado por ${u.nombre}`);
+  x.e.archivos.push({ id: a.getId(), tipo, nombre, mime: f[0], kb: Math.max(1, Math.round(bytes.length / 1024)), por: u.nombre, fecha: envioAhora_() });
+  return envioEscribir_(x, u);
+}
+function envioQuitar_(body, u) {
+  const x = envioFila_(body.id); if (!x) return { ok: false, error: 'no_encontrado' };
+  if (x.e.estado === 'anulado') return { ok: false, error: 'anulada' };
+  const i = x.e.archivos.findIndex(a => a.id === String(body.archivo || '')); if (i < 0) return { ok: false, error: 'no_encontrado' };
+  try { DriveApp.getFileById(x.e.archivos[i].id).setTrashed(true); } catch (e) {}   // queda 30 días en la papelera
+  x.e.archivos.splice(i, 1);
+  return envioEscribir_(x, u);
+}
+// Abre un archivo del envío. Solo los anotados en ese envío: no sirve para pedir cualquier archivo de Drive
+function envioVer_(body, u) {
+  const x = envioFila_(body.id), a = x && x.e.archivos.find(y => y.id === String(body.archivo || ''));
+  if (!a) return { ok: false, error: 'no_encontrado' };
+  let f; try { f = DriveApp.getFileById(a.id); if (f.isTrashed()) throw new Error('papelera'); } catch (e) { return { ok: false, error: 'no_encontrado' }; }
+  return { ok: true, nombre: a.nombre, mime: a.mime, descarga: gestoriaEdita_(u), pdf: Utilities.base64Encode(f.getBlob().getBytes()) };
+}
+
+function envioRecibir_(body, u, avisos) {
+  const x = envioFila_(body.id); if (!x) return { ok: false, error: 'no_encontrado' };
+  if (x.e.estado === 'anulado') return { ok: false, error: 'anulada' };
+  const como = body.como === 'diferencias' ? 'diferencias' : 'completo', nota = txtP_(envioCelda_('recibido_nota', body.nota)), quien = txtP_(envioCelda_('recibido_por', body.quien));
+  const fecha = String(body.fecha || '');
+  if (!quien) return { ok: false, error: 'falta_receptor' };
+  if (!FECHA_ISO_.test(fecha)) return { ok: false, error: 'falta_fecha' };
+  if (como === 'diferencias' && !nota) return { ok: false, error: 'falta_diferencia' };
+  Object.assign(x.e, { estado: 'recibido', recibido_por: quien, recibido_fecha: fecha, recibido_como: como, recibido_nota: nota });
+  const r = envioEscribir_(x, u);
+  avisos.push(() => avisarEnvio_(x.e, u, 'recibido', []));
+  return r;
+}
+function envioAnular_(body, u) {
+  const x = envioFila_(body.id); if (!x) return { ok: false, error: 'no_encontrado' };
+  const motivo = txtP_(envioCelda_('anulado_motivo', body.motivo)); if (!motivo) return { ok: false, error: 'falta_motivo' };
+  Object.assign(x.e, { estado: 'anulado', anulado_por: u.nombre, anulado_motivo: motivo });
+  return envioEscribir_(x, u);
+}
+
+// Aviso a Gerencia y Gestoría (menos a quien lo cargó)
+function avisarEnvio_(e, u, que, faltan) {
+  const para = personalCompleto_().filter(p => p.rol === 'Gerente Comercial' || p.rol === ROL_GESTORIA).map(p => p.nombre).filter(n => n !== u.nombre);
+  const linea = (ico, t, v) => v ? `\n${ico} ${t}: <b>${esc_(v)}</b>` : '';
+  const ruta = `${esc_(e.origen)} → ${esc_(e.destino)}`;
+  const html = que === 'recibido'
+    ? `${e.recibido_como === 'diferencias' ? '⚠️ <b>Envío recibido con diferencias</b>' : '✅ <b>Envío recibido</b>'}\n\n${ruta}` + linea('📄', 'Contiene', e.contenido) + linea('👤', 'Recibió', e.recibido_por) + linea('📅', 'Fecha', fechaCorta_(e.recibido_fecha)) + linea('📝', 'Observación', e.recibido_nota)
+    : `${e.urgente ? '🔴 <b>Envío URGENTE</b>' : '📦 <b>Envío de documentación</b>'}\n\n${ruta}` + linea('📄', 'Contiene', e.contenido) + linea('✍️', 'Lo mandó', e.remitente) + linea('👤', 'A nombre de', e.destinatario) +
+      linea('🚚', 'Lo trae', e.transporte) + linea('🔢', 'Guía', e.guia) + linea('📅', 'Salió', fechaCorta_(e.fecha_envio)) + linea('⏰', 'Llega', fechaCorta_(e.fecha_estimada)) + (faltan.length ? `\n\n⚠️ Falta saber: ${esc_(faltan.join(', '))}.` : '');
+  enviarA_(para, html + `\n\n<i>Cargado por ${esc_(u.nombre)}</i>`, HUB_URL + 'gestoria.html?envio=' + e.id, 'Ver el envío');
 }
 
 
