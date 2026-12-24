@@ -92,7 +92,8 @@ La `LAUNCHER_KEY` aparece al ejecutar `configurarTelegram`. También está en Pr
 
 ### Qué mostrar (lo acordado)
 
-- **Leads vencidos**: el número en rojo (`resumen.leads_vencidos`). Al tocarlo se abre `links.leads_vencidos`, y el CRM entra directo en Leads con el filtro **Vencidos**.
+- **Facturación del mes** (`resumen.facturacion_mes`, desde v2.43): la misma cuenta que las métricas del CRM: anticipo del plan de cada venta y, sin plan conocido, el monto cargado a mano. Llega entera, en pesos.
+- **Leads vencidos** (solo los que tienen hora límite; los propios no vencen, desde v2.43): el número en rojo (`resumen.leads_vencidos`). Al tocarlo se abre `links.leads_vencidos`, y el CRM entra directo en Leads con el filtro **Vencidos**.
 - **Pop-up de venta cerrada**: el widget consulta cada 2–5 minutos. Si en `ventas_recientes` aparece un `id` que no había visto, muestra el aviso.
   Igual, el aviso de Telegram ya te llega al teléfono aunque el launcher esté cerrado.
 
