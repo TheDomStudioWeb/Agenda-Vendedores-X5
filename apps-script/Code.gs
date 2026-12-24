@@ -14,6 +14,8 @@
  *  - Respuestas con { ok: true/false } para que la app sepa si se guardó.
  *
  *
+ * v2.43: widget del launcher: la facturación del mes usa la misma cuenta que el CRM (anticipo del plan; sin plan conocido, el monto cargado)
+ *       y los leads propios, que no tienen hora límite, ya no cuentan como vencidos.
  * v2.42: DOMino Vida: cada persona puede ver sus propias entrevistas en su agenda personal (acciones «vida_llave» y «vida»), con una
  *       llave de solo lectura que no abre sesión. Solo nombre, día, hora, lugar y estado. VIDA_SERIE anula todas las llaves.
  * v2.41: Gestoría: cada entrega queda pendiente o entregada, con el vehículo y la papelería por separado (columnas nuevas en «Gestoria»);
@@ -1235,7 +1237,7 @@ function resumenWidget_(usuario) {
   const proxima = entrevistasHoy.find(a => a.estado === 'pendiente' && hora(a.hora) >= Utilities.formatDate(ahora, tz, 'HH:mm'));
   const leadsHoy = leads.filter(l => dia(l.fecha_asignacion) === hoy || (l.estado === 'pendiente' && dia(l.fecha_asignacion) < hoy));
   const vencidos = leads.filter(l => {
-    if (l.estado !== 'pendiente') return false;
+    if (l.estado !== 'pendiente' || !hora(l.hora_limite).trim()) return false; // sin hora límite = lead propio, igual que en el CRM
     const lim = fechaHora_(l.fecha_asignacion, l.hora_limite, tz);
     return lim && lim < ahora;
   }).map(l => {
@@ -1244,9 +1246,14 @@ function resumenWidget_(usuario) {
              vencio: hora(l.hora_limite) + ' ' + fechaCorta_(l.fecha_asignacion), minutos_atraso: Math.round((ahora - lim) / 60000) };
   }).sort((a, b) => b.minutos_atraso - a.minutos_atraso);
 
-  const ventasMes = agenda.filter(a => a.resultado === 'venta' && dia(a.fecha).startsWith(mes));
+  // Misma cuenta que «factVenta» en crm.html: anticipo del plan; sin plan conocido, el monto cargado a mano
+  const cuotas = {};
+  leerPrecios_().forEach(p => { const k = p.codigo.trim().toUpperCase(); if (!(k in cuotas)) cuotas[k] = p.cuota; });
+  const factVenta = (v) => cuotas[String(v.codigo_plan || '').trim().toUpperCase()] || montoPrecio_(v.monto) || 0;
+
+  const ventasMes = agenda.filter(a => a.resultado === 'venta' && a.estado !== 'cancelado' && dia(a.fecha).startsWith(mes));
   const ventasRecientes = agenda.filter(a => a.resultado === 'venta' && a.aviso_venta)
-    .map(a => ({ id: String(a.id), cliente: a.cliente, asesor: a.asesor, vehiculo: a.vehiculo, monto: Number(a.monto) || 0, cuando: a.aviso_venta }))
+    .map(a => ({ id: String(a.id), cliente: a.cliente, asesor: a.asesor, vehiculo: a.vehiculo, monto: factVenta(a), cuando: a.aviso_venta }))
     .filter(v => ahora - new Date(v.cuando) < 48 * 3600000)
     .sort((a, b) => String(b.cuando).localeCompare(String(a.cuando)));
 
@@ -1258,7 +1265,7 @@ function resumenWidget_(usuario) {
       leads_hoy: leadsHoy.length,
       leads_vencidos: vencidos.length,
       ventas_mes: ventasMes.length,
-      facturacion_mes: ventasMes.reduce((s, v) => s + (Number(v.monto) || 0), 0)
+      facturacion_mes: ventasMes.reduce((s, v) => s + factVenta(v), 0)
     },
     proxima_entrevista: proxima ? { cliente: proxima.cliente, hora: hora(proxima.hora), asesor: proxima.asesor, vehiculo: proxima.vehiculo } : null,
     entrevistas_hoy: entrevistasHoy.map(a => ({ id: String(a.id), cliente: a.cliente, hora: hora(a.hora), asesor: a.asesor, estado: a.estado })),
