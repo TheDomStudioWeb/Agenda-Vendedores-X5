@@ -1,0 +1,21 @@
+/* Pantalla de ingreso con foto (Hub, CRM e Ingreso y egreso).
+   Celular: foto arriba, formulario abajo. PC: foto a la izquierda, formulario a la derecha.
+   El borde entre los dos es la diagonal roja de X5.
+   Para cambiar la foto: reemplazar brand/ingreso.webp (PC, 1600 px de ancho) y
+   brand/ingreso-movil.webp (celular, 1000 px de ancho), y subir VERSION en sw.js. */
+#gate.ingreso, #login.ingreso { padding: 0; align-items: stretch; justify-content: flex-start; background: var(--bg); overflow-y: auto; }
+.ing-foto { position: relative; flex: none; height: 46vh; height: 46svh; background: var(--x5); clip-path: polygon(0 0, 100% 0, 100% calc(100% - 46px), 0 100%); }
+.ing-foto::before { content: ''; position: absolute; inset: 0; background: #1B1B1D url("brand/ingreso-movil.webp") var(--ing-foco-movil, 50% 50%) / cover no-repeat; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 54px), 0 calc(100% - 8px)); }
+.ing-panel { flex: 1 0 auto; box-sizing: border-box; width: 100%; max-width: 420px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 14px 24px calc(24px + env(safe-area-inset-bottom, 0px)); }
+.ingreso .ing-panel .card.card { background: none; border: 0; box-shadow: none; padding: 0; margin: 0; }
+
+/* Teclado abierto o pantalla muy baja: la foto y el logo se achican para que entren los campos */
+@media (max-height: 560px) and (max-width: 699px) { .ing-foto { height: 84px; } }
+@media (max-height: 560px) { .ing-panel .logo { width: 64px !important; } #gate .ing-panel .tag, #login .ing-panel .tag { margin-bottom: 12px; } }
+
+@media (min-width: 700px) {
+  #gate.ingreso, #login.ingreso { flex-direction: row; }
+  .ing-foto { height: auto; min-height: 100%; width: 60%; clip-path: polygon(0 0, 100% 0, calc(100% - 120px) 100%, 0 100%); }
+  .ing-foto::before { background-image: url("brand/ingreso.webp"); background-position: var(--ing-foco, 50% 50%); clip-path: polygon(0 0, calc(100% - 12px) 0, calc(100% - 132px) 100%, 0 100%); }
+  .ing-panel { flex: 1 1 0; width: auto; min-width: 0; padding: 32px; }
+}

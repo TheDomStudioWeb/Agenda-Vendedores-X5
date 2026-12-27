@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="x5-theme.css">
+<link rel="stylesheet" href="ingreso.css">
 <style>
   body { padding-bottom: calc(92px + var(--safe-bottom)); }
 
@@ -291,7 +292,9 @@
 <body>
 
 <!-- ── LOGIN ─────────────────────────────────────────────── -->
-<div id="login">
+<div id="login" class="ingreso">
+  <div class="ing-foto" aria-hidden="true"></div>
+  <div class="ing-panel">
   <img class="logo" src="brand/x5-logo-blanco.png" alt="X5 Argentina" style="width:112px;margin-bottom:10px">
   <div class="tag">Mini CRM comercial</div>
   <div class="card" id="login-box" hidden>
@@ -299,6 +302,7 @@
     <a href="index.html" class="btn btn-ghost" style="margin-top:10px">Volver al Hub</a>
   </div>
   <div id="login-loading" class="center muted"><span class="spinner"></span><p>Conectando con la base de datos…</p></div>
+  </div>
 </div>
 
 <!-- ── APP ────────────────────────────────────────────────── -->
