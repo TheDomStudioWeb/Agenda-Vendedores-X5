@@ -528,8 +528,8 @@ Cada persona del equipo puede ver **sus** entrevistas como tareas en DOMino Vida
 - **Acciones del script:** `vida_llave` (con sesión, entrega la llave) y `vida` (con la llave, devuelve las entrevistas). Pruebas: `node apps-script/test/vida.test.js`.
 
 ## Ingreso con foto (26/12/2026)
-- La pantalla de ingreso muestra una foto de X5: arriba en el celular, a la izquierda en la PC. El borde es la diagonal roja de la marca. Sigue el modo claro u oscuro del equipo.
+- La pantalla de ingreso muestra el mapa rojo y negro de las sucursales de X5: arriba en el celular, a la izquierda en la PC. El borde es la diagonal roja de la marca. Sigue el modo claro u oscuro del equipo.
 - Vale para el Hub, el Mini CRM e Ingreso y egreso (los tres usan `ingreso.css`).
-- **Cambiar la foto:** reemplazar `brand/ingreso.webp` (PC, 1600 px de ancho) y `brand/ingreso-movil.webp` (celular, 1000 px de ancho, casi cuadrada) y subir `VERSION` en `sw.js`.
-- **Origen de la foto:** web oficial de Plan X5 (planx5.com).
-- **Dirección de arte usada:** concepto «la entrega en camino»; estructura «Foto protagonista»; gesto: la diagonal roja que separa la foto del formulario.
+- **Cambiar la imagen** (por ejemplo, si se suman provincias): reemplazar `brand/ingreso.webp` (PC, 1600 px de ancho) y `brand/ingreso-movil.webp` (celular, 1000 px de ancho, casi cuadrada) y subir `VERSION` en `sw.js`.
+- **Origen de la imagen:** mapa de la página «Locales X5» de la web oficial (x5argentina.com).
+- **Dirección de arte usada:** concepto «la entrega en camino»; estructura «Mapa»; gesto: la diagonal roja que separa el mapa del formulario.
