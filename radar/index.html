@@ -972,12 +972,20 @@ try { var s0 = JSON.parse(localStorage.getItem('x5_session') || 'null'); if (!(s
     try {
       const u = new URL(urlBuscador());
       Object.entries(q).forEach(([k, v]) => v && u.searchParams.set(k, v));
-      const r = await (await fetch(u)).json();
-      if (!r.ok) throw new Error(r.error || 'respuesta inválida');
+      // Si el buscador de sitios públicos falla, igual se muestra el stock de las agencias
+      let r, falla = null;
+      try {
+        r = await (await fetch(u)).json();
+        if (!r.ok) throw new Error(r.error || 'respuesta inválida');
+      } catch (e) {
+        if (!DATA && !COMPRA) throw e;
+        falla = e;
+        r = { autos: [], fuentes: [['deruedas', 'DeRuedas'], ['autocosmos', 'Autocosmos']].map(([id, nombre]) => ({ id, nombre, encontrados: 0, errores: ['sin conexión'] })) };
+      }
       const fuentes = r.fuentes.map(f => ({ nombre: f.nombre, n: r.autos.filter(a => a.fuente === f.id).length, error: f.errores.length && !f.encontrados, detalle: (f.errores || [])[0] || '' }));
       const locales = stockLocal(q);
       [...(DATA ? DATA.agencias : []), ...(COMPRA ? COMPRA.agencias : [])].forEach(ag => fuentes.push({ nombre: ag.nombre, n: locales.filter(a => a.fuente === ag.id).length }));
-      ultimo = { q, fuentes, autos: [...locales, ...r.autos] };
+      ultimo = { q, fuentes, falla: !!falla, autos: [...locales, ...r.autos] };
       mostrarResultados(ultimo);
     } catch (e) {
       $('#c-res').innerHTML = `<div class="vacio">No se pudo completar la búsqueda (${esc(e.message)}). Revisá la conexión o la URL del buscador.<br><button class="btn btn-ghost btn-sm" type="button" id="c-reconectar" style="margin-top:10px">Cambiar URL del buscador</button></div>`;
@@ -993,9 +1001,10 @@ try { var s0 = JSON.parse(localStorage.getItem('x5_session') || 'null'); if (!(s
     const med = (v) => v.length ? v[Math.floor(v.length / 2)] : null;
     const buenas = L.filter(x => x.k.ratio != null && x.k.ratio <= 1).length;
     const titulo2 = `${res.q.marca} ${res.q.modelo}${res.q.desde || res.q.hasta ? ` ${res.q.desde || '…'}–${res.q.hasta || '…'}` : ''} · ${res.q.provincia || 'todo el país'}`;
-    if (!L.length) { $('#c-res').innerHTML = `${chipsFuentes(res)}<div class="vacio">No hay publicaciones con precio para ${esc(titulo2)}. Probá ampliar los años o buscar en todo el país.</div>`; return; }
+    const aviso = res.falla ? '<div class="cuenta">Los sitios públicos no respondieron. Esta búsqueda es solo sobre el stock de las agencias; probá de nuevo en un rato.</div>' : '';
+    if (!L.length) { $('#c-res').innerHTML = `${chipsFuentes(res)}${aviso}<div class="vacio">No hay publicaciones con precio para ${esc(titulo2)}. Probá ampliar los años o buscar en todo el país.</div>`; return; }
     $('#c-res').innerHTML = `
-      ${chipsFuentes(res)}
+      ${chipsFuentes(res)}${aviso}
       <div class="resumen">
         <div><span>Publicados</span><b>${L.length}</b></div>
         <div><span>Precio mediano</span><b class="num">${mill(med(precios))}</b></div>
