@@ -11,10 +11,12 @@
   'use strict';
 
   const css = `
+  html.xs-abierto,html.xs-abierto body{overflow:hidden}
+  html.xs-abierto .hbf-btn{display:none!important}
   .xs-bg{position:fixed;inset:0;z-index:2000;background:#000;display:flex;flex-direction:column;color:#fff;font-family:var(--font,system-ui)}
   .xs-top{display:flex;align-items:center;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px;gap:10px}
   .xs-top b{font-size:.95rem}.xs-top span{font-size:.72rem;color:#9aa3ad}
-  .xs-stage{flex:1;position:relative;overflow:hidden;touch-action:none;display:flex;align-items:center;justify-content:center}
+  .xs-stage{flex:1;min-height:0;min-width:0;padding:14px;position:relative;overflow:hidden;touch-action:none;display:flex;align-items:center;justify-content:center}
   .xs-stage canvas{max-width:100%;max-height:100%;display:block}
   .xs-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
   .xs-h{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;touch-action:none;cursor:grab;display:grid;place-items:center}
@@ -22,11 +24,12 @@
   .xs-loupe{position:absolute;width:110px;height:110px;border-radius:50%;border:3px solid #E3182D;overflow:hidden;pointer-events:none;display:none;box-shadow:0 6px 20px rgba(0,0,0,.6);background:#000}
   .xs-loupe canvas{width:100%;height:100%}
   .xs-bar{padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px;background:#0b0c0f}
-  .xs-f{display:flex;gap:6px}.xs-f button{flex:1;padding:9px 6px;border-radius:10px;border:1px solid #2a2f37;background:#15181d;color:#cfd5dc;font-weight:600;font-size:.78rem}
+  .xs-f{display:flex;gap:6px}.xs-f button{flex:1;min-width:0;padding:9px 6px;border-radius:10px;border:1px solid #2a2f37;background:#15181d;color:#cfd5dc;font-weight:600;font-size:.78rem}
   .xs-f button.on{border-color:#E3182D;color:#E3182D;background:rgba(227,24,45,.1)}
-  .xs-a{display:flex;gap:8px}.xs-a button{flex:1;padding:13px;border-radius:12px;border:0;font-weight:700;font-size:.92rem}
+  .xs-a{display:flex;gap:8px}.xs-a button{flex:1;min-width:0;padding:13px 8px;border-radius:12px;border:0;font-weight:700;font-size:.92rem}
   .xs-cancel{background:#1c2026;color:#fff}.xs-rot{background:#1c2026;color:#fff;flex:0 0 56px!important}.xs-ok{background:#E3182D;color:#fff}
   .xs-prev{max-width:100%;max-height:100%;object-fit:contain}
+  @media (max-height:480px){.xs-top br{display:none}.xs-sub{margin-left:8px}.xs-bar{flex-direction:row}.xs-f,.xs-a{flex:1}.xs-a button{padding:9px 8px}}
   .xs-busy{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55);font-weight:600}
   `;
   let estiloListo = false;
@@ -209,7 +212,7 @@
           </div>
           <div class="xs-a"><button class="xs-cancel">Cancelar</button><button class="xs-rot" title="Girar">⟳</button><button class="xs-ok">Recortar</button></div>
         </div>`;
-      document.body.appendChild(bg);
+      document.body.appendChild(bg); document.documentElement.classList.add('xs-abierto'); // el fondo no se mueve mientras se escanea
       const stage = bg.querySelector('.xs-stage'), cv = bg.querySelector('.xs-cv'), svg = bg.querySelector('.xs-svg'), poly = svg.querySelector('polygon');
       const loupe = bg.querySelector('.xs-loupe'), lcv = loupe.querySelector('canvas'), lg = lcv.getContext('2d');
       const busy = bg.querySelector('.xs-busy'), fbar = bg.querySelector('.xs-f'), sub = bg.querySelector('.xs-sub');
@@ -288,7 +291,7 @@
       };
       bg.querySelector('.xs-cancel').onclick = () => { if (fase === 'filtro') iniciarAjuste(); else cerrar(null); };
 
-      function cerrar(v) { window.removeEventListener('resize', onResize); bg.remove(); resolve(v); }
+      function cerrar(v) { window.removeEventListener('resize', onResize); bg.remove(); if (!document.querySelector('.xs-bg')) document.documentElement.classList.remove('xs-abierto'); resolve(v); }
       iniciarAjuste();
     });
   }

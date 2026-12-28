@@ -40,6 +40,10 @@
   .arch-it { display: block; width: 100%; text-align: left; padding: 10px 12px; margin: 0 0 6px 8px; width: calc(100% - 8px); border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); font: inherit; cursor: pointer; }
   .arch-it:hover, .arch-it:focus-visible { border-color: var(--x5); outline: none; }
   .arch-it b { display: block; font-size: .9rem; } .arch-it span { display: block; font-size: .76rem; color: var(--muted); margin-top: 2px; }
+  #res-name { overflow-wrap: anywhere; } /* un nombre largo no ensancha la página */
+  .seguir input { -webkit-appearance: checkbox; appearance: auto; flex: none; min-height: 0; padding: 0; }
+  /* Hubbie sube cuando están los botones fijos, así no los tapa */
+  @media (max-width: 1023px) { body:has(section:not([hidden]) > .x5-cta) .hbf-btn { bottom: calc(166px + var(--safe-bottom)); } }
 </style>
 </head>
 <body>

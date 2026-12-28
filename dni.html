@@ -23,6 +23,8 @@
   .slot.done .tag { display: inline-flex; }
   .src { display: flex; gap: 8px; margin-top: 8px; }
   .sheet-preview { background: #fff; aspect-ratio: 210/297; border-radius: 8px; box-shadow: var(--shadow); width: 100%; max-width: 300px; margin: 0 auto; display: block; }
+  /* Hubbie sube cuando están los botones fijos, así no los tapa */
+  @media (max-width: 1023px) { body:has(section:not([hidden]) > .x5-cta) .hbf-btn { bottom: calc(166px + var(--safe-bottom)); } }
 </style>
 </head>
 <body>

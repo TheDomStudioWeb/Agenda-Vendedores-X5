@@ -79,13 +79,22 @@ header h1,.card h2{font-family:var(--font,'Montserrat'),sans-serif;font-weight:8
 header h1{color:var(--text)}.card h2{color:var(--text)}
 .card{border-radius:16px;border-color:var(--line)}
 input[type=text]{background:var(--surface-2);border-color:var(--line-strong);border-radius:10px}
-.cap,.slot{background:var(--surface-2);border-color:var(--line-strong);border-radius:12px}
+.cap,.slot{background-color:var(--surface-2);border-color:var(--line-strong);border-radius:12px}
 .cap:active,.pg .her button{background:var(--surface-3)}
 .consejo{border-left-color:var(--x5)}
 .btn{border-radius:12px;color:var(--on-accent,#fff)}.btn.sec{color:var(--text);border-color:var(--line-strong)}
 .pg{border-radius:10px}.pg .n{color:var(--on-accent,#fff)}.pg .tag{background:var(--bg);color:var(--x5-text)}
 .seguir{color:var(--text)}.seguir input{-webkit-appearance:checkbox;appearance:auto;width:20px;height:20px;min-height:0;padding:0;border:0;background:none;accent-color:var(--x5)}
 .ds-toast{background:var(--text);color:var(--bg)}
+/* Sin desbordes: ningún texto largo ni recuadro puede ensanchar la página. Si la página se ensancha,
+   el celular agranda también el escáner a pantalla completa y sus botones quedan fuera de la vista. */
+.wrap{overflow-wrap:anywhere}
+.captura,.dni{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cap,.slot{min-width:0}
+.slot{aspect-ratio:auto;min-height:104px}
+.slot.listo{aspect-ratio:85.6/54;min-height:0;font-size:0;align-self:start}
+.slot .rehacer{color:#fff;border-radius:8px}
+.btn{min-width:0;padding:10px 12px;line-height:1.25}
 </style>
 </head>
 <body>
