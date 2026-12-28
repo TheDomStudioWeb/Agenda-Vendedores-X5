@@ -1,14 +1,17 @@
-import { writeFile, mkdir } from 'node:fs/promises';
+import { writeFile, readFile, mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright';
-const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0 Safari/537.36';
+import { cruzar } from './ag/guia.mjs';
 await mkdir('sondeo/res', { recursive: true });
-const log = [];
-for (const m of ['toyota-hilux', 'ford-ka', 'citroen-c4-cactus', 'mercedes-benz-sprinter', 'chevrolet-corsa-classic', 'volkswagen-inventado', 'fiat-cronos/mendoza', 'peugeot-208', 'renault-duster-oroch'])
-  { const r = await fetch('https://deautos.com/autos-usados/' + m, { headers: { 'User-Agent': UA } }); const t = await r.text(); log.push(`${r.status} ${m} ${r.url} cards=${(t.match(/class="card card-link"/g) || []).length} ${(t.match(/<title>.*?<\/title>/) || [])[0]}`); if (/208|cactus|cronos/.test(m)) await writeFile(`sondeo/res/deautos-${m.replace('/', '_')}.html`, t); }
-const b = await chromium.launch();
-await Promise.all([['yaco-ficha', 'https://www.yacopini.com.ar/usados/usado/3536'], ['yaco-lista', 'https://www.yacopini.com.ar/usados/'], ['carone-lista', 'https://carone.com.ar/comprar?carOptions=usados'], ['carone-lista2', 'https://carone.com.ar/comprar?carOptions=used']].map(async ([n, u]) => {
-  const c = await b.newContext({ userAgent: UA, locale: 'es-AR' }); const p = await c.newPage(); let k = 0;
-  p.on('response', async r => { try { const ct = r.headers()['content-type'] || ''; if (/xhr|fetch/.test(r.request().resourceType()) && !/google|facebook|youtube|botmaker|clarity|hotjar/.test(r.url())) { const t = await r.text(); const id = `${n}-${k++}`; log.push(`${id} ${r.request().method()} ${r.status()} ${ct} ${t.length} ${r.url()}`); await writeFile(`sondeo/res/${id}.txt`, r.url() + '\n' + (r.request().postData() || '') + '\n' + t.slice(0, 1e6)); } } catch {} });
-  try { await p.goto(u, { waitUntil: 'domcontentloaded', timeout: 45000 }); await p.waitForTimeout(9000); await writeFile(`sondeo/res/${n}.html`, await p.content()); await writeFile(`sondeo/res/${n}.innertext.txt`, await p.innerText('body')); } catch (e) { log.push(`FALLA ${n} ${e.message.slice(0, 200)}`); }
+const log = [], guia = JSON.parse(await readFile('sondeo/ag/guia-cca.json', 'utf8'));
+for (const n of ['yacopini', 'carone', 'olmos']) try {
+  const m = await import(`./ag/${n}.mjs`); const l = await m.leer(); const f = (p) => l.filter(p).length;
+  log.push(`${n}: ${l.length} autos, sin año ${f(a => !a.anio)}, sin foto ${f(a => !a.fotos.length)}, sin km ${f(a => a.km == null)}, sin precio ${f(a => !a.precio)}, km<100 ${f(a => a.km < 100)}, con guia ${f(a => cruzar(a, guia))}, ids ${new Set(l.map(a => a.id)).size}`);
+  log.push(...l.slice(0, 400).map(a => `   ${a.marca}|${a.modelo}|${a.version}|${a.anio}|${a.km}|${a.precio} ${a.moneda}|${a.caja}|${cruzar(a, guia)?.mejor?.version || (cruzar(a, guia) ? 'mediana' : 'SIN GUIA')}`));
+  await writeFile(`sondeo/res/${n}.json`, JSON.stringify(l.slice(0, 3), null, 1));
+} catch (e) { log.push(`FALLA ${n} ${e.message}`); }
+const b = await chromium.launch(); const B = 'https://autos.mercadolibre.com.ar/';
+await Promise.all(['peugeot/partner/', 'peugeot/partner/_VEHICLE*YEAR_2020-2022', 'peugeot/partner/_YearRange_2020-2022', 'peugeot/partner/mendoza/_VEHICLE*YEAR_2020-2022', 'volkswagen/gol-trend/capital-federal/'].map(async u => {
+  const c = await b.newContext({ locale: 'es-AR' }); const p = await c.newPage();
+  try { const r = await p.goto(B + u, { waitUntil: 'domcontentloaded', timeout: 40000 }); await p.waitForTimeout(3000); log.push(`ML ${u} ${r.status()} ${p.url()} | ${await p.title()} | ${(await p.innerText('body')).replace(/\s+/g, ' ').slice(0, 900)}`); } catch (e) { log.push('ML FALLA ' + u + e.message.slice(0, 100)); }
 }));
 await b.close(); await writeFile('sondeo/res/log.txt', log.join('\n'));

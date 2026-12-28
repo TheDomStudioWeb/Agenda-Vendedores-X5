@@ -1,3 +1,0 @@
-https://carone.com.ar/api/graphql
-{"operationName":"GetAnnouncementBar","variables":{},"query":"query GetAnnouncementBar {\n  announcementBar {\n    is_active\n    bar_type\n    title\n    subtitle\n    __typename\n  }\n}"}
-{"data":{"announcementBar":{"is_active":false,"bar_type":null,"title":null,"subtitle":null,"__typename":"AnnouncementBarOutput"}}}

@@ -1,3 +1,0 @@
-https://territorioyacopini.com.ar/api/used-promotion/discover
-
-{"data":null}
