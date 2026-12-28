@@ -1,0 +1,30 @@
+200 509 https://deautos.com/sitemap.xml -> https://deautos.com/sitemap.xml
+200 46906 https://olmosautomotores.github.io/ -> https://olmosautomotores.github.io/
+200 26978 https://deautos.com/auto/peugeot-partner-2021-santa-rosa-987b9f -> https://deautos.com/auto/peugeot-partner-2021-santa-rosa-987b9f
+200 232229 https://deautos.com/autos-usados/mendoza -> https://deautos.com/autos-usados/mendoza
+200 62764 https://deautos.com/autos-usados/peugeot-partner -> https://deautos.com/autos-usados/peugeot-partner
+200 61100 https://deautos.com/autos-usados/volkswagen-gol-trend -> https://deautos.com/autos-usados/volkswagen-gol-trend
+200 37515 https://deautos.com/autos-usados/volkswagen-gol -> https://deautos.com/autos-usados/volkswagen-gol
+200 1204 https://deautos.com/robots.txt -> https://deautos.com/robots.txt
+FALLA https://www.autocosmos.com.ar/auto/usado/peugeot/partner fetch failed ENOTFOUND
+404 9584 https://deautos.com/terminos -> https://deautos.com/terminos
+200 442 https://www.carone.com.ar/robots.txt -> https://carone.com.ar/robots.txt
+200 24 https://www.yacopini.com.ar/robots.txt -> https://www.yacopini.com.ar/robots.txt
+200 35625 https://deautos.com/.well-known/search?q=Peugeot+Partner -> https://deautos.com/.well-known/search?q=Peugeot+Partner
+  xhr GET 200 11 https://territorioyacopini.com.ar/api/v2/used/stories 
+  xhr GET 200 13 https://territorioyacopini.com.ar/api/used-promotion/discover 
+  xhr GET 200 709 https://territorioyacopini.com.ar/api/v2/used/parameters 
+200 nav https://www.yacopini.com.ar/usados/ -> https://www.yacopini.com.ar/usados/
+  xhr GET 200 13 https://territorioyacopini.com.ar/api/used-promotion/discover 
+  xhr GET 200 11 https://territorioyacopini.com.ar/api/v2/used/stories 
+  xhr GET 200 709 https://territorioyacopini.com.ar/api/v2/used/parameters 
+200 nav https://territorioyacopini.com.ar/usados/usados-sin-rodar -> https://territorioyacopini.com.ar/usados/usados-sin-rodar
+  xhr GET 200 2 https://carone.com.ar/api/auth/session 
+  xhr POST 200 130 https://carone.com.ar/api/graphql {"operationName":"GetAnnouncementBar","variables":{},"query":"query GetAnnouncementBar {\n  announcementBar {\n    is_active\n    bar_type\n    title\n    subtitle\n    __typename\n  }\n}"}
+  xhr POST 200 22338 https://carone.com.ar/api/graphql {"operationName":"GetSucursales","variables":{"pageSize":50,"currentPage":1,"visibilidadCodigo":"home"},"query":"query GetSucursales($visibilidadCodigo: String!, $pageSize: Int = 10, $currentPage: Int = 1) {\n  concesionarios(\n    filter: {visibilidad_codigo: {eq: $visibilidadCodigo}}\n    pageSize: $pageSize\n    currentPage: $currentPage\n    sort: {sort_order: ASC}\n  ) {\n    total_count\n    items {\n      entity_id\n      nombre\n      calle\n      localidad\n      departamento\n      crmid\n      latitude\n      longitude\n      horario_administracion\n      horario_ventas\n      horar
+  xhr POST 200 16035 https://carone.com.ar/api/graphql {"operationName":"GetProductsCard","variables":{"q":"","pageSize":6,"currentPage":1,"sort":{"price":"ASC"},"filter":{"stock_status":{"eq":"IN_STOCK"},"carone_tags_arg":{"in":[11]}}},"query":"query GetProductsCard($q: String!, $pageSize: Int!, $currentPage: Int!, $filter: ProductAttributeFilterInput, $sort: ProductAttributeSortInput) {\n  products(\n    search: $q\n    pageSize: $pageSize\n    currentPage: $currentPage\n    filter: $filter\n    sort: $sort\n  ) {\n    total_count\n    items {\n      ...ProductCardFragment\n      __typename\n    }\n    __typename\n  }\n}\n\nfragment ProductCardF
+  xhr POST 200 28 https://www.youtube.com/youtubei/v1/log_event?alt=json {"context":{"client":{"hl":"es-419","gl":"US","clientName":56,"clientVersion":"2.20261222.00.00","configInfo":{"appInstallData":"CNiJytkGEMn2gBMQyvuAExDAntMcEMGP0BwQvbauBRD3itQcEKuR1BwQz_7THBCO5NEcELjkzhwQ2vfOHBCHrM4cEOS60xwQ04rTHBC44IATEMzfrgUQ39DTHBCmhNQcEN68zhwQu9vTHBCBzc4cEJmNsQUQtcDTHBCIjbgiEL7X0xwQ8pXTHBDk3tMcEPWV0xwQu4y4IhDQ19McEI_70xwQ8bTQHBCQpNMcEND00xwQ06TSHBC-irAFEJev0hwQydTTHBCZr9IcENbS0xwQ0uDTHBDI0tMcENj90xwQ_erTHBCJj9QcELzv0xwQndvTHBDTudMcEJy-0xwQkfDTHBDx9dMcEJfw0xwQlfDTHBCT8NMcEMKK1BwQxtDTHBDdstMcEI720xwQ4efTHBDO0dMcEJXS0xwQ_e7THBCl29McENPn0xwQibDOHBCzkdEcEL340hwQvPzSHBCkrdMcEM6
+200 nav https://www.carone.com.ar/ -> https://carone.com.ar/
+  xhr POST 200 130 https://carone.com.ar/api/graphql {"operationName":"GetAnnouncementBar","variables":{},"query":"query GetAnnouncementBar {\n  announcementBar {\n    is_active\n    bar_type\n    title\n    subtitle\n    __typename\n  }\n}"}
+  xhr GET 200 2 https://carone.com.ar/api/auth/session 
+200 nav https://www.carone.com.ar/usados -> https://carone.com.ar/acceder?callbackUrl=%2Fusados
