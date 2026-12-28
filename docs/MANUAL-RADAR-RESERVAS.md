@@ -103,6 +103,8 @@ El stock se lee dos veces por día (7:40 y 14:40) desde los sitios propios de ca
 - **GimCar Automotores** (Mendoza): tienda online en Webnode. Los autos con «CONSULTAR» entran sin precio. Las motos no se cargan.
 - **Autoferia Lorenzo** (Guaymallén y San Rafael, Mendoza; San Luis). Los autos que solo tienen el cartel «NUEVOS INGRESOS» se muestran recién cuando la agencia sube fotos reales.
 
+**Si un sitio público está caído:** la pestaña Compra igual muestra el stock de las agencias, y arriba de los resultados se ve qué sitio quedó «sin respuesta». Desde el 28/12/2026 (buscador v3) la caída de un sitio no corta la búsqueda en los demás. El código está en `radar/apps-script/Buscador.gs`, que vive en su propio proyecto de Apps Script, **separado del Code.gs del Hub**. Al cambiarlo hay que pegar `Buscador.min.gs` ahí y publicar una versión nueva de la implementación que ya existe, para no cambiar la dirección.
+
 Fuentes que no se pueden leer: **DeRuedas** (bloquea los lectores automáticos con Cloudflare: en la pestaña Compra queda el botón «Ver en DeRuedas»), **Kavak** (bloquea servidores), **Toyota Usados** (el sitio ya no existe; Toyota vende por MercadoLibre) **MercadoLibre** (cerró su búsqueda pública) y **Franco Automotores** (se descartó: es una agencia de Paraguay). Las agencias que publican solo en DeRuedas o por catálogo de WhatsApp (Briones, Motul, Giumati, Yacopini) se pueden sumar si comparten su stock en una planilla.
 
 ## Stock propio

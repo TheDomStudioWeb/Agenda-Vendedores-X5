@@ -14,6 +14,9 @@
  *   Ahora se pide como lo pide su propia página (Referer y X-Requested-With) y, si igual la rechaza,
  *   se lee la página pública de resultados (/precio/Autos/Usados/...). Para ver qué responde DeRuedas,
  *   elegí la función probarDeRuedas arriba y tocá Ejecutar: el registro muestra el código de cada intento.
+ *
+ * v3 (28/12/2026): si un sitio está caído (Autocosmos dejó de responder: «DNS error»), se informa como
+ *   «sitio caído» y la búsqueda sigue con los demás. Antes cortaba todo y el Radar mostraba «Failed to fetch».
  */
 
 var UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36';
@@ -37,20 +40,33 @@ function doGet(e) {
   var cache = CacheService.getScriptCache();
   var guardado = cache.get(clave);
   if (guardado && !p.fresco) return ContentService.createTextOutput(guardado).setMimeType(ContentService.MimeType.JSON);
-  var r = buscar_(q, descargar_);
+  var r;
+  // Un error sin atrapar devuelve una página HTML que el navegador bloquea («Failed to fetch»): siempre se contesta en JSON
+  try { r = buscar_(q, descargar_); } catch (err) { return json_({ ok: false, error: String((err && err.message) || err) }); }
   var txt = JSON.stringify(r);
-  if (txt.length < 95000) cache.put(clave, txt, 1800);
+  // Con un sitio caído se guarda solo 2 minutos, para volver a probar pronto
+  var caido = r.fuentes.some(function (f) { return f.errores.indexOf('sitio caído') >= 0; });
+  if (txt.length < 95000) cache.put(clave, txt, caido ? 120 : 1800);
   return ContentService.createTextOutput(txt).setMimeType(ContentService.MimeType.JSON);
 }
 
-/** Descarga varias URLs en paralelo. Devuelve [{codigo, texto}] en el mismo orden. */
+/** Descarga varias URLs en paralelo. Devuelve [{codigo, texto}] en el mismo orden (codigo 0 = el sitio no respondió). */
 function descargar_(urls) {
   var pedidos = urls.map(function (u) {
     var o = typeof u === 'string' ? { url: u } : u, h = { 'User-Agent': UA, 'Accept-Language': 'es-AR,es;q=0.9', 'Accept': 'text/html,application/xhtml+xml,*/*;q=0.8' };
     Object.keys(o.headers || {}).forEach(function (k) { h[k] = o.headers[k]; });
     return { url: o.url, muteHttpExceptions: true, followRedirects: true, headers: h };
   });
-  return UrlFetchApp.fetchAll(pedidos).map(function (res) { return { codigo: res.getResponseCode(), texto: res.getContentText() }; });
+  var leer = function (res) { return { codigo: res.getResponseCode(), texto: res.getContentText() }; };
+  try { return UrlFetchApp.fetchAll(pedidos).map(leer); } catch (err) {
+    // fetchAll falla entero si un solo sitio está caído: se piden de a uno y cada sitio caído se prueba una sola vez
+    var caidos = {};
+    return pedidos.map(function (p) {
+      var sitio = p.url.split('/')[2];
+      if (caidos[sitio]) return { codigo: 0, texto: '' };
+      try { return leer(UrlFetchApp.fetchAll([p])[0]); } catch (e) { caidos[sitio] = true; return { codigo: 0, texto: '' }; }
+    });
+  }
 }
 
 /** Arma las URLs, descarga, lee y filtra. `bajar` permite probar el buscador fuera de Apps Script. */
@@ -86,6 +102,7 @@ function buscar_(q, bajar) {
 function leerFuente_(id, nombre, urls, respuestas, parser) {
   var autos = [], errores = [];
   respuestas.forEach(function (r, i) {
+    if (!r.codigo) { errores.push('sitio caído'); return; }
     if (r.codigo !== 200) { errores.push('HTTP ' + r.codigo); return; }
     if (/cf-chl|captcha|Attention Required|Access denied/i.test(String(r.texto).slice(0, 5000))) { errores.push('bloqueo anti-robots'); return; }
     try { autos = autos.concat(parser(r.texto)); } catch (err) { errores.push(String(err)); }
