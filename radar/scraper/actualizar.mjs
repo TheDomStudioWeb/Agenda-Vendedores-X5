@@ -5,9 +5,12 @@ import * as maipu from './agencias/maipu.mjs';
 import * as autocity from './agencias/autocity.mjs';
 import * as gimcar from './agencias/gimcar.mjs';
 import * as lorenzo from './agencias/lorenzo.mjs';
+import * as yacopini from './agencias/yacopini.mjs';
+import * as carone from './agencias/carone.mjs';
+import * as olmos from './agencias/olmos.mjs';
 import { cruzar, marcaPorModelo } from './guia.mjs';
 
-const AGENCIAS = [maipu, autocity, gimcar, lorenzo];   // sumar acá las próximas
+const AGENCIAS = [maipu, autocity, gimcar, lorenzo, yacopini, carone, olmos];   // sumar acá las próximas
 const MINIMO_RELATIVO = 0.5;              // si trae menos de la mitad que ayer, se considera rota
 // Agencias «solo compra»: se leen para la pestaña Compra (negociadores) y van a compra.json, nunca a la vista de clientes
 const COMPRA = 'radar/data/compra.json';

@@ -866,7 +866,16 @@ try { var s0 = JSON.parse(localStorage.getItem('x5_session') || 'null'); if (!(s
     return `https://www.deruedas.com.ar/precio/Autos/Usados/${g(q.marca)}/${g(q.marca + ':' + q.modelo)}/${prov}`;
   };
   const chipsFuentes = (res) => `<div class="fuentes">${res.fuentes.map(f => `<span class="chip ${f.error ? 'bad' : f.n ? 'x5' : ''}">${esc(f.nombre)} · ${f.error ? 'sin respuesta' + (f.detalle ? ' (' + esc(String(f.detalle).slice(0, 40)) + ')' : '') : f.n}</span>`
-    + (f.error && f.nombre === 'DeRuedas' ? `<a class="chip" href="${esc(urlDeRuedas(res.q))}" target="_blank" rel="noopener">Ver en DeRuedas ↗</a>` : '')).join('')}</div>`;
+    ).join('')}</div>${botonesSitios(res.q)}`;
+  // Sitios que no se pueden leer desde acá (o que conviene mirar igual): abren la misma búsqueda en otra pestaña
+  const ruta = (s) => sinTilde(s).trim().replace(/[^a-z0-9]+/g, '-');
+  // MercadoLibre parte Buenos Aires en zonas (se busca en todo el país) y su dirección admite un año justo o «desde»
+  const urlMercadoLibre = (q) => 'https://autos.mercadolibre.com.ar/' + [ruta(q.marca), ruta(q.modelo), { 'CABA': 'capital-federal', 'Buenos Aires': '' }[q.provincia] ?? ruta(q.provincia),
+    q.desde ? (q.desde === q.hasta ? '' : 'desde-') + q.desde : ''].filter(Boolean).join('/') + '/';
+  const urlMarketplace = (q) => { const p = new URLSearchParams({ query: `${q.marca} ${q.modelo}` }); if (q.desde) p.set('minYear', q.desde); if (q.hasta) p.set('maxYear', q.hasta); return 'https://www.facebook.com/marketplace/search/?' + p; };
+  const urlDeAutos = (q) => `https://deautos.com/autos-usados/${ruta(q.marca)}-${ruta(q.modelo)}`;
+  const botonesSitios = (q) => `<div class="cuenta">Mirar la misma búsqueda en:</div><div class="fuentes">${[['MercadoLibre', urlMercadoLibre], ['Marketplace', urlMarketplace], ['DeAutos', urlDeAutos], ['DeRuedas', urlDeRuedas]]
+    .map(([n, u]) => `<a class="chip" href="${esc(u(q))}" target="_blank" rel="noopener">${n} ↗</a>`).join('')}</div>`;
 
   async function cargarGuia() {
     if (GUIA) return;
@@ -925,7 +934,7 @@ try { var s0 = JSON.parse(localStorage.getItem('x5_session') || 'null'); if (!(s
       });
     }
     if (!urlBuscador()) return pedirConexion();
-    if (ultimo) mostrarResultados(ultimo); else if (!$('#c-res').innerHTML) $('#c-res').innerHTML = '<div class="vacio">Elegí marca y modelo de lo que pide el cliente. Se busca en DeRuedas, Autocosmos y el stock de las agencias, y se compara cada precio con la guía.</div>';
+    if (ultimo) mostrarResultados(ultimo); else if (!$('#c-res').innerHTML) $('#c-res').innerHTML = '<div class="vacio">Elegí marca y modelo de lo que pide el cliente. Se busca en DeAutos, Autocosmos, DeRuedas y el stock de las agencias, y se compara cada precio con la guía.</div>';
   }
 
   function pedirConexion() {
@@ -968,7 +977,7 @@ try { var s0 = JSON.parse(localStorage.getItem('x5_session') || 'null'); if (!(s
     if (!q.marca || !q.modelo) return;
     guardar('c-prov', q.provincia);
     const btn = $('#c-buscar'); btn.disabled = true; btn.textContent = 'Buscando…';
-    $('#c-res').innerHTML = '<div class="vacio">Buscando en DeRuedas, Autocosmos y el stock de las agencias…</div>';
+    $('#c-res').innerHTML = '<div class="vacio">Buscando en DeAutos, Autocosmos, DeRuedas y el stock de las agencias…</div>';
     try {
       const u = new URL(urlBuscador());
       Object.entries(q).forEach(([k, v]) => v && u.searchParams.set(k, v));
@@ -980,7 +989,7 @@ try { var s0 = JSON.parse(localStorage.getItem('x5_session') || 'null'); if (!(s
       } catch (e) {
         if (!DATA && !COMPRA) throw e;
         falla = e;
-        r = { autos: [], fuentes: [['deruedas', 'DeRuedas'], ['autocosmos', 'Autocosmos']].map(([id, nombre]) => ({ id, nombre, encontrados: 0, errores: ['sin conexión'] })) };
+        r = { autos: [], fuentes: [['deruedas', 'DeRuedas'], ['autocosmos', 'Autocosmos'], ['deautos', 'DeAutos']].map(([id, nombre]) => ({ id, nombre, encontrados: 0, errores: ['sin conexión'] })) };
       }
       const fuentes = r.fuentes.map(f => ({ nombre: f.nombre, n: r.autos.filter(a => a.fuente === f.id).length, error: f.errores.length && !f.encontrados, detalle: (f.errores || [])[0] || '' }));
       const locales = stockLocal(q);
@@ -1001,7 +1010,7 @@ try { var s0 = JSON.parse(localStorage.getItem('x5_session') || 'null'); if (!(s
     const med = (v) => v.length ? v[Math.floor(v.length / 2)] : null;
     const buenas = L.filter(x => x.k.ratio != null && x.k.ratio <= 1).length;
     const titulo2 = `${res.q.marca} ${res.q.modelo}${res.q.desde || res.q.hasta ? ` ${res.q.desde || '…'}–${res.q.hasta || '…'}` : ''} · ${res.q.provincia || 'todo el país'}`;
-    const aviso = res.falla ? '<div class="cuenta">Los sitios públicos no respondieron. Esta búsqueda es solo sobre el stock de las agencias; probá de nuevo en un rato.</div>' : '';
+    const aviso = res.falla ? '<div class="cuenta">Los sitios públicos no respondieron. Esta búsqueda es solo sobre el stock de las agencias; probá de nuevo en un rato.</div>' : res.autos.some(a => a.fuente === 'deautos') ? '<div class="cuenta">Los avisos de DeAutos pueden tener varios días: confirmá precio y disponibilidad en la publicación.</div>' : '';
     if (!L.length) { $('#c-res').innerHTML = `${chipsFuentes(res)}${aviso}<div class="vacio">No hay publicaciones con precio para ${esc(titulo2)}. Probá ampliar los años o buscar en todo el país.</div>`; return; }
     $('#c-res').innerHTML = `
       ${chipsFuentes(res)}${aviso}
@@ -1016,7 +1025,7 @@ try { var s0 = JSON.parse(localStorage.getItem('x5_session') || 'null'); if (!(s
         <a class="fila" href="${esc(a.url)}" target="_blank" rel="noopener">
           <div class="foto">${img(a.foto, a.modelo, a.fuente)}</div>
           <div><div class="t">${esc(a.marca)} ${esc(a.modelo)} ${a.anio || ''}${a.id ? tagRes(a) : ''}</div>
-            <div class="s">${esc(a.version)}${a.km != null ? ' · ' + nf.format(a.km) + ' km' : ''}<br>${esc([a.localidad, a.provincia].filter(Boolean).join(', '))} · ${esc(a.fuenteNombre || (a.fuente === 'deruedas' ? 'DeRuedas' : 'Autocosmos'))}${a.vendedor && a.vendedor !== a.fuenteNombre ? ' · ' + esc(a.vendedor) : ''}</div>
+            <div class="s">${esc(a.version)}${a.km != null ? ' · ' + nf.format(a.km) + ' km' : ''}<br>${esc([a.localidad, a.provincia].filter(Boolean).join(', '))} · ${esc(a.fuenteNombre || ({ deruedas: 'DeRuedas', deautos: 'DeAutos' }[a.fuente] || 'Autocosmos'))}${a.vendedor && a.vendedor !== a.fuenteNombre ? ' · ' + esc(a.vendedor) : ''}</div>
             <div class="s num" style="margin-top:3px"><b>${a.moneda === 'USD' ? 'U$S ' + nf.format(a.precio) + ' ≈ ' : ''}${mill(k.ars)}</b></div></div>
           <div class="c-ag"><div class="k">Publicado</div><div class="v num">${mill(k.ars)}</div></div>
           <div class="c-guia"><div class="k">Guía</div><div class="v num">${mill(k.ref)}</div><div class="s">${k.g?.mejor ? esc(k.g.mejor.version) : k.g ? 'mediana de ' + k.g.n + ' versiones' : ''}</div></div>

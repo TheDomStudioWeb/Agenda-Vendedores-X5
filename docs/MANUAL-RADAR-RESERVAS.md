@@ -95,17 +95,23 @@ Cada foto se analiza una sola vez y el resultado queda en `radar/data/cubrir.jso
 
 **Calibración:** cada corrida deja en GitHub → Actions → la corrida → «Artifacts» un paquete `muestras-tapas` con hasta 40 fotos que muestran lo que detectó. Si cambian los criterios, se sube `VERSION` en `radar/scraper/cubrir.py` y se vuelven a analizar todas las fotos.
 
-## Agencias que lee el Radar (16/12/2026)
+## Agencias que lee el Radar (28/12/2026)
 El stock se lee dos veces por día (7:40 y 14:40) desde los sitios propios de cada agencia:
 
-**Vista de clientes vs. pestaña Compra:** Maipú y Autocity son proveedores y se muestran en las vistas Cliente e Interna. GimCar y Autoferia Lorenzo son **solo para la pestaña Compra** (búsqueda de oportunidades de los negociadores): se guardan aparte (`compra.json`), nunca aparecen en la vista de clientes ni en el Armador de Plan, no generan novedades y sus fotos no se tapan.
+**Vista de clientes vs. pestaña Compra:** Maipú y Autocity son proveedores y se muestran en las vistas Cliente e Interna. GimCar, Autoferia Lorenzo, Yacopini, Car One y Olmos son **solo para la pestaña Compra** (búsqueda de oportunidades de los negociadores): se guardan aparte (`compra.json`), nunca aparecen en la vista de clientes ni en el Armador de Plan, no generan novedades y sus fotos no se tapan.
 - **Maipú Usados** y **Autocity Usados** (Córdoba y San Luis).
 - **GimCar Automotores** (Mendoza): tienda online en Webnode. Los autos con «CONSULTAR» entran sin precio. Las motos no se cargan.
 - **Autoferia Lorenzo** (Guaymallén y San Rafael, Mendoza; San Luis). Los autos que solo tienen el cartel «NUEVOS INGRESOS» se muestran recién cuando la agencia sube fotos reales.
 
+- **Yacopini Usados** (Mendoza), **Car One** (Buenos Aires) y **Olmos Automotores** (Mendoza): sumadas el 28/12/2026, también solo para Compra. Las tres publican precio, año y kilómetros.
+
+**DeAutos.com** (desde el 28/12/2026): el buscador de Compra lee también este sitio, que reúne avisos de MercadoLibre, Autocosmos, Kavak y particulares. Sus avisos pueden tener varios días: hay que confirmar precio y disponibilidad en la publicación.
+
+**Botones «Mirar la misma búsqueda en»:** debajo de las fuentes hay accesos a MercadoLibre, Marketplace, DeAutos y DeRuedas con la búsqueda ya cargada. En MercadoLibre se pasa el año «desde» (no el «hasta») y, para Buenos Aires, se abre todo el país. Marketplace pide tener la sesión de Facebook iniciada y busca cerca de la ubicación de cada uno. Esos autos no se comparan con la guía.
+
 **Si un sitio público está caído:** la pestaña Compra igual muestra el stock de las agencias, y arriba de los resultados se ve qué sitio quedó «sin respuesta». Desde el 28/12/2026 (buscador v3) la caída de un sitio no corta la búsqueda en los demás. El código está en `radar/apps-script/Buscador.gs`, que vive en su propio proyecto de Apps Script, **separado del Code.gs del Hub**. Al cambiarlo hay que pegar `Buscador.min.gs` ahí y publicar una versión nueva de la implementación que ya existe, para no cambiar la dirección.
 
-Fuentes que no se pueden leer: **DeRuedas** (bloquea los lectores automáticos con Cloudflare: en la pestaña Compra queda el botón «Ver en DeRuedas»), **Kavak** (bloquea servidores), **Toyota Usados** (el sitio ya no existe; Toyota vende por MercadoLibre) **MercadoLibre** (cerró su búsqueda pública) y **Franco Automotores** (se descartó: es una agencia de Paraguay). Las agencias que publican solo en DeRuedas o por catálogo de WhatsApp (Briones, Motul, Giumati, Yacopini) se pueden sumar si comparten su stock en una planilla.
+Fuentes que no se pueden leer: **DeRuedas** (bloquea los lectores automáticos con Cloudflare: en la pestaña Compra queda el botón «DeRuedas ↗»), **Kavak** (bloquea servidores), **Toyota Usados** (el sitio ya no existe; Toyota vende por MercadoLibre) **MercadoLibre** (cerró su búsqueda pública) y **Franco Automotores** (se descartó: es una agencia de Paraguay). Las agencias que publican solo en DeRuedas o por catálogo de WhatsApp (Briones, Motul, Giumati) se pueden sumar si comparten su stock en una planilla.
 
 ## Stock propio
 

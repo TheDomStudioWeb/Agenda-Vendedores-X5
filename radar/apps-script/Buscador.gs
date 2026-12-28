@@ -1,6 +1,6 @@
 /**
  * X5 Cuyo · Radar de Usados — Buscador de compra
- * Busca un modelo en sitios públicos de compraventa (DeRuedas y Autocosmos) y devuelve los autos encontrados.
+ * Busca un modelo en sitios públicos de compraventa (DeRuedas, Autocosmos y DeAutos) y devuelve los autos encontrados.
  *
  * Instalación (una sola vez):
  *  1. script.google.com → Nuevo proyecto → pegar este archivo completo.
@@ -17,6 +17,7 @@
  *
  * v3 (28/12/2026): si un sitio está caído (Autocosmos dejó de responder: «DNS error»), se informa como
  *   «sitio caído» y la búsqueda sigue con los demás. Antes cortaba todo y el Radar mostraba «Failed to fetch».
+ *   Se suma DeAutos.com, que reúne avisos de MercadoLibre, Autocosmos, Kavak y particulares.
  */
 
 var UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36';
@@ -36,7 +37,7 @@ function doGet(e) {
     desde: parseInt(p.desde, 10) || 0, hasta: parseInt(p.hasta, 10) || 0
   };
   if (!q.marca || !q.modelo) return json_({ ok: false, error: 'Falta marca o modelo' });
-  var clave = 'b:' + [q.marca, q.modelo, q.provincia, q.desde, q.hasta].join('|').toLowerCase();
+  var clave = 'b3:' + [q.marca, q.modelo, q.provincia, q.desde, q.hasta].join('|').toLowerCase();
   var cache = CacheService.getScriptCache();
   var guardado = cache.get(clave);
   if (guardado && !p.fresco) return ContentService.createTextOutput(guardado).setMimeType(ContentService.MimeType.JSON);
@@ -72,8 +73,8 @@ function descargar_(urls) {
 /** Arma las URLs, descarga, lee y filtra. `bajar` permite probar el buscador fuera de Apps Script. */
 function buscar_(q, bajar) {
   var fuentes = [];
-  var dr = urlsDeRuedas_(q), ac = urlsAutocosmos_(q);
-  var res = bajar(dr.concat(ac));
+  var dr = urlsDeRuedas_(q), ac = urlsAutocosmos_(q), da = urlsDeAutos_(q);
+  var res = bajar(dr.concat(ac, da));
   var autos = [];
   var r1 = leerFuente_('deruedas', 'DeRuedas', dr, res.slice(0, dr.length), parsearDeRuedas_);
   // Si DeRuedas rechazó su búsqueda interna, se prueba con su página pública de resultados
@@ -82,8 +83,13 @@ function buscar_(q, bajar) {
     if (rp.autos.length) r1 = rp;
     else r1.fuente.errores = r1.fuente.errores.concat(rp.fuente.errores.map(function (e) { return 'pública ' + e; }));
   }
-  var r2 = leerFuente_('autocosmos', 'Autocosmos', ac, res.slice(dr.length), parsearAutocosmos_);
-  [r1, r2].forEach(function (r) { fuentes.push(r.fuente); autos = autos.concat(r.autos); });
+  var r2 = leerFuente_('autocosmos', 'Autocosmos', ac, res.slice(dr.length, dr.length + ac.length), parsearAutocosmos_);
+  // En DeAutos, un 404 quiere decir que no hay avisos de ese modelo: no es una falla
+  var resDa = res.slice(dr.length + ac.length).map(function (r) { return r.codigo === 404 ? { codigo: 200, texto: '' } : r; });
+  var r3 = leerFuente_('deautos', 'DeAutos', da, resDa, function (t) { return parsearDeAutos_(t, q); });
+  // DeAutos repite avisos de Autocosmos: si Autocosmos respondió, se usan los suyos
+  if (r2.autos.length) r3.autos = r3.autos.filter(function (a) { return a.vendedor !== 'Autocosmos'; });
+  [r1, r2, r3].forEach(function (r) { fuentes.push(r.fuente); autos = autos.concat(r.autos); });
 
   var mod = normalizar_(q.modelo), vistos = {};
   autos = autos.filter(function (a) {
@@ -199,6 +205,36 @@ function parsearAutocosmos_(html) {
       provincia: cls('province'), localidad: cls('city').replace(/\s*\|\s*$/, ''),
       foto: foto ? foto[1] : '', url: url ? 'https://www.autocosmos.com.ar' + url[1] : '',
       vendedor: logo ? texto_(logo[1]) : ''
+    });
+  }
+  return out;
+}
+
+/* ── DeAutos ── reúne avisos de MercadoLibre, Autocosmos, Kavak y particulares. Una página por modelo, con todos los avisos. */
+var DA_MARCA = { 'mini cooper': 'mini', 'ds automobiles': 'ds' };
+function urlsDeAutos_(q) {
+  var marca = slug_(DA_MARCA[normalizar_(q.marca)] || q.marca);
+  return ['https://deautos.com/autos-usados/' + marca + '-' + slug_(q.modelo)];
+}
+
+function parsearDeAutos_(html, q) {
+  var out = [], partes = html.split('<a class="card card-link" href="');
+  for (var i = 1; i < partes.length; i++) {
+    var b = partes[i].split('</a>')[0];
+    var cls = function (c) { var m = b.match(new RegExp('class="' + c + '"[^>]*>([\\s\\S]*?)</(?:div|h3|span>\\s*</div|span)>')); return m ? texto_(m[1].replace(/<[^>]+>/g, '')) : ''; };
+    var ruta = b.split('"')[0], t = cls('card-title').match(/^((?:19|20)\d\d)\s+(.+)$/);
+    if (!t) continue;
+    var marca = [q.marca, DA_MARCA[normalizar_(q.marca)] || q.marca].filter(function (m) { return normalizar_(t[2]).indexOf(normalizar_(m) + ' ') === 0; })[0];
+    if (!marca) continue;
+    var precio = cls('card-price'), valor = parseInt(precio.replace(/\D/g, ''), 10);
+    var km = cls('card-km'), foto = b.match(/<img[^>]*src="([^"]+)"/);
+    var lugar = cls('dealer-loc').replace(/^·\s*/, '').split(','), prov = texto_(lugar[lugar.length - 1]);
+    out.push({
+      fuente: 'deautos', id: 'da-' + ruta.split('/').pop(), marca: q.marca, modelo: t[2].slice(marca.length).trim(), version: cls('card-version'),
+      anio: parseInt(t[1], 10), km: /\d/.test(km) ? parseInt(km.replace(/\D/g, ''), 10) : null, combustible: '',
+      precio: valor || null, moneda: /USD|U\$S|US\$/i.test(precio) ? 'USD' : 'ARS',
+      provincia: prov === 'Gran Buenos Aires' ? 'Buenos Aires' : prov, localidad: lugar.length > 1 ? texto_(lugar[0]) : '',
+      foto: foto ? foto[1] : '', url: 'https://deautos.com' + ruta, vendedor: cls('dealer-name')
     });
   }
   return out;
