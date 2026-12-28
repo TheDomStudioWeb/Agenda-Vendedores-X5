@@ -1,0 +1,54 @@
+200 toyota-hilux https://deautos.com/autos-usados/toyota-hilux cards=133 <title>Toyota Hilux usados: 133 en venta desde $ 18.000.000</title>
+200 ford-ka https://deautos.com/autos-usados/ford-ka cards=70 <title>Ford Ka usados: 70 en venta desde $ 7.500.000 | DeAutos.com</title>
+200 citroen-c4-cactus https://deautos.com/autos-usados/citroen-c4-cactus cards=24 <title>Citroën C4 Cactus usados: 24 en venta desde $ 15.450.000</title>
+200 mercedes-benz-sprinter https://deautos.com/autos-usados/mercedes-benz-sprinter cards=37 <title>Mercedes-Benz Sprinter usados: 37 desde $ 18.000.000</title>
+200 chevrolet-corsa-classic https://deautos.com/autos-usados/chevrolet-corsa-classic cards=2 <title>Chevrolet Corsa Classic usados: 2 en venta desde $ 5.800.000</title>
+404 volkswagen-inventado https://deautos.com/autos-usados/volkswagen-inventado cards=0 <title>Página no encontrada | DeAutos.com</title>
+200 fiat-cronos/mendoza https://deautos.com/autos-usados/fiat-cronos/mendoza cards=10 <title>Fiat Cronos usados en Mendoza: 10 publicados</title>
+200 peugeot-208 https://deautos.com/autos-usados/peugeot-208 cards=123 <title>Peugeot 208 usados: 123 en venta desde $ 8.500.000</title>
+200 renault-duster-oroch https://deautos.com/autos-usados/renault-duster-oroch cards=2 <title>Renault Duster Oroch usados: 2 en venta desde $ 19.900.000</title>
+carone-lista-0 POST 200 text/x-component 56 https://carone.com.ar/comprar?carOptions=usados
+carone-lista-1 GET 200 application/json 19 https://carone.com.ar/api/compare
+carone-lista-2 GET 200 text/x-component 130 https://carone.com.ar/?_rsc=ybeaf
+carone-lista-3 GET 200 application/json 14 https://carone.com.ar/api/trade-in-quote
+carone-lista-4 POST 204 text/plain 0 https://carone.com.ar/cdn-cgi/rum?
+carone-lista-5 GET 200 application/json 2 https://carone.com.ar/api/auth/session
+carone-lista2-0 GET 200 text/x-component 224 https://carone.com.ar/acceder?_rsc=ybeaf
+carone-lista-6 GET 200 text/x-component 152 https://carone.com.ar/vender?_rsc=ybeaf
+carone-lista2-1 POST 204 text/plain 0 https://carone.com.ar/cdn-cgi/rum?
+carone-lista-7 GET 200 text/x-component 224 https://carone.com.ar/acceder?_rsc=ybeaf
+carone-lista-8 GET 200 text/x-component 158 https://carone.com.ar/servicios?_rsc=ybeaf
+carone-lista-9 GET 200 text/x-component 156 https://carone.com.ar/asegurar?_rsc=ybeaf
+carone-lista-10 POST 200 application/json 734 https://carone.com.ar/api/graphql
+carone-lista2-2 POST 200 text/x-component 56 https://carone.com.ar/comprar?carOptions=usados
+carone-lista2-3 GET 200 application/json 2 https://carone.com.ar/api/auth/session
+carone-lista2-4 GET 200 application/json 19 https://carone.com.ar/api/compare
+carone-lista2-5 GET 200 text/x-component 156 https://carone.com.ar/asegurar?_rsc=ybeaf
+carone-lista2-6 GET 200 text/x-component 152 https://carone.com.ar/vender?_rsc=ybeaf
+carone-lista-11 POST 200 application/json 130 https://carone.com.ar/api/graphql
+yaco-lista-0 GET 200 application/json 13 https://territorioyacopini.com.ar/api/used-promotion/discover
+yaco-lista-1 GET 200 application/json 11 https://territorioyacopini.com.ar/api/v2/used/stories
+yaco-ficha-0 GET 200 application/json 13 https://territorioyacopini.com.ar/api/used-promotion/discover
+yaco-lista-2 GET 200 application/json 709 https://territorioyacopini.com.ar/api/v2/used/parameters
+carone-lista2-7 POST 200 application/json 9920 https://carone.com.ar/api/graphql
+carone-lista2-8 POST 200 application/json 734 https://carone.com.ar/api/graphql
+carone-lista-12 POST 200 application/json 17422 https://carone.com.ar/api/graphql
+carone-lista2-9 POST 200 application/json 17422 https://carone.com.ar/api/graphql
+carone-lista2-10 GET 200 application/json 14 https://carone.com.ar/api/trade-in-quote
+carone-lista2-11 GET 200 text/x-component 158 https://carone.com.ar/servicios?_rsc=ybeaf
+carone-lista2-12 POST 200 application/json 130 https://carone.com.ar/api/graphql
+carone-lista-13 POST 200 application/json 9920 https://carone.com.ar/api/graphql
+yaco-ficha-1 GET 200 text/html 1123 https://sistema.yacopini.com.ar/intranet/webservice/v2/used/vehicle/3536
+carone-lista2-13 POST 200 application/json 29695 https://carone.com.ar/api/graphql
+carone-lista2-14 POST 200 application/json 265 https://carone.com.ar/api/graphql
+carone-lista-14 POST 200 application/json 265 https://carone.com.ar/api/graphql
+carone-lista2-15 POST 200 application/json 9920 https://carone.com.ar/api/graphql
+carone-lista-15 POST 200 application/json 29695 https://carone.com.ar/api/graphql
+carone-lista-16 POST 200 application/json 9920 https://carone.com.ar/api/graphql
+carone-lista2-16 GET 200 text/x-component 6695 https://carone.com.ar/comprar/usados/ford-ka-1-5-se-5p-l16?_rsc=ybeaf
+yaco-lista-3 GET 200 text/html 22469 https://sistema.yacopini.com.ar/intranet/webservice/v2/used/vehicle
+carone-lista2-17 GET 200 text/x-component 6783 https://carone.com.ar/comprar/usados/chevrolet-cruze-1-4t-lt-at-5p?_rsc=ybeaf
+carone-lista-17 GET 200 text/x-component 6695 https://carone.com.ar/comprar/usados/ford-ka-1-5-se-5p-l16?_rsc=ybeaf
+carone-lista-18 GET 200 text/x-component 6783 https://carone.com.ar/comprar/usados/chevrolet-cruze-1-4t-lt-at-5p?_rsc=ybeaf
+carone-lista2-18 GET 200 text/x-component 7039 https://carone.com.ar/comprar/usados/volkswagen-tiguan-2-0-t-350-tsi-4motion-allspace-life-dsg?_rsc=ybeaf
+carone-lista-19 GET 200 text/x-component 7039 https://carone.com.ar/comprar/usados/volkswagen-tiguan-2-0-t-350-tsi-4motion-allspace-life-dsg?_rsc=ybeaf

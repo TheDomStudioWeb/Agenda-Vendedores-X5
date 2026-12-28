@@ -1,0 +1,3 @@
+https://carone.com.ar/api/graphql
+{"operationName":"CatalogLocations","variables":{"filters":{"stock_status":"IN_STOCK","car_options":[2]}},"query":"query CatalogLocations($filters: CatalogFiltersInput) {\n  catalogFilters(filters: $filters) {\n    locations {\n      value\n      label\n      count\n      __typename\n    }\n    __typename\n  }\n}"}
+{"data":{"catalogFilters":{"locations":[{"value":"San Martin","label":"San Martin","count":61,"__typename":"CatalogLocationFilter"},{"value":"Tortuguitas","label":"Tortuguitas","count":88,"__typename":"CatalogLocationFilter"}],"__typename":"CatalogFiltersOutput"}}}
