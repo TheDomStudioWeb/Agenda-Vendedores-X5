@@ -14,6 +14,7 @@
  *  - Respuestas con { ok: true/false } para que la app sepa si se guardó.
  *
  *
+ * v2.45: legajos, permisos por equipo, contratos y sesiones: ajustes del servidor. Al publicarla, todos vuelven a ingresar una vez.
  * v2.44: los textos y las fechas se guardan siempre como texto en la planilla.
  * v2.43: widget del launcher: la facturación del mes usa la misma cuenta que el CRM (anticipo del plan; sin plan conocido, el monto cargado)
  *       y los leads propios, que no tienen hora límite, ya no cuentan como vencidos.
@@ -150,6 +151,8 @@ const COLUMNAS = {
 const CAMPOS_TEXTO = ['telefono', 'fecha', 'hora', 'fecha_asignacion', 'hora_limite', 'hora_contacto', 'nro_contrato'];
 // Campos que el cliente nunca puede pisar
 const CAMPOS_PROTEGIDOS = ['id', 'actualizado', 'aviso_venta', 'aviso_vencido', 'aviso_seguimiento', 'legajo_url', 'legajo_fecha', 'legajo_por', 'pactado_por'];
+// Campos que completa solo el servidor, también en un registro nuevo
+const CAMPOS_DEL_SERVIDOR = ['aviso_venta', 'aviso_vencido', 'aviso_seguimiento', 'legajo_url', 'legajo_fecha', 'legajo_por'];
 // Campos con fecha y hora completas (el resto de las fechas se leen como día)
 const CAMPOS_MARCA_TIEMPO = ['actualizado', 'aviso_venta', 'aviso_vencido', 'aviso_seguimiento'];
 // Dirección pública del Hub (para los enlaces de los avisos y del widget)
@@ -177,7 +180,7 @@ function doGet(e) {
       if (!conClave) return json_({ ok: false, error: 'sin_autorizacion' });
       return json_(resumenWidget_(null));
     }
-    if (conClave) return json_(armarDatos_(null));
+    if (conClave) return json_(resumenWidget_(null));
     return json_({ ok: false, error: 'sin_autorizacion' });
   } catch (err) {
     return json_({ ok: false, error: String(err) });
@@ -341,6 +344,7 @@ function doPost(e) {
         const pactada = nombreHoja === HOJAS.agenda && esPactador_(usuario);
         if (pactada) { const v = validarPactada_(datos, usuario); if (!v.ok) return json_(v); }
         else if (!esSupervision_(usuario) && String(datos[colDuenio]) !== String(usuario.nombre)) return json_({ ok: false, error: 'sin_permiso' });
+        CAMPOS_DEL_SERVIDOR.forEach(k => { delete datos[k]; });
         const fila = headers.map(h => valorParaCelda_(h, h === 'actualizado' ? new Date() : datos[h]));
         sheet.appendRow(filaSegura_(fila));
         if (nombreHoja === HOJAS.agenda) { try { sincronizarReferidoAgenda_(datos); } catch (e) { console.warn('Padrinos: ' + e); } }
@@ -360,6 +364,7 @@ function doPost(e) {
           const nuevoDuenio = Object.prototype.hasOwnProperty.call(datos, headers[iDuenio]) ? datos[headers[iDuenio]] : actual[iDuenio];
           if (String(actual[iDuenio]) !== String(usuario.nombre) || String(nuevoDuenio) !== String(usuario.nombre)) return json_({ ok: false, error: 'sin_permiso' });
         }
+        else if (!alcanza_(usuario, actual[headers.indexOf(nombreHoja === HOJAS.leads ? 'asignado_a' : 'asesor')])) return json_({ ok: false, error: 'sin_permiso' });
         headers.forEach((h, i) => {
           if (CAMPOS_PROTEGIDOS.includes(h)) return;
           if (Object.prototype.hasOwnProperty.call(datos, h) && datos[h] !== undefined) {
@@ -403,6 +408,9 @@ function doPost(e) {
 // o el asesor dueño del registro. Antes de borrar, guarda una copia en la hoja "Eliminados".
 function esSupervision_(usuario) { return ROLES_SUPERVISION.indexOf(usuario.rol) > -1; }
 
+// Gerencia, sobre todo el equipo; jefes y referentes, sobre lo propio, lo de su equipo y lo que no tiene responsable
+function alcanza_(usuario, duenio) { return !String(duenio || '').trim() || visibilidad_(usuario, personalLimpio_())(String(duenio)); }
+
 function eliminarRegistro_(sheet, headers, nombreHoja, datos, usuario) {
   if (!usuario) return { ok: false, error: 'sesion_vencida' };
   const filaN = buscarFila_(sheet, datos.id);
@@ -411,7 +419,7 @@ function eliminarRegistro_(sheet, headers, nombreHoja, datos, usuario) {
   const reg = {};
   headers.forEach((h, i) => { reg[h] = fila[i]; });
   const duenio = nombreHoja === HOJAS.leads ? reg.asignado_a : reg.asesor;
-  if (!esSupervision_(usuario) && String(duenio) !== String(usuario.nombre)) {
+  if (esSupervision_(usuario) ? !alcanza_(usuario, duenio) : String(duenio) !== String(usuario.nombre)) {
     return { ok: false, error: 'sin_permiso' };
   }
   archivarEliminado_(nombreHoja, reg, usuario);
@@ -627,18 +635,20 @@ function login_(nombre, clave) {
   if (intentos >= MAX_INTENTOS_LOGIN) return { ok: false, error: 'demasiados_intentos' };
   const persona = leerHoja_(HOJAS.personal).find(p => String(p.nombre) === String(nombre));
   if (!persona || String(persona.estado) !== 'Activo') return { ok: false, error: 'usuario_invalido' };
-  if (!claveCorrecta_(persona.clave, clave)) {
+  if (!String(persona.clave || '').trim() || !claveCorrecta_(persona.clave, clave)) {
     cache.put(kInt, String(intentos + 1), MIN_BLOQUEO_LOGIN * 60);
     return { ok: false, error: 'clave_incorrecta' };
   }
   cache.remove(kInt);
-  if (!esHashClave_(persona.clave)) { try { guardarClave_(persona.nombre, hashClave_(clave)); } catch (e) { console.warn('No se pudo proteger la clave: ' + e); } }
+  if (!esHashClave_(persona.clave)) { try { const nueva = hashClave_(clave); guardarClave_(persona.nombre, nueva); persona.clave = nueva; } catch (e) { console.warn('No se pudo proteger la clave: ' + e); } }
+  const sello = sellosClave_(true)[persona.nombre]; // leído recién de la hoja, no de la caché
   const exp = Date.now() + DIAS_TOKEN * 86400000;
   registrarAcceso_(persona.nombre, 'ingreso');
-  return { ok: true, token: firmarToken_(persona.nombre, exp), usuario: limpiarPersona_(persona) };
+  return { ok: true, token: firmarToken_(persona.nombre, exp, sello), usuario: limpiarPersona_(persona) };
 }
 
 var EXP_TOKEN_ = 0; // vencimiento de la sesión validada en este pedido
+var SELLO_TOKEN_ = ''; // marca de la clave de esa misma sesión
 
 // Personal sin claves, con caché de 60 segundos (evita releer la hoja en cada pedido)
 function personalLimpio_() {
@@ -650,8 +660,17 @@ function personalLimpio_() {
   return lista;
 }
 
-function firmarToken_(nombre, exp) {
-  const payload = Utilities.base64EncodeWebSafe(Utilities.newBlob(nombre + '|' + exp).getBytes());
+// Marca corta de la clave de cada persona: si la clave cambia, sus sesiones anteriores se cierran (tarda hasta un minuto)
+function sellosClave_(releer) {
+  const cache = CacheService.getScriptCache(), g = releer ? null : cache.get('sellos_clave');
+  if (g) { try { return JSON.parse(g); } catch (e) {} }
+  const r = {}; leerHoja_(HOJAS.personal).forEach(p => { if (String(p.clave || '').trim()) r[p.nombre] = firma_('clave|' + p.nombre + '|' + p.clave).slice(0, 16); });
+  try { const t = JSON.stringify(r); if (t.length < 90000) cache.put('sellos_clave', t, 60); } catch (e) {}
+  return r;
+}
+
+function firmarToken_(nombre, exp, sello) {
+  const payload = Utilities.base64EncodeWebSafe(Utilities.newBlob(nombre + '|' + exp + '|' + (sello || '')).getBytes());
   return payload + '.' + firma_(payload);
 }
 
@@ -659,13 +678,13 @@ function validarToken_(token) {
   const partes = String(token).split('.');
   if (partes.length !== 2 || firma_(partes[0]) !== partes[1]) return null;
   const texto = Utilities.newBlob(Utilities.base64DecodeWebSafe(partes[0])).getDataAsString();
-  const corte = texto.lastIndexOf('|');
-  const nombre = texto.slice(0, corte);
-  const exp = Number(texto.slice(corte + 1));
-  if (!exp || Date.now() > exp) return null;
+  const partesT = texto.split('|'); if (partesT.length < 3) return null; // sesión anterior a este cambio: vuelve a ingresar
+  const sello = partesT.pop(), exp = Number(partesT.pop()), nombre = partesT.join('|');
+  if (!exp || Date.now() > exp || !sello) return null;
+  if (sellosClave_()[nombre] !== sello && sellosClave_(true)[nombre] !== sello) return null; // si no coincide, se relee la hoja antes de rechazar
   const persona = personalLimpio_().find(p => String(p.nombre) === nombre);
   if (!persona || String(persona.estado) !== 'Activo') return null; // baja = sesión cortada
-  EXP_TOKEN_ = exp;
+  EXP_TOKEN_ = exp; SELLO_TOKEN_ = sello;
   registrarAcceso_(persona.nombre, 'actividad');
   return persona;
 }
@@ -700,7 +719,7 @@ function armarDatos_(usuario) {
   try { out.metas = leerMetas_(usuario ? visibilidad_(usuario, personal) : () => true); } catch (e) { out.metas = []; }
   // Sesión que se renueva mientras se usa: si le quedan pocos días, se entrega un token nuevo
   if (usuario && EXP_TOKEN_ && EXP_TOKEN_ - Date.now() < RENOVAR_TOKEN_DIAS * 86400000) {
-    out.token_nuevo = firmarToken_(usuario.nombre, Date.now() + DIAS_TOKEN * 86400000);
+    out.token_nuevo = firmarToken_(usuario.nombre, Date.now() + DIAS_TOKEN * 86400000, SELLO_TOKEN_);
   }
   return out;
 }
@@ -823,7 +842,7 @@ function valorParaCelda_(campo, valor) {
     const num = /^-?\d+(\.\d+)?$/.test(v)
       ? Number(v)                                                              // 2500000.5
       : Number(v.replace(/[^\d.,-]/g, '').replace(/\./g, '').replace(',', '.')); // 2.500.000,5
-    return isNaN(num) ? celdaSegura_(v) : num;
+    return isNaN(num) ? celdaSegura_(v) : num < 0 ? '' : num; // no hay ventas en negativo
   }
   return v;
 }
@@ -1045,7 +1064,7 @@ function legajoSubir_(body, u, avisos) {
   archivo.setDescription(`Venta de ${v.asesor} · ${v.cliente} · ${v.vehiculo} · cargado por ${u.nombre}`);
   // Si ya había un legajo, el anterior va a la papelera de Drive (se recupera durante 30 días)
   const previo = String(v.legajo_url || ''), mPrev = previo.match(/\/d\/([\w-]{20,})/);
-  if (mPrev) { try { DriveApp.getFileById(mPrev[1]).setTrashed(true); } catch (e) {} }
+  if (mPrev && !datos.some((f, i) => i > 0 && i !== fila && String(f[headers.indexOf('legajo_url')]).indexOf(mPrev[1]) > -1)) { try { const ant = DriveApp.getFileById(mPrev[1]); if (mesLegajo_(ant)) ant.setTrashed(true); } catch (e) {} }
   const url = archivo.getUrl(), cuando = new Date();
   const fila1 = fila + 1, put = (h, val) => { const c = headers.indexOf(h); if (c > -1) sh.getRange(fila1, c + 1).setValue(celdaSegura_(val)); };
   put('legajo_url', url); put('legajo_fecha', cuando); put('legajo_por', u.nombre);
@@ -1084,13 +1103,18 @@ function legajosLista_(u) {
   }
   return { ok: true, acceso, legajos: out };
 }
+// Mes de la carpeta de Legajos donde está el archivo ('' si no es un legajo)
+function mesLegajo_(f) {
+  const raiz = carpetaLegajos_().getId(), ps = f.getParents(); let mes = '';
+  while (ps.hasNext()) { const c = ps.next(), pp = c.getParents(); while (pp.hasNext()) if (pp.next().getId() === raiz && /^\d{4}-\d{2}$/.test(c.getName())) mes = c.getName(); }
+  return mes;
+}
 function legajoArchivo_(body, u) {
   const acceso = legajosAcceso_(u); if (!acceso) return { ok: false, error: 'sin_permiso' };
   let f; try { f = DriveApp.getFileById(String(body.id || '')); } catch (e) { return { ok: false, error: 'no_encontrado' }; }
   if (f.isTrashed()) return { ok: false, error: 'no_encontrado' };
   // Solo archivos de una carpeta de mes dentro de «Legajos X5 Cuyo»
-  const raiz = carpetaLegajos_().getId(), ps = f.getParents(); let mes = '';
-  while (ps.hasNext()) { const c = ps.next(), pp = c.getParents(); while (pp.hasNext()) if (pp.next().getId() === raiz && /^\d{4}-\d{2}$/.test(c.getName())) mes = c.getName(); }
+  const mes = mesLegajo_(f);
   if (!mes) return { ok: false, error: 'sin_permiso' };
   const x = legajoDatos_(f, mes, Session.getScriptTimeZone());
   if (!legajoVisible_(u, x.asesor, visibilidad_(u, personalLimpio_()))) return { ok: false, error: 'sin_permiso' };
@@ -1426,7 +1450,7 @@ function armarDatosPactador_(u) {
     .map(p => ({ nombre: p.nombre, rol: p.rol, estado: p.estado, reporta_a: p.reporta_a }));
   const out = { ok: true, agenda, leads, personal, flota: leerHoja_(HOJAS.flota), usuario: u, servidor: new Date().toISOString(), solicitudes: [], metas: [], padrinos_saludar: 0 };
   try { out.plantillas = JSON.parse(PropertiesService.getScriptProperties().getProperty('PLANTILLAS') || 'null'); } catch (e) { out.plantillas = null; }
-  if (EXP_TOKEN_ && EXP_TOKEN_ - Date.now() < RENOVAR_TOKEN_DIAS * 86400000) out.token_nuevo = firmarToken_(u.nombre, Date.now() + DIAS_TOKEN * 86400000);
+  if (EXP_TOKEN_ && EXP_TOKEN_ - Date.now() < RENOVAR_TOKEN_DIAS * 86400000) out.token_nuevo = firmarToken_(u.nombre, Date.now() + DIAS_TOKEN * 86400000, SELLO_TOKEN_);
   return out;
 }
 function veTodoContratos_(u) { return esGerente_(u) || esControl_(u) || esSupervisor_(u); }
@@ -1664,15 +1688,16 @@ function contratosVerificar_(body, u) {
   if (c.estado === 'Anulado') return { ok: true, resultado: 'anulado', numero: numero };
   if (c.estado === 'Disponible') return { ok: true, resultado: 'sin_asignar', numero: numero };
   const e = estadoContratoVenta_(c, cliente);
-  return e === 'usado' ? { ok: true, resultado: 'usado', numero: numero, cliente: c.cliente, estado: c.estado } : { ok: true, resultado: 'libre', numero: numero };
+  return e === 'usado' ? { ok: true, resultado: 'usado', numero: numero, cliente: esGerente_(u) || ambitoContratos_(u, personalLimpio_()).indexOf(String(c.responsable)) > -1 ? c.cliente : 'otro cliente', estado: c.estado } : { ok: true, resultado: 'libre', numero: numero };
 }
 function contratosVincular_(body, u) {
   const numero = limpiarNumero_(body.numero), anterior = limpiarNumero_(body.anterior), cliente = String(body.cliente || '').slice(0, 80);
-  const asesor = String(body.asesor || u.nombre), codigo = String(body.codigo || '').trim().toUpperCase();
+  let asesor = String(body.asesor || u.nombre); const codigo = String(body.codigo || '').trim().toUpperCase();
   if (!numero) return { ok: true, resultado: 'sin_numero' };
   const plan = codigo ? leerPrecios_().filter(p => String(p.codigo).toUpperCase() === codigo)[0] : null;
   if (codigo && !plan) return { ok: true, resultado: 'codigo_invalido', codigo: codigo, numero: numero };
   const personal = personalLimpio_(), ambito = ambitoContratos_(u, personal), todos = leerContratos_();
+  if (!esGerente_(u) && ambito.indexOf(asesor) < 0) asesor = String(u.nombre);
   const hallar = n => todos.filter(c => String(c.numero) === String(n))[0];
   const c = hallar(numero);
   const res = { ok: true, numero: numero, revertido: false };
@@ -2282,6 +2307,10 @@ function sincronizarReferidoAgenda_(a) {
   const ss = SpreadsheetApp.getActiveSpreadsheet(); if (!ss.getSheetByName(HOJA_REFERIDOS)) return;
   const sh = hojaReferidos_(), refs = leerP_(sh, COL_REFERIDOS).filter(r => r.estado !== 'baja');
   let r = a.lead_id ? refs.find(x => String(x.lead_id) === String(txtP_(a.lead_id))) : null;
+  if (r && String(r.asesor) !== String(a.asesor)) { // solo si el lead es suyo o se lo pactaron a su nombre
+    const lead = leerHoja_(HOJAS.leads).find(l => String(l.id) === String(r.lead_id)), de = lead ? String(lead.asignado_a) : '';
+    if (!de || (de !== String(a.asesor) && de !== String(a.pactado_por || ''))) return;
+  }
   if (!r) r = refs.find(x => ESTADOS_REFERIDO.indexOf(x.estado) < 2 && String(x.asesor) === String(a.asesor) && mismoCliente_(x.cliente, a.cliente));
   if (!r) return;
   const i = ESTADOS_REFERIDO.indexOf(r.estado), hoy = hoyP_(), antes = r.estado;
@@ -3470,18 +3499,26 @@ function firmaIniciar_(body, u) {
   return { ok: true, fid, inicio: ahora.toISOString(), verificar: FIRMA_VERIFICAR_URL + '?id=' + fid };
 }
 
+const FIRMA_MAILS_DIA = 25; // códigos de firma que puede mandar cada persona cada 6 horas
+// Suma uno a un contador que vence solo. Devuelve false si ya llegó al tope
+function sumaTope_(clave, tope, segundos) {
+  const c = CacheService.getScriptCache(), k = 'tope_' + sha256_(Utilities.newBlob(clave).getBytes()).slice(0, 40), n = Number(c.get(k) || 0);
+  if (n >= tope) return false;
+  c.put(k, String(n + 1), segundos); return true;
+}
 function firmaCodigo_(body, u) {
   const fid = String(body.fid || ''), p = firmaPend_(fid);
   if (!p) return { ok: false, error: 'firma_vencida' };
   const email = String(body.email || '').trim().toLowerCase();
   if (!emailValido_(email)) return { ok: false, error: 'email_invalido' };
   if (p.envios >= 3) return { ok: false, error: 'demasiados_envios' };
+  if (!sumaTope_('mail_' + hoyP_() + '_' + u.nombre, FIRMA_MAILS_DIA, 21600)) return { ok: false, error: 'demasiados_envios' };
   const codigo = String(Math.floor(100000 + Math.random() * 900000));
   p.codigo = sha256_(Utilities.newBlob(fid + ':' + codigo).getBytes()); p.email = email; p.envios++; p.intentos = 0;
   firmaGuardarPend_(fid, p);
   const op = firmaOp_(p.ref), emp = op ? firmaEmpresa_(op.o) : 'X5 Argentina';
   enviarMail_({ to: email, name: emp, subject: `Tu código para firmar: ${codigo}`,
-    htmlBody: `<p>Hola${op ? ' ' + txtP_(op.o.titular) : ''}:</p><p>Tu código para firmar la documentación de ${emp} es:</p><p style="font-size:28px;font-weight:bold;letter-spacing:6px">${codigo}</p>` +
+    htmlBody: `<p>Hola${op ? ' ' + esc_(txtP_(op.o.titular)) : ''}:</p><p>Tu código para firmar la documentación de ${emp} es:</p><p style="font-size:28px;font-weight:bold;letter-spacing:6px">${codigo}</p>` +
       `<p>Dáselo a la persona que te está atendiendo. Si no estás firmando nada con nosotros, ignorá este mensaje.</p><p style="color:#888;font-size:12px">Firma ${fid}</p>` });
   return { ok: true, enviado: ocultarEmail_(email) };
 }
@@ -3872,7 +3909,7 @@ function tarjetaToque_(v, que, o) {
   if (!col) return { ok: false };
   if (String(o) === 'folleto') col += '_folleto';   // lo que trajo el folleto se cuenta aparte de la agenda
   const slug = slugNombre_(v), p = leerHoja_(HOJAS.personal).find(x => slugNombre_(x.nombre) === slug);
-  if (!puedeTarjeta_(p)) return { ok: true };
+  if (!puedeTarjeta_(p) || !sumaTope_('tarjeta_' + slug + col, 100, 3600)) return { ok: true };
   const lk = LockService.getScriptLock();
   if (!lk.tryLock(5000)) return { ok: true };
   try {
