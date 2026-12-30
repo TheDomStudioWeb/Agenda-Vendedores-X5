@@ -175,6 +175,9 @@
     });
   }
 
+  /* Al salir: borra del teléfono la sesión y las copias de datos. Quedan los cambios sin enviar, que salen al volver a ingresar. */
+  X5.borrarDatos = () => ['x5_session', 'x5_db', 'x5_clave_datos', 'x5_reglas_armador', 'x5_contratos', 'x5_gestoria', 'x5_auditoria', 'hubbie_db', 'hubbie_clave'].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+
   window.X5 = X5;
 })();
 

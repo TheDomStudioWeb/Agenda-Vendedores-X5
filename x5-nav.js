@@ -141,7 +141,7 @@
     let pend = [];
     try { pend = JSON.parse(localStorage.getItem('x5_outbox') || '[]') || []; } catch (e) {}
     if (pend.length && !confirm(`Hay ${pend.length} cambio(s) del CRM sin enviar. Se envían cuando vuelvas a ingresar. ¿Salir igual?`)) return;
-    try { ['x5_session', 'x5_db', 'x5_clave_datos', 'x5_reglas_armador', 'x5_contratos'].forEach(k => localStorage.removeItem(k)); } catch (e) {}
+    X5.borrarDatos();
     location.replace(base + 'index.html');
   }
 

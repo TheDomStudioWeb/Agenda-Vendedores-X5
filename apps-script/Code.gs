@@ -15,6 +15,7 @@
  *
  *
  * v2.45: legajos, permisos por equipo, contratos y sesiones: ajustes del servidor. Al publicarla, todos vuelven a ingresar una vez.
+ * v2.46: a los teléfonos viajan solo nombre, puesto, estado y jefe de cada persona.
  * v2.44: los textos y las fechas se guardan siempre como texto en la planilla.
  * v2.43: widget del launcher: la facturación del mes usa la misma cuenta que el CRM (anticipo del plan; sin plan conocido, el monto cargado)
  *       y los leads propios, que no tienen hora límite, ya no cuentan como vencidos.
@@ -644,7 +645,7 @@ function login_(nombre, clave) {
   const sello = sellosClave_(true)[persona.nombre]; // leído recién de la hoja, no de la caché
   const exp = Date.now() + DIAS_TOKEN * 86400000;
   registrarAcceso_(persona.nombre, 'ingreso');
-  return { ok: true, token: firmarToken_(persona.nombre, exp, sello), usuario: limpiarPersona_(persona) };
+  return { ok: true, token: firmarToken_(persona.nombre, exp, sello), usuario: fichaPersona_(persona) };
 }
 
 var EXP_TOKEN_ = 0; // vencimiento de la sesión validada en este pedido
@@ -712,7 +713,7 @@ function armarDatos_(usuario) {
     agenda = agenda.filter(a => puedeVer(a.asesor));
     leads = leads.filter(l => puedeVer(l.asignado_a));
   }
-  const out = { ok: true, agenda: agenda, leads: leads, personal: personal, flota: flota, usuario: usuario || undefined, servidor: new Date().toISOString(), vida: true };
+  const out = { ok: true, agenda: agenda, leads: leads, personal: personal.map(fichaPersona_), flota: flota, usuario: usuario ? fichaPersona_(usuario) : undefined, servidor: new Date().toISOString(), vida: true };
   try { out.solicitudes = usuario ? listarSolicitudes_(usuario) : []; } catch (e) { out.solicitudes = []; }
   try { out.plantillas = JSON.parse(PropertiesService.getScriptProperties().getProperty('PLANTILLAS') || 'null'); } catch (e) { out.plantillas = null; }
   try { out.padrinos_saludar = padrinosParaSaludar_(usuario).length; } catch (e) { out.padrinos_saludar = 0; }
@@ -736,6 +737,9 @@ function listarUsuarios_() {
     .filter(p => String(p.estado) === 'Activo')
     .map(p => ({ nombre: p.nombre }));
 }
+
+// Lo único de Personal que viaja a los teléfonos: una columna nueva de la hoja no sale sola
+function fichaPersona_(p) { return { nombre: p.nombre, rol: p.rol, estado: p.estado, reporta_a: p.reporta_a || '' }; }
 
 function limpiarPersona_(p) {
   const copia = Object.assign({}, p);
@@ -1448,7 +1452,7 @@ function armarDatosPactador_(u) {
     .map(a => ({ id: a.id, lead_id: a.lead_id, cliente: a.cliente, fecha: a.fecha, hora: a.hora, asesor: a.asesor, estado: a.estado, resultado: a.resultado, pactado_por: a.pactado_por }));
   const personal = personalLimpio_().filter(p => String(p.estado) === 'Activo' && (p.nombre === u.nombre || ROLES_RECIBEN_PACTADAS.indexOf(p.rol) > -1))
     .map(p => ({ nombre: p.nombre, rol: p.rol, estado: p.estado, reporta_a: p.reporta_a }));
-  const out = { ok: true, agenda, leads, personal, flota: leerHoja_(HOJAS.flota), usuario: u, servidor: new Date().toISOString(), solicitudes: [], metas: [], padrinos_saludar: 0 };
+  const out = { ok: true, agenda, leads, personal: personal.map(fichaPersona_), flota: leerHoja_(HOJAS.flota), usuario: fichaPersona_(u), servidor: new Date().toISOString(), solicitudes: [], metas: [], padrinos_saludar: 0 };
   try { out.plantillas = JSON.parse(PropertiesService.getScriptProperties().getProperty('PLANTILLAS') || 'null'); } catch (e) { out.plantillas = null; }
   if (EXP_TOKEN_ && EXP_TOKEN_ - Date.now() < RENOVAR_TOKEN_DIAS * 86400000) out.token_nuevo = firmarToken_(u.nombre, Date.now() + DIAS_TOKEN * 86400000, SELLO_TOKEN_);
   return out;
