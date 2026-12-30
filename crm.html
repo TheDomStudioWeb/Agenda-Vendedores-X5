@@ -152,10 +152,12 @@
   .fsum .chip button { border: 0; background: none; color: inherit; cursor: pointer; font-size: .9rem; line-height: 1; padding: 0 2px; }
 
   /* Pestañas del CRM (arriba): la barra de abajo es la común del Hub */
-  .bnav { display: flex; gap: 4px; max-width: 728px; margin: 12px auto 0; padding: 4px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line); position: relative; }
+  .bnav { display: flex; gap: 4px; max-width: 728px; margin: 12px auto 0; padding: 4px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line); position: relative; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+  .bnav::-webkit-scrollbar { display: none; }
   .bnav-wrap { padding: 0 16px; }
-  .bnav button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 6px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); font: 600 .82rem var(--font); cursor: pointer; position: relative; }
+  .bnav button { flex: 1 0 auto; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 6px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); font: 600 .82rem var(--font); cursor: pointer; position: relative; }
   .bnav button svg { display: none; }
+  @media (max-width: 430px) { .bnav { gap: 2px; padding: 3px; } .bnav button { padding: 0 5px; gap: 4px; font-size: .76rem; } }
   .bnav button.active { background: var(--text); color: var(--bg); font-weight: 700; }
   .bnav button:focus-visible { outline: 2px solid var(--x5); outline-offset: 1px; }
   .bnav-ind { display: none; }
@@ -719,7 +721,7 @@ function sesionVencida() {
 
 function cerrarSesion() {
   if (outbox.length && !confirm(`Hay ${outbox.length} cambio(s) sin enviar. Si salís ahora se envían cuando vuelvas a ingresar. ¿Salir igual?`)) return;
-  X5.borrarDatos(); location.reload();
+  (X5.borrarDatos || (() => ['x5_session', 'x5_db', 'x5_clave_datos', 'x5_reglas_armador', 'x5_contratos', 'x5_gestoria', 'hubbie_db', 'hubbie_clave'].forEach(k => localStorage.removeItem(k))))(); location.reload();
 }
 
 function iniciarApp() {
@@ -2481,6 +2483,7 @@ function cambiarTab(id) {
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.id === 'tab-' + id));
   document.querySelectorAll('.bnav button').forEach(b => b.classList.toggle('active', b.dataset.tab === id));
   moverInd();
+  const nb = $('bnav'), ba = nb.querySelector('button.active'); if (ba) nb.scrollLeft = ba.offsetLeft - (nb.clientWidth - ba.offsetWidth) / 2; // si las pestañas no entran, se deslizan dentro de su barra
   if (window.X5Nav) X5Nav.tab(id);
   if (id === 'dashboard') renderDashboard();
   if (id === 'resumen') renderResumen();

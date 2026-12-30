@@ -256,7 +256,7 @@ async function prepararLogin() {
     });
   } catch (e) { $('login-loading').innerHTML = '<p>No hay conexión. Probá de nuevo en un momento.</p><button class="btn" onclick="location.reload()">Reintentar</button>'; }
 }
-$('btn-salir').onclick = () => { store.del('x5_session'); location.reload(); };
+$('btn-salir').onclick = () => { (X5.borrarDatos || (() => ['x5_session', 'x5_db', 'x5_clave_datos', 'x5_reglas_armador', 'x5_contratos', 'x5_gestoria', 'hubbie_db', 'hubbie_clave'].forEach(k => localStorage.removeItem(k))))(); location.reload(); };
 $('btn-act').onclick = () => cargar(true);
 
 async function entrar() {

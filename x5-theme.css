@@ -207,7 +207,7 @@ textarea { resize: vertical; min-height: 70px; }
 .chip.bad { background: var(--bad-soft); color: var(--bad); }
 
 /* ── Segmentado (pestañas de filtro) ──────────────────────────────── */
-.seg { display: flex; padding: 4px; gap: 4px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; }
+.seg { display: flex; overflow-x: auto; scrollbar-width: none; padding: 4px; gap: 4px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; }
 .seg button {
   flex: 1; padding: 9px 8px; border: 0; border-radius: 9px;
   background: transparent; color: var(--muted); font-weight: 600; font-size: .82rem; cursor: pointer;

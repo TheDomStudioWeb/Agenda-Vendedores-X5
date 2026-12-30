@@ -258,7 +258,7 @@ async function prepararIngreso() {
     hecho: () => entrar()
   });
 }
-function salir() { X5.borrarDatos(); ses = null; location.replace('index.html'); }
+function salir() { (X5.borrarDatos || (() => ['x5_session', 'x5_db', 'x5_clave_datos', 'x5_reglas_armador', 'x5_contratos', 'x5_gestoria', 'hubbie_db', 'hubbie_clave'].forEach(k => localStorage.removeItem(k))))(); ses = null; location.replace('index.html'); }
 
 /* ══ Inicio ══ */
 const hoyISO = () => X5.hoyISO();
