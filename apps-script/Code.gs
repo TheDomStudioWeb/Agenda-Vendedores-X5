@@ -14,6 +14,7 @@
  *  - Respuestas con { ok: true/false } para que la app sepa si se guardó.
  *
  *
+ * v2.44: los textos y las fechas se guardan siempre como texto en la planilla.
  * v2.43: widget del launcher: la facturación del mes usa la misma cuenta que el CRM (anticipo del plan; sin plan conocido, el monto cargado)
  *       y los leads propios, que no tienen hora límite, ya no cuentan como vencidos.
  * v2.42: DOMino Vida: cada persona puede ver sus propias entrevistas en su agenda personal (acciones «vida_llave» y «vida»), con una
@@ -341,7 +342,7 @@ function doPost(e) {
         if (pactada) { const v = validarPactada_(datos, usuario); if (!v.ok) return json_(v); }
         else if (!esSupervision_(usuario) && String(datos[colDuenio]) !== String(usuario.nombre)) return json_({ ok: false, error: 'sin_permiso' });
         const fila = headers.map(h => valorParaCelda_(h, h === 'actualizado' ? new Date() : datos[h]));
-        sheet.appendRow(fila);
+        sheet.appendRow(filaSegura_(fila));
         if (nombreHoja === HOJAS.agenda) { try { sincronizarReferidoAgenda_(datos); } catch (e) { console.warn('Padrinos: ' + e); } }
         if (nombreHoja === HOJAS.leads && String(datos.asignado_a) !== String(usuario.nombre)) avisos.push(() => avisarLeadAsignado_(datos, usuario)); // el lead propio no se avisa a uno mismo
         if (pactada) avisos.push(() => avisarEntrevistaPactada_(datos, usuario));
@@ -380,7 +381,7 @@ function doPost(e) {
             avisos.push(() => avisarVenta_(venta));
           }
         }
-        rango.setValues([actual]);
+        rango.setValues(filasSeguras_([actual]));
         if (nombreHoja === HOJAS.agenda) { const ag = {}; headers.forEach((h, i) => ag[h] = actual[i]); try { sincronizarReferidoAgenda_(ag); } catch (e) { console.warn('Padrinos: ' + e); } }
         return json_({ ok: true });
       }
@@ -425,7 +426,7 @@ function archivarEliminado_(nombreHoja, reg, usuario) {
     h = ss.insertSheet('Eliminados');
     h.appendRow(['fecha', 'tabla', 'id', 'cliente', 'eliminado_por', 'datos']);
   }
-  h.appendRow([new Date(), nombreHoja, "'" + reg.id, reg.cliente || '', usuario.nombre, JSON.stringify(reg)]);
+  h.appendRow(filaSegura_([new Date(), nombreHoja, "'" + reg.id, reg.cliente || '', usuario.nombre, JSON.stringify(reg)]));
   limpiarEliminados_(h);
 }
 
@@ -497,7 +498,7 @@ function archivarLote_(c, usuario) {
   });
   if (filasArchivo.length) {
     const h = hojaArchivo_();
-    h.getRange(h.getLastRow() + 1, 1, filasArchivo.length, 6).setValues(filasArchivo);
+    h.getRange(h.getLastRow() + 1, 1, filasArchivo.length, 6).setValues(filasSeguras_(filasArchivo));
   }
   return res;
 }
@@ -543,7 +544,7 @@ function restaurarArchivo_(items) {
     const sheet = obtenerHoja_(it.tabla);
     const headers = asegurarColumnas_(sheet, COLUMNAS[it.tabla]);
     if (buscarFila_(sheet, d.id) < 0) {
-      sheet.appendRow(headers.map(c => valorParaCelda_(c, c === 'actualizado' ? new Date() : d[c])));
+      sheet.appendRow(filaSegura_(headers.map(c => valorParaCelda_(c, c === 'actualizado' ? new Date() : d[c]))));
     }
     h.deleteRow(fila);
     restaurados++;
@@ -597,7 +598,7 @@ function guardarClave_(nombre, valor) {
     const iN = headers.indexOf('nombre'), iC = headers.indexOf('clave');
     if (iN < 0 || iC < 0) return;
     for (let i = 1; i < datos.length; i++) {
-      if (mismoNombre_(datos[i][iN], nombre)) { sheet.getRange(i + 1, iC + 1).setValue(valor); return; }
+      if (mismoNombre_(datos[i][iN], nombre)) { sheet.getRange(i + 1, iC + 1).setValue(celdaSegura_(valor)); return; }
     }
   } finally { lock.releaseLock(); }
 }
@@ -814,6 +815,7 @@ function valorParaCelda_(campo, valor) {
   if (valor === undefined || valor === null) return '';
   if (valor instanceof Date) return valor;
   let v = String(valor);
+  if (/^fecha/.test(campo)) v = v.replace(/[<>"&`]/g, ''); // una fecha no lleva estos signos
   // Evita que un texto que empieza con = + - @ se interprete como fórmula
   if (/^[=+\-@]/.test(v) && campo !== 'monto') v = "'" + v;
   if (CAMPOS_TEXTO.includes(campo) && v !== '' && v[0] !== "'") v = "'" + v;
@@ -821,10 +823,15 @@ function valorParaCelda_(campo, valor) {
     const num = /^-?\d+(\.\d+)?$/.test(v)
       ? Number(v)                                                              // 2500000.5
       : Number(v.replace(/[^\d.,-]/g, '').replace(/\./g, '').replace(',', '.')); // 2.500.000,5
-    return isNaN(num) ? v : num;
+    return isNaN(num) ? celdaSegura_(v) : num;
   }
   return v;
 }
+
+// Todo lo que se escribe en la planilla pasa por acá: un texto se guarda siempre como texto
+function celdaSegura_(v) { return typeof v === 'string' && /^\s*[=+\-@]/.test(v) ? "'" + v : v; }
+function filaSegura_(fila) { return fila.map(celdaSegura_); }
+function filasSeguras_(filas) { return filas.map(filaSegura_); }
 
 function json_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
@@ -958,7 +965,7 @@ function guardarChat_(nombre, chatId) {
   const iN = headers.indexOf('nombre'), iT = headers.indexOf('telegram'), iE = headers.indexOf('estado');
   for (let r = 1; r < data.length; r++) {
     if (mismoNombre_(data[r][iN], nombre) && esActivo_(data[r][iE])) {
-      sheet.getRange(r + 1, iT + 1).setValue("'" + chatId);
+      sheet.getRange(r + 1, iT + 1).setValue(celdaSegura_("'" + chatId));
       return true;
     }
   }
@@ -1040,7 +1047,7 @@ function legajoSubir_(body, u, avisos) {
   const previo = String(v.legajo_url || ''), mPrev = previo.match(/\/d\/([\w-]{20,})/);
   if (mPrev) { try { DriveApp.getFileById(mPrev[1]).setTrashed(true); } catch (e) {} }
   const url = archivo.getUrl(), cuando = new Date();
-  const fila1 = fila + 1, put = (h, val) => { const c = headers.indexOf(h); if (c > -1) sh.getRange(fila1, c + 1).setValue(val); };
+  const fila1 = fila + 1, put = (h, val) => { const c = headers.indexOf(h); if (c > -1) sh.getRange(fila1, c + 1).setValue(celdaSegura_(val)); };
   put('legajo_url', url); put('legajo_fecha', cuando); put('legajo_por', u.nombre);
   avisos.push(() => enviarA_(supervisoresDe_(String(v.asesor)).filter(n => n !== u.nombre),
     `📁 <b>Legajo cargado</b>\n\n👤 ${esc_(v.asesor)}\n🤝 ${esc_(v.cliente)} · ${esc_(v.vehiculo)}` + (contrato ? `\n📄 Contrato ${esc_(contrato)}` : '') + (previo ? '\n<i>Reemplaza al legajo anterior</i>' : ''),
@@ -1123,7 +1130,7 @@ function leadsImportar_(body, u, avisos) {
     creados.push(lead.id);
     (porAsesor[asesor] = porAsesor[asesor] || []).push(lead);
   });
-  if (nuevas.length) sh.getRange(sh.getLastRow() + 1, 1, nuevas.length, headers.length).setValues(nuevas);
+  if (nuevas.length) sh.getRange(sh.getLastRow() + 1, 1, nuevas.length, headers.length).setValues(filasSeguras_(nuevas));
   if (body.avisar !== false) Object.keys(porAsesor).forEach(a => { if (a !== u.nombre) avisos.push(() => avisarLeadsImportados_(a, porAsesor[a], u, fecha, hora)); });
   return { ok: true, creados: creados.length, ids: creados, duplicados, errores, por_asesor: Object.keys(porAsesor).map(a => ({ asesor: a, cantidad: porAsesor[a].length })) };
 }
@@ -1359,7 +1366,7 @@ function despacharEntreno_(body, u) {
       const lk = LockService.getScriptLock(); lk.waitLock(20000);
       try { const sh = hojaContratos_(HOJA_ENTRENO, COL_ENTRENO), h = asegurarColumnas_(sh, COL_ENTRENO);
         const orden = filas.map(f => h.map(c => { const k = COL_ENTRENO.indexOf(c); return k > -1 ? f[k] : ''; }));
-        sh.getRange(sh.getLastRow() + 1, 1, orden.length, h.length).setValues(orden); } finally { lk.releaseLock(); }
+        sh.getRange(sh.getLastRow() + 1, 1, orden.length, h.length).setValues(filasSeguras_(orden)); } finally { lk.releaseLock(); }
     }
     return { ok: true, guardados: n };
   }
@@ -1455,7 +1462,7 @@ function registrarLogContratos_(lista) {
   if (!lista.length) return;
   const sh = hojaContratos_(HOJA_CONTRATOS_LOG, COL_CONTRATOS_LOG);
   const ahora = new Date();
-  sh.getRange(sh.getLastRow() + 1, 1, lista.length, COL_CONTRATOS_LOG.length).setValues(lista.map(l => [ahora, "'" + l.contrato, l.usuario, l.accion, l.detalle || '']));
+  sh.getRange(sh.getLastRow() + 1, 1, lista.length, COL_CONTRATOS_LOG.length).setValues(filasSeguras_(lista.map(l => [ahora, "'" + l.contrato, l.usuario, l.accion, l.detalle || ''])));
 }
 function celdaContrato_(h, v) {
   if (v === undefined || v === null) return '';
@@ -1506,7 +1513,7 @@ function contratosCargar_(body, u) {
   const ahora = new Date(), hoy = hoyContrato_();
   if (nuevos.length) {
     const filas = nuevos.map((n, i) => h.map(col => celdaContrato_(col, ({ id: nuevoIdContrato_(), numero: n, estado: 'Disponible', responsable: '', fecha_estado: hoy, actualizado: ahora })[col])));
-    sh.getRange(sh.getLastRow() + 1, 1, filas.length, h.length).setValues(filas);
+    sh.getRange(sh.getLastRow() + 1, 1, filas.length, h.length).setValues(filasSeguras_(filas));
     registrarLogContratos_(nuevos.map(n => ({ contrato: n, usuario: u.nombre, accion: 'cargado', detalle: 'Disponible en gerencia' })));
   }
   return { ok: true, cargados: nuevos.length, repetidos: repetidos, problemas: ex.problemas };
@@ -1522,7 +1529,7 @@ function actualizarContratos_(cambios, u, accion, detalleFn) {
     const fila = datos[i];
     Object.keys(cb.campos).forEach(k => { const j = h.indexOf(k); if (j > -1) fila[j] = celdaContrato_(k, cb.campos[k]); });
     fila[h.indexOf('actualizado')] = new Date();
-    sh.getRange(i + 1, 1, 1, h.length).setValues([fila]);
+    sh.getRange(i + 1, 1, 1, h.length).setValues(filasSeguras_([fila]));
     logs.push({ contrato: cb.numero, usuario: u.nombre, accion: accion, detalle: detalleFn(cb) });
   });
   registrarLogContratos_(logs);
@@ -1627,7 +1634,7 @@ function contratosImportar_(body, u) {
       logs.push({ contrato: num, usuario: u.nombre, accion: 'importado', detalle: estado + (responsable ? ' · ' + responsable : '') });
     }
   });
-  if (nuevasFilas.length) sh.getRange(sh.getLastRow() + 1, 1, nuevasFilas.length, h.length).setValues(nuevasFilas);
+  if (nuevasFilas.length) sh.getRange(sh.getLastRow() + 1, 1, nuevasFilas.length, h.length).setValues(filasSeguras_(nuevasFilas));
   registrarLogContratos_(logs);
   actualizarContratos_(cambios, u, 'importado', cb => (cb.desde || '—') + ' → ' + cb.campos.estado + (cb.campos.responsable ? ' · ' + cb.campos.responsable : ''));
   return { ok: true, creados: nuevasFilas.length, actualizados: cambios.length, errores: errores };
@@ -1729,10 +1736,10 @@ function contratosPreciosCargar_(body, u) {
   let creados = 0, actualizados = 0;
   if (modo === 'reemplazar') {
     for (let r = sh.getLastRow(); r >= 2; r--) sh.deleteRow(r);
-    filas.forEach(f => sh.appendRow(f)); creados = filas.length;
+    filas.forEach(f => sh.appendRow(filaSegura_(f))); creados = filas.length;
   } else {
     const datos = sh.getDataRange().getValues(), pos = {}; for (let i = 1; i < datos.length; i++) pos[String(datos[i][h.indexOf('codigo')]).toUpperCase()] = i + 1;
-    filas.forEach(f => { if (pos[f[0]]) { sh.getRange(pos[f[0]], 1, 1, COL_PRECIOS.length).setValues([f]); actualizados++; } else { sh.appendRow(f); creados++; } });
+    filas.forEach(f => { if (pos[f[0]]) { sh.getRange(pos[f[0]], 1, 1, COL_PRECIOS.length).setValues(filasSeguras_([f])); actualizados++; } else { sh.appendRow(filaSegura_(f)); creados++; } });
   }
   registrarLogContratos_([{ contrato: '(precios)', usuario: u.nombre, accion: 'precios', detalle: modo + ': ' + creados + ' nuevos, ' + actualizados + ' actualizados' }]);
   return { ok: true, modo: modo, creados: creados, actualizados: actualizados, errores: errores, total: leerPrecios_().length };
@@ -1863,7 +1870,7 @@ function leerAsistencia_() {
 function publicoA_(r) { const o = Object.assign({}, r); delete o._fila; return o; }
 function escribirFilaA_(sh, fila, r) {
   const h = asegurarColumnas_(sh, COL_ASISTENCIA);
-  sh.getRange(fila, 1, 1, h.length).setValues([h.map(k => celdaA_(k, r[k]))]);
+  sh.getRange(fila, 1, 1, h.length).setValues(filasSeguras_([h.map(k => celdaA_(k, r[k]))]));
 }
 // Minutos entre dos horas del mismo turno («08:00» → «12:30»); si la salida es menor, el turno pasó la medianoche
 function minutosEntre_(ent, sal) {
@@ -1946,7 +1953,7 @@ function asistenciaMarcar_(body, u) {
     if (abierto) return { ok: false, error: 'ya_adentro', abierto: publicoA_(abierto) };
     const r = { id: 'A' + Utilities.getUuid().replace(/-/g, '').slice(0, 10), nombre: u.nombre, fecha: diaA_(ahora), entrada: horaA_(ahora), salida: '', minutos: '', entrada_ts: ahora, salida_ts: '', nota: '', editado_por: '', actualizado: ahora, entrada_geo: geoTexto_(body.geo), salida_geo: '' };
     const h = asegurarColumnas_(sh, COL_ASISTENCIA);
-    sh.appendRow(h.map(k => celdaA_(k, r[k])));
+    sh.appendRow(filaSegura_(h.map(k => celdaA_(k, r[k]))));
     return { ok: true, registro: { id: r.id, nombre: r.nombre, fecha: r.fecha, entrada: r.entrada, salida: '', minutos: 0, entrada_ts: ahora.toISOString() } };
   }
   if (!abierto) return { ok: false, error: 'sin_entrada' };
@@ -2002,7 +2009,7 @@ function asistenciaCorregir_(body, u) {
   if (!sal) return { ok: false, error: 'falta_salida' };
   const r = { id: 'A' + Utilities.getUuid().replace(/-/g, '').slice(0, 10), nombre, fecha, entrada: ent, salida: sal, minutos: minutosEntre_(ent, sal), entrada_ts: ahora, salida_ts: ahora, nota: 'Cargado a mano por ' + firma, editado_por: u.nombre, actualizado: ahora };
   const h = asegurarColumnas_(sh, COL_ASISTENCIA);
-  sh.appendRow(h.map(k => celdaA_(k, r[k])));
+  sh.appendRow(filaSegura_(h.map(k => celdaA_(k, r[k]))));
   return { ok: true, id: r.id };
 }
 
@@ -2068,11 +2075,11 @@ function leerP_(sh, cols) {
 function escribirP_(sh, cols, fila, obj) {
   const h = asegurarColumnas_(sh, cols);
   const vals = h.map(k => k === 'actualizado' ? new Date() : celdaP_(k, obj[k]));
-  if (fila > 0) sh.getRange(fila, 1, 1, h.length).setValues([vals]); else sh.appendRow(vals);
+  if (fila > 0) sh.getRange(fila, 1, 1, h.length).setValues(filasSeguras_([vals])); else sh.appendRow(filaSegura_(vals));
 }
 function publicoP_(o) { const c = Object.assign({}, o); delete c._fila; return c; }
 function logP_(u, accion, detalle) {
-  try { hojaContratos_(HOJA_PADRINOS_LOG, COL_PADRINOS_LOG).appendRow([new Date(), u.nombre, accion, detalle]); } catch (e) {}
+  try { hojaContratos_(HOJA_PADRINOS_LOG, COL_PADRINOS_LOG).appendRow(filaSegura_([new Date(), u.nombre, accion, detalle])); } catch (e) {}
 }
 function nuevoCodigoPadrino_(existentes) {
   const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // sin 0/O ni 1/I para que se dicte sin errores
@@ -2184,7 +2191,7 @@ function altaReferido_(pad, d, asesor, quien, avisos) {
   const lead = { id: String(Date.now()), cliente: cliente, telefono: tel, interes: interes || (sistema ? 'Plan ' + sistema : ''), origen: 'Referido',
     asignado_a: asesor, fecha_asignacion: plazo ? plazo.fecha : hoyP_(), hora_limite: plazo ? plazo.hora : '', estado: 'pendiente', resultado: '', hora_contacto: '',
     notas: ('Referido por ' + pad.nombre + ' (padrino ' + pad.codigo + ')' + (quien.desdeTarjeta ? ' · lo cargó el padrino desde su tarjeta' : '') + (notas ? ' · ' + notas : '')).slice(0, 500) };
-  shL.appendRow(hL.map(h => valorParaCelda_(h, h === 'actualizado' ? new Date() : lead[h])));
+  shL.appendRow(filaSegura_(hL.map(h => valorParaCelda_(h, h === 'actualizado' ? new Date() : lead[h]))));
   if (asesor !== quien.nombre) avisos.push(() => avisarLeadAsignado_(lead, { nombre: quien.desdeTarjeta ? 'el padrino ' + pad.nombre + ' desde su tarjeta' : quien.nombre }));
   const r = { id: 'R' + Utilities.getUuid().replace(/-/g, '').slice(0, 10), padrino_id: pad.id, padrino_codigo: pad.codigo, cliente: cliente, telefono: tel,
     interes: interes, sistema: sistema, asesor: asesor, estado: 'camino', nro_contrato: '', lead_id: lead.id, alta: hoyP_(), notas: notas, cargado_por: quien.desdeTarjeta ? 'padrino' : quien.nombre };
@@ -2368,9 +2375,10 @@ function motorPadrinos_() {
 
   const z = (x) => String(x).padStart(2, '0');
   const hoyISO = () => { const d = new Date(); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; };
-  const iso = (v) => String(v || '').split('T')[0];
-  const fechaLarga = (v) => { const s = iso(v).split('-'); return s.length === 3 ? `${s[2]}/${s[1]}/${s[0]}` : String(v || ''); };
-  const fechaCorta = (v) => { const s = iso(v).split('-'); return s.length === 3 ? `${s[2]}/${s[1]}` : String(v || ''); };
+  const limpia = (v) => String(v || '').replace(/[<>"'&`]/g, '');
+  const iso = (v) => limpia(v).split('T')[0];
+  const fechaLarga = (v) => { const s = iso(v).split('-'); return s.length === 3 ? `${s[2]}/${s[1]}/${s[0]}` : limpia(v); };
+  const fechaCorta = (v) => { const s = iso(v).split('-'); return s.length === 3 ? `${s[2]}/${s[1]}` : limpia(v); };
   const masMeses = (f, n) => { const [a, m, d] = iso(f).split('-').map(Number); const x = new Date(Date.UTC(a, m - 1 + n, d)); return x.toISOString().slice(0, 10); };
   const masDias = (f, n) => { const [a, m, d] = iso(f).split('-').map(Number); return new Date(Date.UTC(a, m - 1, d + n)).toISOString().slice(0, 10); };
   function multNivel(k) { let x = 1; R.niveles.forEach(l => { if (k >= l.min) x = l.x; }); return x; }
@@ -2516,8 +2524,8 @@ function reasignarInactivos_() {
       if (!jefe) continue;
       const fila = {}; headers.forEach((h, i) => { fila[h] = limpio(data[r][i]); });
       if (!abierto(fila)) continue;
-      sheet.getRange(r + 1, iP + 1).setValue(jefe);
-      if (iN > -1) sheet.getRange(r + 1, iN + 1).setValue((fila.notas ? fila.notas + ' ' : '') + marca + quien + ' quedó inactivo]');
+      sheet.getRange(r + 1, iP + 1).setValue(celdaSegura_(jefe));
+      if (iN > -1) sheet.getRange(r + 1, iN + 1).setValue(celdaSegura_((fila.notas ? fila.notas + ' ' : '') + marca + quien + ' quedó inactivo]'));
       if (iA > -1) sheet.getRange(r + 1, iA + 1).setValue(new Date());
       sumar(jefe, quien, tipo);
     }
@@ -2683,7 +2691,7 @@ function radarReservar_(body, u, avisos) {
   const r = { id: Utilities.getUuid(), auto_id: au.id, auto: String(au.desc || '').slice(0, 120), agencia: String(au.agencia || ''), precio_x5: Number(au.precio_x5) || '', url: String(au.url || ''),
     negociador: u.nombre, cliente: cliente.slice(0, 80), telefono: String(body.telefono || '').replace(/[^\d+]/g, ''), notas: String(body.notas || '').slice(0, 300), estado: RESERVA_ACTIVA,
     creada: iso_(ahora), vence: iso_(vence), extendida: '', proveedor_aviso: au.agencia === 'propio' ? 'propio' : '', proveedor_aviso_por: '', cerrada: '', cerrada_por: '', aviso_vence: '' };
-  sheet.appendRow(headers.map(h => valorParaCelda_(h === 'telefono' ? 'telefono' : h, r[h])));
+  sheet.appendRow(filaSegura_(headers.map(h => valorParaCelda_(h === 'telefono' ? 'telefono' : h, r[h]))));
   avisos.push(() => avisarReserva_(r, 'nueva'));
   return { ok: true, reserva: { id: r.id, auto_id: r.auto_id, vence: r.vence, estado: 'Activa', mia: true } };
 }
@@ -2693,7 +2701,7 @@ function radarFila_(id) {
   if (n < 0) return null;
   const rango = sheet.getRange(n, 1, 1, headers.length), fila = rango.getValues()[0], r = {};
   headers.forEach((h, i) => r[h] = fila[i] instanceof Date ? iso_(fila[i]) : fila[i]);
-  return { r, guardar: () => rango.setValues([headers.map(h => valorParaCelda_(h, r[h]))]) };
+  return { r, guardar: () => rango.setValues(filasSeguras_([headers.map(h => valorParaCelda_(h, r[h]))])) };
 }
 
 function radarCerrar_(body, u, estado, avisos) {
@@ -2740,7 +2748,7 @@ function radarRetoque_(body, u) {
     .filter(c => c[2] > 0.005 && c[3] > 0.005); // tipo: pat → placa X5, cartel → cartel rojo X5, logo → desenfocado
   const sheet = radarHoja_(RADAR.retoques), headers = asegurarColumnas_(sheet, RADAR_COLS[RADAR.retoques]), n = buscarFila_(sheet, id);
   const fila = headers.map(h => valorParaCelda_(h, { id, auto_id: body.auto_id || '', agencia: body.agencia || '', cajas: JSON.stringify(cajas), por: u.nombre, fecha: iso_(new Date()) }[h]));
-  if (n > 0) sheet.getRange(n, 1, 1, headers.length).setValues([fila]); else sheet.appendRow(fila);
+  if (n > 0) sheet.getRange(n, 1, 1, headers.length).setValues(filasSeguras_([fila])); else sheet.appendRow(filaSegura_(fila));
   return { ok: true, cajas };
 }
 
@@ -2750,7 +2758,7 @@ function radarProveedorGuardar_(body, u) {
   if (!p.id) return { ok: false, error: 'falta_id' };
   const sheet = radarHoja_(RADAR.proveedores), headers = asegurarColumnas_(sheet, RADAR_COLS[RADAR.proveedores]), n = buscarFila_(sheet, p.id);
   const fila = headers.map(h => valorParaCelda_(h === 'whatsapp' ? 'telefono' : h, h === 'whatsapp' ? String(p.whatsapp || '').replace(/[^\d+]/g, '') : p[h]));
-  if (n > 0) sheet.getRange(n, 1, 1, headers.length).setValues([fila]); else sheet.appendRow(fila);
+  if (n > 0) sheet.getRange(n, 1, 1, headers.length).setValues(filasSeguras_([fila])); else sheet.appendRow(filaSegura_(fila));
   return { ok: true };
 }
 
@@ -2875,8 +2883,8 @@ function guardarMetas_(body, u) {
       const ix = datos.findIndex((f, i) => i > 0 && txtP_(f[h.indexOf('mes')]).slice(0, 7) === mes && String(f[h.indexOf('asesor')]) === asesor);
       const valores = h.map(c => ({ mes: "'" + mes, // con apóstrofo: Sheets no lo convierte en fecha
         asesor: asesor, meta: v, por: u.nombre, actualizado: ahora })[c] ?? '');
-      if (ix > 0) sh.getRange(ix + 1, 1, 1, h.length).setValues([valores]);
-      else { sh.appendRow(valores); datos.push(valores); }
+      if (ix > 0) sh.getRange(ix + 1, 1, 1, h.length).setValues(filasSeguras_([valores]));
+      else { sh.appendRow(filaSegura_(valores)); datos.push(valores); }
       n++;
     });
     return { ok: true, guardadas: n, fuera_de_alcance: fuera };
@@ -3123,8 +3131,8 @@ function gestoriaGuardar_(body, u) {
   }
   actual[headers.indexOf('actualizado')] = ahora;
   actual[headers.indexOf('actualizado_por')] = u.nombre;
-  if (fila > 0) sh.getRange(fila, 1, 1, headers.length).setValues([actual]);
-  else sh.appendRow(actual);
+  if (fila > 0) sh.getRange(fila, 1, 1, headers.length).setValues(filasSeguras_([actual]));
+  else sh.appendRow(filaSegura_(actual));
   const o = {}; headers.forEach((h, i) => o[h] = actual[i]);
   return { ok: true, operacion: gestoriaFila_(o) };
 }
@@ -3148,7 +3156,7 @@ function gestoriaEntregar_(body, u) {
   if (!deshacer && que.indexOf('unidad') > -1 && (!o.legajo_url || !o.fecha)) o.fecha = fecha;
   o.seguimiento = 'si'; r.actualizado = new Date(); r.actualizado_por = u.nombre;
   ['fecha', 'seguimiento', 'unidad_entregada', 'unidad_por', 'papeleria_entregada', 'papeleria_por'].forEach(k => { r[k] = gestoriaCelda_(k, o[k]); });
-  ['fecha', 'seguimiento', 'unidad_entregada', 'unidad_por', 'papeleria_entregada', 'papeleria_por', 'actualizado', 'actualizado_por'].forEach(k => sh.getRange(fila, headers.indexOf(k) + 1).setValue(r[k]));
+  ['fecha', 'seguimiento', 'unidad_entregada', 'unidad_por', 'papeleria_entregada', 'papeleria_por', 'actualizado', 'actualizado_por'].forEach(k => sh.getRange(fila, headers.indexOf(k) + 1).setValue(celdaSegura_(r[k])));
   return { ok: true, operacion: gestoriaFila_(r) };
 }
 
@@ -3158,7 +3166,7 @@ function gestoriaAnular_(body, u) {
   if (!motivo) return { ok: false, error: 'falta_motivo' };
   const sh = hojaGestoria_(), headers = asegurarColumnas_(sh, COL_GESTORIA), fila = buscarFila_(sh, id);
   if (fila < 0) return { ok: false, error: 'no_encontrado' };
-  const put = (h, v) => sh.getRange(fila, headers.indexOf(h) + 1).setValue(v);
+  const put = (h, v) => sh.getRange(fila, headers.indexOf(h) + 1).setValue(celdaSegura_(v));
   put('anulada', new Date()); put('anulada_por', u.nombre); put('anulada_motivo', gestoriaCelda_('anulada_motivo', motivo));
   return { ok: true };
 }
@@ -3227,7 +3235,7 @@ function gestoriaGuardarLegajo_(sh, headers, fila, o, bytes, u, extra) {
   const previo = txtP_(o.legajo_url), mPrev = previo.match(/\/d\/([\w-]{20,})/);
   if (mPrev) { try { DriveApp.getFileById(mPrev[1]).setTrashed(true); } catch (e) {} }   // el anterior queda 30 días en la papelera
   const url = archivo.getUrl(), cuando = new Date();
-  const put = (h, v) => sh.getRange(fila, headers.indexOf(h) + 1).setValue(v);
+  const put = (h, v) => sh.getRange(fila, headers.indexOf(h) + 1).setValue(celdaSegura_(v));
   put('legajo_url', url); put('legajo_fecha', cuando); put('legajo_por', u.nombre);
   return { ok: true, url, nombre, fecha: Utilities.formatDate(cuando, Session.getScriptTimeZone(), "yyyy-MM-dd'T'HH:mm:ss"), por: u.nombre, reemplazo: !!previo };
 }
@@ -3277,7 +3285,7 @@ function envioFila_(id) {
 function envioEscribir_(x, u) {
   x.e.actualizado = envioAhora_(); x.e.actualizado_por = u.nombre;
   const fila = x.headers.map(h => COL_ENVIOS.indexOf(h) < 0 ? '' : envioCelda_(h, h === 'archivos' ? (x.e.archivos.length ? JSON.stringify(x.e.archivos) : '') : h === 'urgente' ? (x.e.urgente ? 'si' : 'no') : x.e[h]));
-  if (x.fila > 0) x.sh.getRange(x.fila, 1, 1, x.headers.length).setValues([fila]); else x.sh.appendRow(fila);
+  if (x.fila > 0) x.sh.getRange(x.fila, 1, 1, x.headers.length).setValues(filasSeguras_([fila])); else x.sh.appendRow(filaSegura_(fila));
   return { ok: true, envio: x.e };
 }
 function envioFaltan_(e, adjuntos) {
@@ -3536,7 +3544,7 @@ function firmaCerrar_(body, u) {
   const fila = { id: fid, origen: 'gestoria', ref: p.ref, tipo: txtP_(op.o.tipo), empresa: txtP_(op.o.empresa), titular: txtP_(op.o.titular), dni: txtP_(op.o.dni), email: p.email || '',
     verificacion, motivo_presencial: motivo, firmantes: firmantes.map(f => `${f.nombre} (${f.rol}${f.dni ? ', DNI ' + f.dni : ''})`).join(' · '), documentos: docs.join(' · '), hash,
     pdf_url: leg.url || '', evidencias_url: carpeta.getUrl(), inicio: new Date(p.inicio), cierre, por: u.nombre, dispositivo: txtP_(body.dispositivo).slice(0, 200), ubicacion: ubic, copia_cliente: copia, controles: txtP_(body.controles).slice(0, 600) };
-  sh.appendRow(headers.map(k => k === 'inicio' || k === 'cierre' ? (fila[k] || '') : gestoriaCelda_(k === 'dni' ? 'dni' : 'notas', fila[k] == null ? '' : fila[k])));
+  sh.appendRow(filaSegura_(headers.map(k => k === 'inicio' || k === 'cierre' ? (fila[k] || '') : gestoriaCelda_(k === 'dni' ? 'dni' : 'notas', fila[k] == null ? '' : fila[k]))));
   CacheService.getScriptCache().remove('firma_' + fid);
   return { ok: true, fid, hash, cierre: Utilities.formatDate(cierre, tz, "yyyy-MM-dd'T'HH:mm:ss"), url: leg.url, nombre: leg.nombre, fecha: leg.fecha, por: leg.por, copia, verificar: FIRMA_VERIFICAR_URL + '?id=' + fid };
 }
@@ -3589,7 +3597,7 @@ function leadsReprogramar_(body, u) {
     if (c('actualizado') > -1) row[c('actualizado')] = new Date();
     hechos++;
   });
-  if (hechos) sh.getRange(1, 1, data.length, headers.length).setValues(data);
+  if (hechos) sh.getRange(1, 1, data.length, headers.length).setValues(filasSeguras_(data));
   return { ok: true, reprogramados: hechos, saltados };
 }
 
@@ -3629,7 +3637,7 @@ function leadsReasignar_(body, u) {
     if (c('actualizado') > -1) row[c('actualizado')] = new Date();
     recibe[dest] = (recibe[dest] || 0) + 1; hechos++;
   });
-  if (hechos) sh.getRange(1, 1, data.length, headers.length).setValues(data);
+  if (hechos) sh.getRange(1, 1, data.length, headers.length).setValues(filasSeguras_(data));
   if (hechos && body.avisar !== false) Object.keys(recibe).forEach(n => {
     const html = '📋 <b>Te asignaron ' + recibe[n] + (recibe[n] === 1 ? ' lead' : ' leads') + '</b>\n\n' + u.nombre + ' te los pasó' + (plazo ? ', con plazo hasta el ' + Utilities.formatDate(new Date(plazo.fecha + 'T12:00:00'), Session.getScriptTimeZone(), 'dd/MM') + ' a las ' + plazo.hora : '') + '. Están en tu lista de leads.';
     try { enviarA_([n], html, HUB_URL + 'crm.html?tab=leads', 'Abrir mis leads'); } catch (e) { console.warn('aviso reasignación: ' + e); }
@@ -3764,7 +3772,7 @@ function anotarFraseHubbie_(body, u) {
   try {
     const sh = hojaContratos_(HOJA_HUBBIE, COL_HUBBIE), h = asegurarColumnas_(sh, COL_HUBBIE);
     const fila = { fecha: new Date(), usuario: u.nombre, frase: frase, donde: donde };
-    sh.appendRow(h.map(c => fila[c] != null ? fila[c] : ''));
+    sh.appendRow(filaSegura_(h.map(c => fila[c] != null ? fila[c] : '')));
   } finally { lk.releaseLock(); }
   return { ok: true };
 }
@@ -3789,7 +3797,7 @@ function registrarAcceso_(nombre, tipo) {
     for (let i = 1; i < vals.length; i++) if (mismoNombre_(vals[i][iN], nombre)) { fila = i + 1; break; }
     if (fila < 0) {
       const o = { nombre: nombre, ultimo_ingreso: tipo === 'ingreso' ? ahora : '', ultima_actividad: ahora, ingresos: tipo === 'ingreso' ? 1 : 0 };
-      sh.appendRow(h.map(c => o[c] != null ? o[c] : ''));
+      sh.appendRow(filaSegura_(h.map(c => o[c] != null ? o[c] : '')));
     } else {
       sh.getRange(fila, h.indexOf('ultima_actividad') + 1).setValue(ahora);
       if (tipo === 'ingreso') {
@@ -3872,7 +3880,7 @@ function tarjetaToque_(v, que, o) {
     let c = heads.indexOf(col) + 1;
     if (!c) { c = heads.length + 1; sh.getRange(1, c).setValue(col); }
     let f = filaTarjeta_(sh, p.nombre);
-    if (!f) { f = sh.getLastRow() + 1; sh.getRange(f, 1).setValue(String(p.nombre).replace(/\s+/g, ' ').trim()); }
+    if (!f) { f = sh.getLastRow() + 1; sh.getRange(f, 1).setValue(celdaSegura_(String(p.nombre).replace(/\s+/g, ' ').trim())); }
     const celda = sh.getRange(f, c);
     celda.setValue((Number(celda.getValues()[0][0]) || 0) + 1);
   } finally { lk.releaseLock(); }
@@ -3905,8 +3913,8 @@ function tarjetaFoto_(body, u) {
   if (foto.length > 48000) return { ok: false, error: 'muy_grande' };
   const sh = hojaTarjetas_();
   let f = filaTarjeta_(sh, nombre);
-  if (!f) { f = sh.getLastRow() + 1; sh.getRange(f, 1).setValue(nombre); }
-  sh.getRange(f, 2, 1, 2).setValues([[foto, Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd/MM/yyyy HH:mm')]]);
+  if (!f) { f = sh.getLastRow() + 1; sh.getRange(f, 1).setValue(celdaSegura_(nombre)); }
+  sh.getRange(f, 2, 1, 2).setValues(filasSeguras_([[foto, Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd/MM/yyyy HH:mm')]]));
   CacheService.getScriptCache().remove('tarjeta_' + slugNombre_(nombre));
   return { ok: true };
 }
