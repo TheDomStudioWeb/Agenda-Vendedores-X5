@@ -14,6 +14,8 @@
  *  - Respuestas con { ok: true/false } para que la app sepa si se guardó.
  *
  *
+ * v2.45: legajos, permisos por equipo, contratos y sesiones: ajustes del servidor. Al publicarla, todos vuelven a ingresar una vez.
+ * v2.44: los textos y las fechas se guardan siempre como texto en la planilla.
  * v2.43: widget del launcher: la facturación del mes usa la misma cuenta que el CRM (anticipo del plan; sin plan conocido, el monto cargado)
  *       y los leads propios, que no tienen hora límite, ya no cuentan como vencidos.
  * v2.42: DOMino Vida: cada persona puede ver sus propias entrevistas en su agenda personal (acciones «vida_llave» y «vida»), con una
@@ -149,6 +151,8 @@ const COLUMNAS = {
 const CAMPOS_TEXTO = ['telefono', 'fecha', 'hora', 'fecha_asignacion', 'hora_limite', 'hora_contacto', 'nro_contrato'];
 // Campos que el cliente nunca puede pisar
 const CAMPOS_PROTEGIDOS = ['id', 'actualizado', 'aviso_venta', 'aviso_vencido', 'aviso_seguimiento', 'legajo_url', 'legajo_fecha', 'legajo_por', 'pactado_por'];
+// Campos que completa solo el servidor, también en un registro nuevo
+const CAMPOS_DEL_SERVIDOR = ['aviso_venta', 'aviso_vencido', 'aviso_seguimiento', 'legajo_url', 'legajo_fecha', 'legajo_por'];
 // Campos con fecha y hora completas (el resto de las fechas se leen como día)
 const CAMPOS_MARCA_TIEMPO = ['actualizado', 'aviso_venta', 'aviso_vencido', 'aviso_seguimiento'];
 // Dirección pública del Hub (para los enlaces de los avisos y del widget)
@@ -176,7 +180,7 @@ function doGet(e) {
       if (!conClave) return json_({ ok: false, error: 'sin_autorizacion' });
       return json_(resumenWidget_(null));
     }
-    if (conClave) return json_(armarDatos_(null));
+    if (conClave) return json_(resumenWidget_(null));
     return json_({ ok: false, error: 'sin_autorizacion' });
   } catch (err) {
     return json_({ ok: false, error: String(err) });
@@ -340,8 +344,9 @@ function doPost(e) {
         const pactada = nombreHoja === HOJAS.agenda && esPactador_(usuario);
         if (pactada) { const v = validarPactada_(datos, usuario); if (!v.ok) return json_(v); }
         else if (!esSupervision_(usuario) && String(datos[colDuenio]) !== String(usuario.nombre)) return json_({ ok: false, error: 'sin_permiso' });
+        CAMPOS_DEL_SERVIDOR.forEach(k => { delete datos[k]; });
         const fila = headers.map(h => valorParaCelda_(h, h === 'actualizado' ? new Date() : datos[h]));
-        sheet.appendRow(fila);
+        sheet.appendRow(filaSegura_(fila));
         if (nombreHoja === HOJAS.agenda) { try { sincronizarReferidoAgenda_(datos); } catch (e) { console.warn('Padrinos: ' + e); } }
         if (nombreHoja === HOJAS.leads && String(datos.asignado_a) !== String(usuario.nombre)) avisos.push(() => avisarLeadAsignado_(datos, usuario)); // el lead propio no se avisa a uno mismo
         if (pactada) avisos.push(() => avisarEntrevistaPactada_(datos, usuario));
@@ -359,6 +364,7 @@ function doPost(e) {
           const nuevoDuenio = Object.prototype.hasOwnProperty.call(datos, headers[iDuenio]) ? datos[headers[iDuenio]] : actual[iDuenio];
           if (String(actual[iDuenio]) !== String(usuario.nombre) || String(nuevoDuenio) !== String(usuario.nombre)) return json_({ ok: false, error: 'sin_permiso' });
         }
+        else if (!alcanza_(usuario, actual[headers.indexOf(nombreHoja === HOJAS.leads ? 'asignado_a' : 'asesor')])) return json_({ ok: false, error: 'sin_permiso' });
         headers.forEach((h, i) => {
           if (CAMPOS_PROTEGIDOS.includes(h)) return;
           if (Object.prototype.hasOwnProperty.call(datos, h) && datos[h] !== undefined) {
@@ -380,7 +386,7 @@ function doPost(e) {
             avisos.push(() => avisarVenta_(venta));
           }
         }
-        rango.setValues([actual]);
+        rango.setValues(filasSeguras_([actual]));
         if (nombreHoja === HOJAS.agenda) { const ag = {}; headers.forEach((h, i) => ag[h] = actual[i]); try { sincronizarReferidoAgenda_(ag); } catch (e) { console.warn('Padrinos: ' + e); } }
         return json_({ ok: true });
       }
@@ -402,6 +408,9 @@ function doPost(e) {
 // o el asesor dueño del registro. Antes de borrar, guarda una copia en la hoja "Eliminados".
 function esSupervision_(usuario) { return ROLES_SUPERVISION.indexOf(usuario.rol) > -1; }
 
+// Gerencia, sobre todo el equipo; jefes y referentes, sobre lo propio, lo de su equipo y lo que no tiene responsable
+function alcanza_(usuario, duenio) { return !String(duenio || '').trim() || visibilidad_(usuario, personalLimpio_())(String(duenio)); }
+
 function eliminarRegistro_(sheet, headers, nombreHoja, datos, usuario) {
   if (!usuario) return { ok: false, error: 'sesion_vencida' };
   const filaN = buscarFila_(sheet, datos.id);
@@ -410,7 +419,7 @@ function eliminarRegistro_(sheet, headers, nombreHoja, datos, usuario) {
   const reg = {};
   headers.forEach((h, i) => { reg[h] = fila[i]; });
   const duenio = nombreHoja === HOJAS.leads ? reg.asignado_a : reg.asesor;
-  if (!esSupervision_(usuario) && String(duenio) !== String(usuario.nombre)) {
+  if (esSupervision_(usuario) ? !alcanza_(usuario, duenio) : String(duenio) !== String(usuario.nombre)) {
     return { ok: false, error: 'sin_permiso' };
   }
   archivarEliminado_(nombreHoja, reg, usuario);
@@ -425,7 +434,7 @@ function archivarEliminado_(nombreHoja, reg, usuario) {
     h = ss.insertSheet('Eliminados');
     h.appendRow(['fecha', 'tabla', 'id', 'cliente', 'eliminado_por', 'datos']);
   }
-  h.appendRow([new Date(), nombreHoja, "'" + reg.id, reg.cliente || '', usuario.nombre, JSON.stringify(reg)]);
+  h.appendRow(filaSegura_([new Date(), nombreHoja, "'" + reg.id, reg.cliente || '', usuario.nombre, JSON.stringify(reg)]));
   limpiarEliminados_(h);
 }
 
@@ -497,7 +506,7 @@ function archivarLote_(c, usuario) {
   });
   if (filasArchivo.length) {
     const h = hojaArchivo_();
-    h.getRange(h.getLastRow() + 1, 1, filasArchivo.length, 6).setValues(filasArchivo);
+    h.getRange(h.getLastRow() + 1, 1, filasArchivo.length, 6).setValues(filasSeguras_(filasArchivo));
   }
   return res;
 }
@@ -543,7 +552,7 @@ function restaurarArchivo_(items) {
     const sheet = obtenerHoja_(it.tabla);
     const headers = asegurarColumnas_(sheet, COLUMNAS[it.tabla]);
     if (buscarFila_(sheet, d.id) < 0) {
-      sheet.appendRow(headers.map(c => valorParaCelda_(c, c === 'actualizado' ? new Date() : d[c])));
+      sheet.appendRow(filaSegura_(headers.map(c => valorParaCelda_(c, c === 'actualizado' ? new Date() : d[c]))));
     }
     h.deleteRow(fila);
     restaurados++;
@@ -597,7 +606,7 @@ function guardarClave_(nombre, valor) {
     const iN = headers.indexOf('nombre'), iC = headers.indexOf('clave');
     if (iN < 0 || iC < 0) return;
     for (let i = 1; i < datos.length; i++) {
-      if (mismoNombre_(datos[i][iN], nombre)) { sheet.getRange(i + 1, iC + 1).setValue(valor); return; }
+      if (mismoNombre_(datos[i][iN], nombre)) { sheet.getRange(i + 1, iC + 1).setValue(celdaSegura_(valor)); return; }
     }
   } finally { lock.releaseLock(); }
 }
@@ -626,18 +635,20 @@ function login_(nombre, clave) {
   if (intentos >= MAX_INTENTOS_LOGIN) return { ok: false, error: 'demasiados_intentos' };
   const persona = leerHoja_(HOJAS.personal).find(p => String(p.nombre) === String(nombre));
   if (!persona || String(persona.estado) !== 'Activo') return { ok: false, error: 'usuario_invalido' };
-  if (!claveCorrecta_(persona.clave, clave)) {
+  if (!String(persona.clave || '').trim() || !claveCorrecta_(persona.clave, clave)) {
     cache.put(kInt, String(intentos + 1), MIN_BLOQUEO_LOGIN * 60);
     return { ok: false, error: 'clave_incorrecta' };
   }
   cache.remove(kInt);
-  if (!esHashClave_(persona.clave)) { try { guardarClave_(persona.nombre, hashClave_(clave)); } catch (e) { console.warn('No se pudo proteger la clave: ' + e); } }
+  if (!esHashClave_(persona.clave)) { try { const nueva = hashClave_(clave); guardarClave_(persona.nombre, nueva); persona.clave = nueva; } catch (e) { console.warn('No se pudo proteger la clave: ' + e); } }
+  const sello = sellosClave_(true)[persona.nombre]; // leído recién de la hoja, no de la caché
   const exp = Date.now() + DIAS_TOKEN * 86400000;
   registrarAcceso_(persona.nombre, 'ingreso');
-  return { ok: true, token: firmarToken_(persona.nombre, exp), usuario: limpiarPersona_(persona) };
+  return { ok: true, token: firmarToken_(persona.nombre, exp, sello), usuario: limpiarPersona_(persona) };
 }
 
 var EXP_TOKEN_ = 0; // vencimiento de la sesión validada en este pedido
+var SELLO_TOKEN_ = ''; // marca de la clave de esa misma sesión
 
 // Personal sin claves, con caché de 60 segundos (evita releer la hoja en cada pedido)
 function personalLimpio_() {
@@ -649,8 +660,17 @@ function personalLimpio_() {
   return lista;
 }
 
-function firmarToken_(nombre, exp) {
-  const payload = Utilities.base64EncodeWebSafe(Utilities.newBlob(nombre + '|' + exp).getBytes());
+// Marca corta de la clave de cada persona: si la clave cambia, sus sesiones anteriores se cierran (tarda hasta un minuto)
+function sellosClave_(releer) {
+  const cache = CacheService.getScriptCache(), g = releer ? null : cache.get('sellos_clave');
+  if (g) { try { return JSON.parse(g); } catch (e) {} }
+  const r = {}; leerHoja_(HOJAS.personal).forEach(p => { if (String(p.clave || '').trim()) r[p.nombre] = firma_('clave|' + p.nombre + '|' + p.clave).slice(0, 16); });
+  try { const t = JSON.stringify(r); if (t.length < 90000) cache.put('sellos_clave', t, 60); } catch (e) {}
+  return r;
+}
+
+function firmarToken_(nombre, exp, sello) {
+  const payload = Utilities.base64EncodeWebSafe(Utilities.newBlob(nombre + '|' + exp + '|' + (sello || '')).getBytes());
   return payload + '.' + firma_(payload);
 }
 
@@ -658,13 +678,13 @@ function validarToken_(token) {
   const partes = String(token).split('.');
   if (partes.length !== 2 || firma_(partes[0]) !== partes[1]) return null;
   const texto = Utilities.newBlob(Utilities.base64DecodeWebSafe(partes[0])).getDataAsString();
-  const corte = texto.lastIndexOf('|');
-  const nombre = texto.slice(0, corte);
-  const exp = Number(texto.slice(corte + 1));
-  if (!exp || Date.now() > exp) return null;
+  const partesT = texto.split('|'); if (partesT.length < 3) return null; // sesión anterior a este cambio: vuelve a ingresar
+  const sello = partesT.pop(), exp = Number(partesT.pop()), nombre = partesT.join('|');
+  if (!exp || Date.now() > exp || !sello) return null;
+  if (sellosClave_()[nombre] !== sello && sellosClave_(true)[nombre] !== sello) return null; // si no coincide, se relee la hoja antes de rechazar
   const persona = personalLimpio_().find(p => String(p.nombre) === nombre);
   if (!persona || String(persona.estado) !== 'Activo') return null; // baja = sesión cortada
-  EXP_TOKEN_ = exp;
+  EXP_TOKEN_ = exp; SELLO_TOKEN_ = sello;
   registrarAcceso_(persona.nombre, 'actividad');
   return persona;
 }
@@ -699,7 +719,7 @@ function armarDatos_(usuario) {
   try { out.metas = leerMetas_(usuario ? visibilidad_(usuario, personal) : () => true); } catch (e) { out.metas = []; }
   // Sesión que se renueva mientras se usa: si le quedan pocos días, se entrega un token nuevo
   if (usuario && EXP_TOKEN_ && EXP_TOKEN_ - Date.now() < RENOVAR_TOKEN_DIAS * 86400000) {
-    out.token_nuevo = firmarToken_(usuario.nombre, Date.now() + DIAS_TOKEN * 86400000);
+    out.token_nuevo = firmarToken_(usuario.nombre, Date.now() + DIAS_TOKEN * 86400000, SELLO_TOKEN_);
   }
   return out;
 }
@@ -814,6 +834,7 @@ function valorParaCelda_(campo, valor) {
   if (valor === undefined || valor === null) return '';
   if (valor instanceof Date) return valor;
   let v = String(valor);
+  if (/^fecha/.test(campo)) v = v.replace(/[<>"&`]/g, ''); // una fecha no lleva estos signos
   // Evita que un texto que empieza con = + - @ se interprete como fórmula
   if (/^[=+\-@]/.test(v) && campo !== 'monto') v = "'" + v;
   if (CAMPOS_TEXTO.includes(campo) && v !== '' && v[0] !== "'") v = "'" + v;
@@ -821,10 +842,15 @@ function valorParaCelda_(campo, valor) {
     const num = /^-?\d+(\.\d+)?$/.test(v)
       ? Number(v)                                                              // 2500000.5
       : Number(v.replace(/[^\d.,-]/g, '').replace(/\./g, '').replace(',', '.')); // 2.500.000,5
-    return isNaN(num) ? v : num;
+    return isNaN(num) ? celdaSegura_(v) : num < 0 ? '' : num; // no hay ventas en negativo
   }
   return v;
 }
+
+// Todo lo que se escribe en la planilla pasa por acá: un texto se guarda siempre como texto
+function celdaSegura_(v) { return typeof v === 'string' && /^\s*[=+\-@]/.test(v) ? "'" + v : v; }
+function filaSegura_(fila) { return fila.map(celdaSegura_); }
+function filasSeguras_(filas) { return filas.map(filaSegura_); }
 
 function json_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
@@ -958,7 +984,7 @@ function guardarChat_(nombre, chatId) {
   const iN = headers.indexOf('nombre'), iT = headers.indexOf('telegram'), iE = headers.indexOf('estado');
   for (let r = 1; r < data.length; r++) {
     if (mismoNombre_(data[r][iN], nombre) && esActivo_(data[r][iE])) {
-      sheet.getRange(r + 1, iT + 1).setValue("'" + chatId);
+      sheet.getRange(r + 1, iT + 1).setValue(celdaSegura_("'" + chatId));
       return true;
     }
   }
@@ -1038,9 +1064,9 @@ function legajoSubir_(body, u, avisos) {
   archivo.setDescription(`Venta de ${v.asesor} · ${v.cliente} · ${v.vehiculo} · cargado por ${u.nombre}`);
   // Si ya había un legajo, el anterior va a la papelera de Drive (se recupera durante 30 días)
   const previo = String(v.legajo_url || ''), mPrev = previo.match(/\/d\/([\w-]{20,})/);
-  if (mPrev) { try { DriveApp.getFileById(mPrev[1]).setTrashed(true); } catch (e) {} }
+  if (mPrev && !datos.some((f, i) => i > 0 && i !== fila && String(f[headers.indexOf('legajo_url')]).indexOf(mPrev[1]) > -1)) { try { const ant = DriveApp.getFileById(mPrev[1]); if (mesLegajo_(ant)) ant.setTrashed(true); } catch (e) {} }
   const url = archivo.getUrl(), cuando = new Date();
-  const fila1 = fila + 1, put = (h, val) => { const c = headers.indexOf(h); if (c > -1) sh.getRange(fila1, c + 1).setValue(val); };
+  const fila1 = fila + 1, put = (h, val) => { const c = headers.indexOf(h); if (c > -1) sh.getRange(fila1, c + 1).setValue(celdaSegura_(val)); };
   put('legajo_url', url); put('legajo_fecha', cuando); put('legajo_por', u.nombre);
   avisos.push(() => enviarA_(supervisoresDe_(String(v.asesor)).filter(n => n !== u.nombre),
     `📁 <b>Legajo cargado</b>\n\n👤 ${esc_(v.asesor)}\n🤝 ${esc_(v.cliente)} · ${esc_(v.vehiculo)}` + (contrato ? `\n📄 Contrato ${esc_(contrato)}` : '') + (previo ? '\n<i>Reemplaza al legajo anterior</i>' : ''),
@@ -1077,13 +1103,18 @@ function legajosLista_(u) {
   }
   return { ok: true, acceso, legajos: out };
 }
+// Mes de la carpeta de Legajos donde está el archivo ('' si no es un legajo)
+function mesLegajo_(f) {
+  const raiz = carpetaLegajos_().getId(), ps = f.getParents(); let mes = '';
+  while (ps.hasNext()) { const c = ps.next(), pp = c.getParents(); while (pp.hasNext()) if (pp.next().getId() === raiz && /^\d{4}-\d{2}$/.test(c.getName())) mes = c.getName(); }
+  return mes;
+}
 function legajoArchivo_(body, u) {
   const acceso = legajosAcceso_(u); if (!acceso) return { ok: false, error: 'sin_permiso' };
   let f; try { f = DriveApp.getFileById(String(body.id || '')); } catch (e) { return { ok: false, error: 'no_encontrado' }; }
   if (f.isTrashed()) return { ok: false, error: 'no_encontrado' };
   // Solo archivos de una carpeta de mes dentro de «Legajos X5 Cuyo»
-  const raiz = carpetaLegajos_().getId(), ps = f.getParents(); let mes = '';
-  while (ps.hasNext()) { const c = ps.next(), pp = c.getParents(); while (pp.hasNext()) if (pp.next().getId() === raiz && /^\d{4}-\d{2}$/.test(c.getName())) mes = c.getName(); }
+  const mes = mesLegajo_(f);
   if (!mes) return { ok: false, error: 'sin_permiso' };
   const x = legajoDatos_(f, mes, Session.getScriptTimeZone());
   if (!legajoVisible_(u, x.asesor, visibilidad_(u, personalLimpio_()))) return { ok: false, error: 'sin_permiso' };
@@ -1123,7 +1154,7 @@ function leadsImportar_(body, u, avisos) {
     creados.push(lead.id);
     (porAsesor[asesor] = porAsesor[asesor] || []).push(lead);
   });
-  if (nuevas.length) sh.getRange(sh.getLastRow() + 1, 1, nuevas.length, headers.length).setValues(nuevas);
+  if (nuevas.length) sh.getRange(sh.getLastRow() + 1, 1, nuevas.length, headers.length).setValues(filasSeguras_(nuevas));
   if (body.avisar !== false) Object.keys(porAsesor).forEach(a => { if (a !== u.nombre) avisos.push(() => avisarLeadsImportados_(a, porAsesor[a], u, fecha, hora)); });
   return { ok: true, creados: creados.length, ids: creados, duplicados, errores, por_asesor: Object.keys(porAsesor).map(a => ({ asesor: a, cantidad: porAsesor[a].length })) };
 }
@@ -1359,7 +1390,7 @@ function despacharEntreno_(body, u) {
       const lk = LockService.getScriptLock(); lk.waitLock(20000);
       try { const sh = hojaContratos_(HOJA_ENTRENO, COL_ENTRENO), h = asegurarColumnas_(sh, COL_ENTRENO);
         const orden = filas.map(f => h.map(c => { const k = COL_ENTRENO.indexOf(c); return k > -1 ? f[k] : ''; }));
-        sh.getRange(sh.getLastRow() + 1, 1, orden.length, h.length).setValues(orden); } finally { lk.releaseLock(); }
+        sh.getRange(sh.getLastRow() + 1, 1, orden.length, h.length).setValues(filasSeguras_(orden)); } finally { lk.releaseLock(); }
     }
     return { ok: true, guardados: n };
   }
@@ -1419,7 +1450,7 @@ function armarDatosPactador_(u) {
     .map(p => ({ nombre: p.nombre, rol: p.rol, estado: p.estado, reporta_a: p.reporta_a }));
   const out = { ok: true, agenda, leads, personal, flota: leerHoja_(HOJAS.flota), usuario: u, servidor: new Date().toISOString(), solicitudes: [], metas: [], padrinos_saludar: 0 };
   try { out.plantillas = JSON.parse(PropertiesService.getScriptProperties().getProperty('PLANTILLAS') || 'null'); } catch (e) { out.plantillas = null; }
-  if (EXP_TOKEN_ && EXP_TOKEN_ - Date.now() < RENOVAR_TOKEN_DIAS * 86400000) out.token_nuevo = firmarToken_(u.nombre, Date.now() + DIAS_TOKEN * 86400000);
+  if (EXP_TOKEN_ && EXP_TOKEN_ - Date.now() < RENOVAR_TOKEN_DIAS * 86400000) out.token_nuevo = firmarToken_(u.nombre, Date.now() + DIAS_TOKEN * 86400000, SELLO_TOKEN_);
   return out;
 }
 function veTodoContratos_(u) { return esGerente_(u) || esControl_(u) || esSupervisor_(u); }
@@ -1455,7 +1486,7 @@ function registrarLogContratos_(lista) {
   if (!lista.length) return;
   const sh = hojaContratos_(HOJA_CONTRATOS_LOG, COL_CONTRATOS_LOG);
   const ahora = new Date();
-  sh.getRange(sh.getLastRow() + 1, 1, lista.length, COL_CONTRATOS_LOG.length).setValues(lista.map(l => [ahora, "'" + l.contrato, l.usuario, l.accion, l.detalle || '']));
+  sh.getRange(sh.getLastRow() + 1, 1, lista.length, COL_CONTRATOS_LOG.length).setValues(filasSeguras_(lista.map(l => [ahora, "'" + l.contrato, l.usuario, l.accion, l.detalle || ''])));
 }
 function celdaContrato_(h, v) {
   if (v === undefined || v === null) return '';
@@ -1506,7 +1537,7 @@ function contratosCargar_(body, u) {
   const ahora = new Date(), hoy = hoyContrato_();
   if (nuevos.length) {
     const filas = nuevos.map((n, i) => h.map(col => celdaContrato_(col, ({ id: nuevoIdContrato_(), numero: n, estado: 'Disponible', responsable: '', fecha_estado: hoy, actualizado: ahora })[col])));
-    sh.getRange(sh.getLastRow() + 1, 1, filas.length, h.length).setValues(filas);
+    sh.getRange(sh.getLastRow() + 1, 1, filas.length, h.length).setValues(filasSeguras_(filas));
     registrarLogContratos_(nuevos.map(n => ({ contrato: n, usuario: u.nombre, accion: 'cargado', detalle: 'Disponible en gerencia' })));
   }
   return { ok: true, cargados: nuevos.length, repetidos: repetidos, problemas: ex.problemas };
@@ -1522,7 +1553,7 @@ function actualizarContratos_(cambios, u, accion, detalleFn) {
     const fila = datos[i];
     Object.keys(cb.campos).forEach(k => { const j = h.indexOf(k); if (j > -1) fila[j] = celdaContrato_(k, cb.campos[k]); });
     fila[h.indexOf('actualizado')] = new Date();
-    sh.getRange(i + 1, 1, 1, h.length).setValues([fila]);
+    sh.getRange(i + 1, 1, 1, h.length).setValues(filasSeguras_([fila]));
     logs.push({ contrato: cb.numero, usuario: u.nombre, accion: accion, detalle: detalleFn(cb) });
   });
   registrarLogContratos_(logs);
@@ -1627,7 +1658,7 @@ function contratosImportar_(body, u) {
       logs.push({ contrato: num, usuario: u.nombre, accion: 'importado', detalle: estado + (responsable ? ' · ' + responsable : '') });
     }
   });
-  if (nuevasFilas.length) sh.getRange(sh.getLastRow() + 1, 1, nuevasFilas.length, h.length).setValues(nuevasFilas);
+  if (nuevasFilas.length) sh.getRange(sh.getLastRow() + 1, 1, nuevasFilas.length, h.length).setValues(filasSeguras_(nuevasFilas));
   registrarLogContratos_(logs);
   actualizarContratos_(cambios, u, 'importado', cb => (cb.desde || '—') + ' → ' + cb.campos.estado + (cb.campos.responsable ? ' · ' + cb.campos.responsable : ''));
   return { ok: true, creados: nuevasFilas.length, actualizados: cambios.length, errores: errores };
@@ -1657,15 +1688,16 @@ function contratosVerificar_(body, u) {
   if (c.estado === 'Anulado') return { ok: true, resultado: 'anulado', numero: numero };
   if (c.estado === 'Disponible') return { ok: true, resultado: 'sin_asignar', numero: numero };
   const e = estadoContratoVenta_(c, cliente);
-  return e === 'usado' ? { ok: true, resultado: 'usado', numero: numero, cliente: c.cliente, estado: c.estado } : { ok: true, resultado: 'libre', numero: numero };
+  return e === 'usado' ? { ok: true, resultado: 'usado', numero: numero, cliente: esGerente_(u) || ambitoContratos_(u, personalLimpio_()).indexOf(String(c.responsable)) > -1 ? c.cliente : 'otro cliente', estado: c.estado } : { ok: true, resultado: 'libre', numero: numero };
 }
 function contratosVincular_(body, u) {
   const numero = limpiarNumero_(body.numero), anterior = limpiarNumero_(body.anterior), cliente = String(body.cliente || '').slice(0, 80);
-  const asesor = String(body.asesor || u.nombre), codigo = String(body.codigo || '').trim().toUpperCase();
+  let asesor = String(body.asesor || u.nombre); const codigo = String(body.codigo || '').trim().toUpperCase();
   if (!numero) return { ok: true, resultado: 'sin_numero' };
   const plan = codigo ? leerPrecios_().filter(p => String(p.codigo).toUpperCase() === codigo)[0] : null;
   if (codigo && !plan) return { ok: true, resultado: 'codigo_invalido', codigo: codigo, numero: numero };
   const personal = personalLimpio_(), ambito = ambitoContratos_(u, personal), todos = leerContratos_();
+  if (!esGerente_(u) && ambito.indexOf(asesor) < 0) asesor = String(u.nombre);
   const hallar = n => todos.filter(c => String(c.numero) === String(n))[0];
   const c = hallar(numero);
   const res = { ok: true, numero: numero, revertido: false };
@@ -1729,10 +1761,10 @@ function contratosPreciosCargar_(body, u) {
   let creados = 0, actualizados = 0;
   if (modo === 'reemplazar') {
     for (let r = sh.getLastRow(); r >= 2; r--) sh.deleteRow(r);
-    filas.forEach(f => sh.appendRow(f)); creados = filas.length;
+    filas.forEach(f => sh.appendRow(filaSegura_(f))); creados = filas.length;
   } else {
     const datos = sh.getDataRange().getValues(), pos = {}; for (let i = 1; i < datos.length; i++) pos[String(datos[i][h.indexOf('codigo')]).toUpperCase()] = i + 1;
-    filas.forEach(f => { if (pos[f[0]]) { sh.getRange(pos[f[0]], 1, 1, COL_PRECIOS.length).setValues([f]); actualizados++; } else { sh.appendRow(f); creados++; } });
+    filas.forEach(f => { if (pos[f[0]]) { sh.getRange(pos[f[0]], 1, 1, COL_PRECIOS.length).setValues(filasSeguras_([f])); actualizados++; } else { sh.appendRow(filaSegura_(f)); creados++; } });
   }
   registrarLogContratos_([{ contrato: '(precios)', usuario: u.nombre, accion: 'precios', detalle: modo + ': ' + creados + ' nuevos, ' + actualizados + ' actualizados' }]);
   return { ok: true, modo: modo, creados: creados, actualizados: actualizados, errores: errores, total: leerPrecios_().length };
@@ -1863,7 +1895,7 @@ function leerAsistencia_() {
 function publicoA_(r) { const o = Object.assign({}, r); delete o._fila; return o; }
 function escribirFilaA_(sh, fila, r) {
   const h = asegurarColumnas_(sh, COL_ASISTENCIA);
-  sh.getRange(fila, 1, 1, h.length).setValues([h.map(k => celdaA_(k, r[k]))]);
+  sh.getRange(fila, 1, 1, h.length).setValues(filasSeguras_([h.map(k => celdaA_(k, r[k]))]));
 }
 // Minutos entre dos horas del mismo turno («08:00» → «12:30»); si la salida es menor, el turno pasó la medianoche
 function minutosEntre_(ent, sal) {
@@ -1946,7 +1978,7 @@ function asistenciaMarcar_(body, u) {
     if (abierto) return { ok: false, error: 'ya_adentro', abierto: publicoA_(abierto) };
     const r = { id: 'A' + Utilities.getUuid().replace(/-/g, '').slice(0, 10), nombre: u.nombre, fecha: diaA_(ahora), entrada: horaA_(ahora), salida: '', minutos: '', entrada_ts: ahora, salida_ts: '', nota: '', editado_por: '', actualizado: ahora, entrada_geo: geoTexto_(body.geo), salida_geo: '' };
     const h = asegurarColumnas_(sh, COL_ASISTENCIA);
-    sh.appendRow(h.map(k => celdaA_(k, r[k])));
+    sh.appendRow(filaSegura_(h.map(k => celdaA_(k, r[k]))));
     return { ok: true, registro: { id: r.id, nombre: r.nombre, fecha: r.fecha, entrada: r.entrada, salida: '', minutos: 0, entrada_ts: ahora.toISOString() } };
   }
   if (!abierto) return { ok: false, error: 'sin_entrada' };
@@ -2002,7 +2034,7 @@ function asistenciaCorregir_(body, u) {
   if (!sal) return { ok: false, error: 'falta_salida' };
   const r = { id: 'A' + Utilities.getUuid().replace(/-/g, '').slice(0, 10), nombre, fecha, entrada: ent, salida: sal, minutos: minutosEntre_(ent, sal), entrada_ts: ahora, salida_ts: ahora, nota: 'Cargado a mano por ' + firma, editado_por: u.nombre, actualizado: ahora };
   const h = asegurarColumnas_(sh, COL_ASISTENCIA);
-  sh.appendRow(h.map(k => celdaA_(k, r[k])));
+  sh.appendRow(filaSegura_(h.map(k => celdaA_(k, r[k]))));
   return { ok: true, id: r.id };
 }
 
@@ -2068,11 +2100,11 @@ function leerP_(sh, cols) {
 function escribirP_(sh, cols, fila, obj) {
   const h = asegurarColumnas_(sh, cols);
   const vals = h.map(k => k === 'actualizado' ? new Date() : celdaP_(k, obj[k]));
-  if (fila > 0) sh.getRange(fila, 1, 1, h.length).setValues([vals]); else sh.appendRow(vals);
+  if (fila > 0) sh.getRange(fila, 1, 1, h.length).setValues(filasSeguras_([vals])); else sh.appendRow(filaSegura_(vals));
 }
 function publicoP_(o) { const c = Object.assign({}, o); delete c._fila; return c; }
 function logP_(u, accion, detalle) {
-  try { hojaContratos_(HOJA_PADRINOS_LOG, COL_PADRINOS_LOG).appendRow([new Date(), u.nombre, accion, detalle]); } catch (e) {}
+  try { hojaContratos_(HOJA_PADRINOS_LOG, COL_PADRINOS_LOG).appendRow(filaSegura_([new Date(), u.nombre, accion, detalle])); } catch (e) {}
 }
 function nuevoCodigoPadrino_(existentes) {
   const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // sin 0/O ni 1/I para que se dicte sin errores
@@ -2184,7 +2216,7 @@ function altaReferido_(pad, d, asesor, quien, avisos) {
   const lead = { id: String(Date.now()), cliente: cliente, telefono: tel, interes: interes || (sistema ? 'Plan ' + sistema : ''), origen: 'Referido',
     asignado_a: asesor, fecha_asignacion: plazo ? plazo.fecha : hoyP_(), hora_limite: plazo ? plazo.hora : '', estado: 'pendiente', resultado: '', hora_contacto: '',
     notas: ('Referido por ' + pad.nombre + ' (padrino ' + pad.codigo + ')' + (quien.desdeTarjeta ? ' · lo cargó el padrino desde su tarjeta' : '') + (notas ? ' · ' + notas : '')).slice(0, 500) };
-  shL.appendRow(hL.map(h => valorParaCelda_(h, h === 'actualizado' ? new Date() : lead[h])));
+  shL.appendRow(filaSegura_(hL.map(h => valorParaCelda_(h, h === 'actualizado' ? new Date() : lead[h]))));
   if (asesor !== quien.nombre) avisos.push(() => avisarLeadAsignado_(lead, { nombre: quien.desdeTarjeta ? 'el padrino ' + pad.nombre + ' desde su tarjeta' : quien.nombre }));
   const r = { id: 'R' + Utilities.getUuid().replace(/-/g, '').slice(0, 10), padrino_id: pad.id, padrino_codigo: pad.codigo, cliente: cliente, telefono: tel,
     interes: interes, sistema: sistema, asesor: asesor, estado: 'camino', nro_contrato: '', lead_id: lead.id, alta: hoyP_(), notas: notas, cargado_por: quien.desdeTarjeta ? 'padrino' : quien.nombre };
@@ -2275,6 +2307,10 @@ function sincronizarReferidoAgenda_(a) {
   const ss = SpreadsheetApp.getActiveSpreadsheet(); if (!ss.getSheetByName(HOJA_REFERIDOS)) return;
   const sh = hojaReferidos_(), refs = leerP_(sh, COL_REFERIDOS).filter(r => r.estado !== 'baja');
   let r = a.lead_id ? refs.find(x => String(x.lead_id) === String(txtP_(a.lead_id))) : null;
+  if (r && String(r.asesor) !== String(a.asesor)) { // solo si el lead es suyo o se lo pactaron a su nombre
+    const lead = leerHoja_(HOJAS.leads).find(l => String(l.id) === String(r.lead_id)), de = lead ? String(lead.asignado_a) : '';
+    if (!de || (de !== String(a.asesor) && de !== String(a.pactado_por || ''))) return;
+  }
   if (!r) r = refs.find(x => ESTADOS_REFERIDO.indexOf(x.estado) < 2 && String(x.asesor) === String(a.asesor) && mismoCliente_(x.cliente, a.cliente));
   if (!r) return;
   const i = ESTADOS_REFERIDO.indexOf(r.estado), hoy = hoyP_(), antes = r.estado;
@@ -2368,9 +2404,10 @@ function motorPadrinos_() {
 
   const z = (x) => String(x).padStart(2, '0');
   const hoyISO = () => { const d = new Date(); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; };
-  const iso = (v) => String(v || '').split('T')[0];
-  const fechaLarga = (v) => { const s = iso(v).split('-'); return s.length === 3 ? `${s[2]}/${s[1]}/${s[0]}` : String(v || ''); };
-  const fechaCorta = (v) => { const s = iso(v).split('-'); return s.length === 3 ? `${s[2]}/${s[1]}` : String(v || ''); };
+  const limpia = (v) => String(v || '').replace(/[<>"'&`]/g, '');
+  const iso = (v) => limpia(v).split('T')[0];
+  const fechaLarga = (v) => { const s = iso(v).split('-'); return s.length === 3 ? `${s[2]}/${s[1]}/${s[0]}` : limpia(v); };
+  const fechaCorta = (v) => { const s = iso(v).split('-'); return s.length === 3 ? `${s[2]}/${s[1]}` : limpia(v); };
   const masMeses = (f, n) => { const [a, m, d] = iso(f).split('-').map(Number); const x = new Date(Date.UTC(a, m - 1 + n, d)); return x.toISOString().slice(0, 10); };
   const masDias = (f, n) => { const [a, m, d] = iso(f).split('-').map(Number); return new Date(Date.UTC(a, m - 1, d + n)).toISOString().slice(0, 10); };
   function multNivel(k) { let x = 1; R.niveles.forEach(l => { if (k >= l.min) x = l.x; }); return x; }
@@ -2516,8 +2553,8 @@ function reasignarInactivos_() {
       if (!jefe) continue;
       const fila = {}; headers.forEach((h, i) => { fila[h] = limpio(data[r][i]); });
       if (!abierto(fila)) continue;
-      sheet.getRange(r + 1, iP + 1).setValue(jefe);
-      if (iN > -1) sheet.getRange(r + 1, iN + 1).setValue((fila.notas ? fila.notas + ' ' : '') + marca + quien + ' quedó inactivo]');
+      sheet.getRange(r + 1, iP + 1).setValue(celdaSegura_(jefe));
+      if (iN > -1) sheet.getRange(r + 1, iN + 1).setValue(celdaSegura_((fila.notas ? fila.notas + ' ' : '') + marca + quien + ' quedó inactivo]'));
       if (iA > -1) sheet.getRange(r + 1, iA + 1).setValue(new Date());
       sumar(jefe, quien, tipo);
     }
@@ -2683,7 +2720,7 @@ function radarReservar_(body, u, avisos) {
   const r = { id: Utilities.getUuid(), auto_id: au.id, auto: String(au.desc || '').slice(0, 120), agencia: String(au.agencia || ''), precio_x5: Number(au.precio_x5) || '', url: String(au.url || ''),
     negociador: u.nombre, cliente: cliente.slice(0, 80), telefono: String(body.telefono || '').replace(/[^\d+]/g, ''), notas: String(body.notas || '').slice(0, 300), estado: RESERVA_ACTIVA,
     creada: iso_(ahora), vence: iso_(vence), extendida: '', proveedor_aviso: au.agencia === 'propio' ? 'propio' : '', proveedor_aviso_por: '', cerrada: '', cerrada_por: '', aviso_vence: '' };
-  sheet.appendRow(headers.map(h => valorParaCelda_(h === 'telefono' ? 'telefono' : h, r[h])));
+  sheet.appendRow(filaSegura_(headers.map(h => valorParaCelda_(h === 'telefono' ? 'telefono' : h, r[h]))));
   avisos.push(() => avisarReserva_(r, 'nueva'));
   return { ok: true, reserva: { id: r.id, auto_id: r.auto_id, vence: r.vence, estado: 'Activa', mia: true } };
 }
@@ -2693,7 +2730,7 @@ function radarFila_(id) {
   if (n < 0) return null;
   const rango = sheet.getRange(n, 1, 1, headers.length), fila = rango.getValues()[0], r = {};
   headers.forEach((h, i) => r[h] = fila[i] instanceof Date ? iso_(fila[i]) : fila[i]);
-  return { r, guardar: () => rango.setValues([headers.map(h => valorParaCelda_(h, r[h]))]) };
+  return { r, guardar: () => rango.setValues(filasSeguras_([headers.map(h => valorParaCelda_(h, r[h]))])) };
 }
 
 function radarCerrar_(body, u, estado, avisos) {
@@ -2740,7 +2777,7 @@ function radarRetoque_(body, u) {
     .filter(c => c[2] > 0.005 && c[3] > 0.005); // tipo: pat → placa X5, cartel → cartel rojo X5, logo → desenfocado
   const sheet = radarHoja_(RADAR.retoques), headers = asegurarColumnas_(sheet, RADAR_COLS[RADAR.retoques]), n = buscarFila_(sheet, id);
   const fila = headers.map(h => valorParaCelda_(h, { id, auto_id: body.auto_id || '', agencia: body.agencia || '', cajas: JSON.stringify(cajas), por: u.nombre, fecha: iso_(new Date()) }[h]));
-  if (n > 0) sheet.getRange(n, 1, 1, headers.length).setValues([fila]); else sheet.appendRow(fila);
+  if (n > 0) sheet.getRange(n, 1, 1, headers.length).setValues(filasSeguras_([fila])); else sheet.appendRow(filaSegura_(fila));
   return { ok: true, cajas };
 }
 
@@ -2750,7 +2787,7 @@ function radarProveedorGuardar_(body, u) {
   if (!p.id) return { ok: false, error: 'falta_id' };
   const sheet = radarHoja_(RADAR.proveedores), headers = asegurarColumnas_(sheet, RADAR_COLS[RADAR.proveedores]), n = buscarFila_(sheet, p.id);
   const fila = headers.map(h => valorParaCelda_(h === 'whatsapp' ? 'telefono' : h, h === 'whatsapp' ? String(p.whatsapp || '').replace(/[^\d+]/g, '') : p[h]));
-  if (n > 0) sheet.getRange(n, 1, 1, headers.length).setValues([fila]); else sheet.appendRow(fila);
+  if (n > 0) sheet.getRange(n, 1, 1, headers.length).setValues(filasSeguras_([fila])); else sheet.appendRow(filaSegura_(fila));
   return { ok: true };
 }
 
@@ -2875,8 +2912,8 @@ function guardarMetas_(body, u) {
       const ix = datos.findIndex((f, i) => i > 0 && txtP_(f[h.indexOf('mes')]).slice(0, 7) === mes && String(f[h.indexOf('asesor')]) === asesor);
       const valores = h.map(c => ({ mes: "'" + mes, // con apóstrofo: Sheets no lo convierte en fecha
         asesor: asesor, meta: v, por: u.nombre, actualizado: ahora })[c] ?? '');
-      if (ix > 0) sh.getRange(ix + 1, 1, 1, h.length).setValues([valores]);
-      else { sh.appendRow(valores); datos.push(valores); }
+      if (ix > 0) sh.getRange(ix + 1, 1, 1, h.length).setValues(filasSeguras_([valores]));
+      else { sh.appendRow(filaSegura_(valores)); datos.push(valores); }
       n++;
     });
     return { ok: true, guardadas: n, fuera_de_alcance: fuera };
@@ -3123,8 +3160,8 @@ function gestoriaGuardar_(body, u) {
   }
   actual[headers.indexOf('actualizado')] = ahora;
   actual[headers.indexOf('actualizado_por')] = u.nombre;
-  if (fila > 0) sh.getRange(fila, 1, 1, headers.length).setValues([actual]);
-  else sh.appendRow(actual);
+  if (fila > 0) sh.getRange(fila, 1, 1, headers.length).setValues(filasSeguras_([actual]));
+  else sh.appendRow(filaSegura_(actual));
   const o = {}; headers.forEach((h, i) => o[h] = actual[i]);
   return { ok: true, operacion: gestoriaFila_(o) };
 }
@@ -3148,7 +3185,7 @@ function gestoriaEntregar_(body, u) {
   if (!deshacer && que.indexOf('unidad') > -1 && (!o.legajo_url || !o.fecha)) o.fecha = fecha;
   o.seguimiento = 'si'; r.actualizado = new Date(); r.actualizado_por = u.nombre;
   ['fecha', 'seguimiento', 'unidad_entregada', 'unidad_por', 'papeleria_entregada', 'papeleria_por'].forEach(k => { r[k] = gestoriaCelda_(k, o[k]); });
-  ['fecha', 'seguimiento', 'unidad_entregada', 'unidad_por', 'papeleria_entregada', 'papeleria_por', 'actualizado', 'actualizado_por'].forEach(k => sh.getRange(fila, headers.indexOf(k) + 1).setValue(r[k]));
+  ['fecha', 'seguimiento', 'unidad_entregada', 'unidad_por', 'papeleria_entregada', 'papeleria_por', 'actualizado', 'actualizado_por'].forEach(k => sh.getRange(fila, headers.indexOf(k) + 1).setValue(celdaSegura_(r[k])));
   return { ok: true, operacion: gestoriaFila_(r) };
 }
 
@@ -3158,7 +3195,7 @@ function gestoriaAnular_(body, u) {
   if (!motivo) return { ok: false, error: 'falta_motivo' };
   const sh = hojaGestoria_(), headers = asegurarColumnas_(sh, COL_GESTORIA), fila = buscarFila_(sh, id);
   if (fila < 0) return { ok: false, error: 'no_encontrado' };
-  const put = (h, v) => sh.getRange(fila, headers.indexOf(h) + 1).setValue(v);
+  const put = (h, v) => sh.getRange(fila, headers.indexOf(h) + 1).setValue(celdaSegura_(v));
   put('anulada', new Date()); put('anulada_por', u.nombre); put('anulada_motivo', gestoriaCelda_('anulada_motivo', motivo));
   return { ok: true };
 }
@@ -3227,7 +3264,7 @@ function gestoriaGuardarLegajo_(sh, headers, fila, o, bytes, u, extra) {
   const previo = txtP_(o.legajo_url), mPrev = previo.match(/\/d\/([\w-]{20,})/);
   if (mPrev) { try { DriveApp.getFileById(mPrev[1]).setTrashed(true); } catch (e) {} }   // el anterior queda 30 días en la papelera
   const url = archivo.getUrl(), cuando = new Date();
-  const put = (h, v) => sh.getRange(fila, headers.indexOf(h) + 1).setValue(v);
+  const put = (h, v) => sh.getRange(fila, headers.indexOf(h) + 1).setValue(celdaSegura_(v));
   put('legajo_url', url); put('legajo_fecha', cuando); put('legajo_por', u.nombre);
   return { ok: true, url, nombre, fecha: Utilities.formatDate(cuando, Session.getScriptTimeZone(), "yyyy-MM-dd'T'HH:mm:ss"), por: u.nombre, reemplazo: !!previo };
 }
@@ -3277,7 +3314,7 @@ function envioFila_(id) {
 function envioEscribir_(x, u) {
   x.e.actualizado = envioAhora_(); x.e.actualizado_por = u.nombre;
   const fila = x.headers.map(h => COL_ENVIOS.indexOf(h) < 0 ? '' : envioCelda_(h, h === 'archivos' ? (x.e.archivos.length ? JSON.stringify(x.e.archivos) : '') : h === 'urgente' ? (x.e.urgente ? 'si' : 'no') : x.e[h]));
-  if (x.fila > 0) x.sh.getRange(x.fila, 1, 1, x.headers.length).setValues([fila]); else x.sh.appendRow(fila);
+  if (x.fila > 0) x.sh.getRange(x.fila, 1, 1, x.headers.length).setValues(filasSeguras_([fila])); else x.sh.appendRow(filaSegura_(fila));
   return { ok: true, envio: x.e };
 }
 function envioFaltan_(e, adjuntos) {
@@ -3462,18 +3499,26 @@ function firmaIniciar_(body, u) {
   return { ok: true, fid, inicio: ahora.toISOString(), verificar: FIRMA_VERIFICAR_URL + '?id=' + fid };
 }
 
+const FIRMA_MAILS_DIA = 25; // códigos de firma que puede mandar cada persona cada 6 horas
+// Suma uno a un contador que vence solo. Devuelve false si ya llegó al tope
+function sumaTope_(clave, tope, segundos) {
+  const c = CacheService.getScriptCache(), k = 'tope_' + sha256_(Utilities.newBlob(clave).getBytes()).slice(0, 40), n = Number(c.get(k) || 0);
+  if (n >= tope) return false;
+  c.put(k, String(n + 1), segundos); return true;
+}
 function firmaCodigo_(body, u) {
   const fid = String(body.fid || ''), p = firmaPend_(fid);
   if (!p) return { ok: false, error: 'firma_vencida' };
   const email = String(body.email || '').trim().toLowerCase();
   if (!emailValido_(email)) return { ok: false, error: 'email_invalido' };
   if (p.envios >= 3) return { ok: false, error: 'demasiados_envios' };
+  if (!sumaTope_('mail_' + hoyP_() + '_' + u.nombre, FIRMA_MAILS_DIA, 21600)) return { ok: false, error: 'demasiados_envios' };
   const codigo = String(Math.floor(100000 + Math.random() * 900000));
   p.codigo = sha256_(Utilities.newBlob(fid + ':' + codigo).getBytes()); p.email = email; p.envios++; p.intentos = 0;
   firmaGuardarPend_(fid, p);
   const op = firmaOp_(p.ref), emp = op ? firmaEmpresa_(op.o) : 'X5 Argentina';
   enviarMail_({ to: email, name: emp, subject: `Tu código para firmar: ${codigo}`,
-    htmlBody: `<p>Hola${op ? ' ' + txtP_(op.o.titular) : ''}:</p><p>Tu código para firmar la documentación de ${emp} es:</p><p style="font-size:28px;font-weight:bold;letter-spacing:6px">${codigo}</p>` +
+    htmlBody: `<p>Hola${op ? ' ' + esc_(txtP_(op.o.titular)) : ''}:</p><p>Tu código para firmar la documentación de ${emp} es:</p><p style="font-size:28px;font-weight:bold;letter-spacing:6px">${codigo}</p>` +
       `<p>Dáselo a la persona que te está atendiendo. Si no estás firmando nada con nosotros, ignorá este mensaje.</p><p style="color:#888;font-size:12px">Firma ${fid}</p>` });
   return { ok: true, enviado: ocultarEmail_(email) };
 }
@@ -3536,7 +3581,7 @@ function firmaCerrar_(body, u) {
   const fila = { id: fid, origen: 'gestoria', ref: p.ref, tipo: txtP_(op.o.tipo), empresa: txtP_(op.o.empresa), titular: txtP_(op.o.titular), dni: txtP_(op.o.dni), email: p.email || '',
     verificacion, motivo_presencial: motivo, firmantes: firmantes.map(f => `${f.nombre} (${f.rol}${f.dni ? ', DNI ' + f.dni : ''})`).join(' · '), documentos: docs.join(' · '), hash,
     pdf_url: leg.url || '', evidencias_url: carpeta.getUrl(), inicio: new Date(p.inicio), cierre, por: u.nombre, dispositivo: txtP_(body.dispositivo).slice(0, 200), ubicacion: ubic, copia_cliente: copia, controles: txtP_(body.controles).slice(0, 600) };
-  sh.appendRow(headers.map(k => k === 'inicio' || k === 'cierre' ? (fila[k] || '') : gestoriaCelda_(k === 'dni' ? 'dni' : 'notas', fila[k] == null ? '' : fila[k])));
+  sh.appendRow(filaSegura_(headers.map(k => k === 'inicio' || k === 'cierre' ? (fila[k] || '') : gestoriaCelda_(k === 'dni' ? 'dni' : 'notas', fila[k] == null ? '' : fila[k]))));
   CacheService.getScriptCache().remove('firma_' + fid);
   return { ok: true, fid, hash, cierre: Utilities.formatDate(cierre, tz, "yyyy-MM-dd'T'HH:mm:ss"), url: leg.url, nombre: leg.nombre, fecha: leg.fecha, por: leg.por, copia, verificar: FIRMA_VERIFICAR_URL + '?id=' + fid };
 }
@@ -3589,7 +3634,7 @@ function leadsReprogramar_(body, u) {
     if (c('actualizado') > -1) row[c('actualizado')] = new Date();
     hechos++;
   });
-  if (hechos) sh.getRange(1, 1, data.length, headers.length).setValues(data);
+  if (hechos) sh.getRange(1, 1, data.length, headers.length).setValues(filasSeguras_(data));
   return { ok: true, reprogramados: hechos, saltados };
 }
 
@@ -3629,7 +3674,7 @@ function leadsReasignar_(body, u) {
     if (c('actualizado') > -1) row[c('actualizado')] = new Date();
     recibe[dest] = (recibe[dest] || 0) + 1; hechos++;
   });
-  if (hechos) sh.getRange(1, 1, data.length, headers.length).setValues(data);
+  if (hechos) sh.getRange(1, 1, data.length, headers.length).setValues(filasSeguras_(data));
   if (hechos && body.avisar !== false) Object.keys(recibe).forEach(n => {
     const html = '📋 <b>Te asignaron ' + recibe[n] + (recibe[n] === 1 ? ' lead' : ' leads') + '</b>\n\n' + u.nombre + ' te los pasó' + (plazo ? ', con plazo hasta el ' + Utilities.formatDate(new Date(plazo.fecha + 'T12:00:00'), Session.getScriptTimeZone(), 'dd/MM') + ' a las ' + plazo.hora : '') + '. Están en tu lista de leads.';
     try { enviarA_([n], html, HUB_URL + 'crm.html?tab=leads', 'Abrir mis leads'); } catch (e) { console.warn('aviso reasignación: ' + e); }
@@ -3764,7 +3809,7 @@ function anotarFraseHubbie_(body, u) {
   try {
     const sh = hojaContratos_(HOJA_HUBBIE, COL_HUBBIE), h = asegurarColumnas_(sh, COL_HUBBIE);
     const fila = { fecha: new Date(), usuario: u.nombre, frase: frase, donde: donde };
-    sh.appendRow(h.map(c => fila[c] != null ? fila[c] : ''));
+    sh.appendRow(filaSegura_(h.map(c => fila[c] != null ? fila[c] : '')));
   } finally { lk.releaseLock(); }
   return { ok: true };
 }
@@ -3789,7 +3834,7 @@ function registrarAcceso_(nombre, tipo) {
     for (let i = 1; i < vals.length; i++) if (mismoNombre_(vals[i][iN], nombre)) { fila = i + 1; break; }
     if (fila < 0) {
       const o = { nombre: nombre, ultimo_ingreso: tipo === 'ingreso' ? ahora : '', ultima_actividad: ahora, ingresos: tipo === 'ingreso' ? 1 : 0 };
-      sh.appendRow(h.map(c => o[c] != null ? o[c] : ''));
+      sh.appendRow(filaSegura_(h.map(c => o[c] != null ? o[c] : '')));
     } else {
       sh.getRange(fila, h.indexOf('ultima_actividad') + 1).setValue(ahora);
       if (tipo === 'ingreso') {
@@ -3864,7 +3909,7 @@ function tarjetaToque_(v, que, o) {
   if (!col) return { ok: false };
   if (String(o) === 'folleto') col += '_folleto';   // lo que trajo el folleto se cuenta aparte de la agenda
   const slug = slugNombre_(v), p = leerHoja_(HOJAS.personal).find(x => slugNombre_(x.nombre) === slug);
-  if (!puedeTarjeta_(p)) return { ok: true };
+  if (!puedeTarjeta_(p) || !sumaTope_('tarjeta_' + slug + col, 100, 3600)) return { ok: true };
   const lk = LockService.getScriptLock();
   if (!lk.tryLock(5000)) return { ok: true };
   try {
@@ -3872,7 +3917,7 @@ function tarjetaToque_(v, que, o) {
     let c = heads.indexOf(col) + 1;
     if (!c) { c = heads.length + 1; sh.getRange(1, c).setValue(col); }
     let f = filaTarjeta_(sh, p.nombre);
-    if (!f) { f = sh.getLastRow() + 1; sh.getRange(f, 1).setValue(String(p.nombre).replace(/\s+/g, ' ').trim()); }
+    if (!f) { f = sh.getLastRow() + 1; sh.getRange(f, 1).setValue(celdaSegura_(String(p.nombre).replace(/\s+/g, ' ').trim())); }
     const celda = sh.getRange(f, c);
     celda.setValue((Number(celda.getValues()[0][0]) || 0) + 1);
   } finally { lk.releaseLock(); }
@@ -3905,8 +3950,8 @@ function tarjetaFoto_(body, u) {
   if (foto.length > 48000) return { ok: false, error: 'muy_grande' };
   const sh = hojaTarjetas_();
   let f = filaTarjeta_(sh, nombre);
-  if (!f) { f = sh.getLastRow() + 1; sh.getRange(f, 1).setValue(nombre); }
-  sh.getRange(f, 2, 1, 2).setValues([[foto, Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd/MM/yyyy HH:mm')]]);
+  if (!f) { f = sh.getLastRow() + 1; sh.getRange(f, 1).setValue(celdaSegura_(nombre)); }
+  sh.getRange(f, 2, 1, 2).setValues(filasSeguras_([[foto, Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd/MM/yyyy HH:mm')]]));
   CacheService.getScriptCache().remove('tarjeta_' + slugNombre_(nombre));
   return { ok: true };
 }
