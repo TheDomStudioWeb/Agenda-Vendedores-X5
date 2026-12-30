@@ -165,9 +165,9 @@
   @media (min-width: 1280px) {
     body.x5-con-nav main.x5-wrap { max-width: 1180px; }
     body.x5-con-nav .bnav { max-width: 1148px; }
-    body.x5-con-nav #lista-agenda, body.x5-con-nav #lista-leads { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: start; }
-    body.x5-con-nav #lista-agenda > .item, body.x5-con-nav #lista-leads > .item { margin-bottom: 0; }
-    body.x5-con-nav #lista-agenda > :not(.item), body.x5-con-nav #lista-leads > :not(.item) { grid-column: 1 / -1; }
+    body.x5-con-nav #lista-agenda, body.x5-con-nav #lista-leads, body.x5-con-nav #lista-ventas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: start; }
+    body.x5-con-nav #lista-agenda > .item, body.x5-con-nav #lista-leads > .item, body.x5-con-nav #lista-ventas > .item { margin-bottom: 0; }
+    body.x5-con-nav #lista-agenda > :not(.item), body.x5-con-nav #lista-leads > :not(.item), body.x5-con-nav #lista-ventas > :not(.item) { grid-column: 1 / -1; }
   }
 
   /* Métricas */
@@ -212,6 +212,7 @@
   #dlg-x { border: 1px solid var(--line); border-radius: 18px; background: var(--surface); color: var(--text); padding: 0; width: min(520px, calc(100vw - 24px)); max-height: 88vh; }
   .obj-box { margin-top: 8px; } .obj-guia { display: inline-block; margin-top: 6px; font-size: .78rem; font-weight: 700; color: var(--x5-text); text-decoration: none; }
   body.ro .legajo label { display: none !important; }
+  .corregir { margin-top: 10px; font-size: .84rem; } .corregir summary { cursor: pointer; color: var(--muted); padding: 6px 0; } .corregir select { margin-top: 4px; }
   .legajo { margin-top: 10px; } .legajo .actions { margin-top: 8px; } .legajo label.btn { cursor: pointer; }
   .imp-wrap { margin-top: 10px; } .imp-wrap .btn { width: 100%; }
   #dlg-x.ancho { width: min(760px, calc(100vw - 24px)); }
@@ -319,6 +320,7 @@
   <span class="bnav-ind" id="bnav-ind" aria-hidden="true"></span>
   <button data-tab="agenda" class="active"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/></svg>Agenda</button>
   <button data-tab="leads"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.3"/></svg>Leads<span class="badge hidden" id="badge-leads">0</span></button>
+  <button data-tab="ventas"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.8"/></svg>Ventas</button>
   <button data-tab="dashboard" class="hidden" id="nav-dashboard"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Métricas</button>
   <button data-tab="resumen" class="hidden" id="nav-resumen"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>Resumen</button>
 </nav></div>
@@ -442,6 +444,30 @@
   </section>
 
   <!-- MÉTRICAS -->
+  <!-- VENTAS: las entrevistas que terminaron en venta (misma hoja, otra vista) -->
+  <section id="tab-ventas" class="tab">
+    <div class="card">
+      <div class="card-title"><span><span class="dot" style="background:var(--ok)"></span>Ventas</span></div>
+      <div class="seg" data-filtro="ventas">
+        <button data-v="mes" class="active">Este mes</button>
+        <button data-v="sinlegajo">Sin legajo</button>
+        <button data-v="todo">Todas</button>
+      </div>
+      <div class="fbar">
+        <input class="search" id="q-ventas" type="search" placeholder="Buscar cliente, contrato o asesor…">
+        <button type="button" class="btn btn-ghost fbtn" data-fp="ventas" aria-label="Filtros"><svg viewBox="0 0 24 24"><path d="M3 5h18l-7 8v5l-4 2v-7z"/></svg>Filtros<span class="fcount hidden"></span></button>
+      </div>
+      <div class="fpanel hidden" id="fp-ventas" data-t="ventas">
+        <div class="field sup-only"><label>Asesor o equipo</label><select class="f-persona"></select></div>
+        <div class="field"><label>Fecha de la entrevista</label><select data-f="fecha"></select></div>
+        <div class="row field hidden" data-rango><input type="date" data-f="desde" aria-label="Desde"><input type="date" data-f="hasta" aria-label="Hasta"></div>
+        <div class="acc"><button type="button" class="btn btn-ghost btn-sm" data-limpiar>Limpiar filtros</button></div>
+      </div>
+      <div class="fsum hidden" id="fs-ventas"></div>
+      <div id="lista-ventas" style="margin-top:12px"></div>
+    </div>
+  </section>
+
   <section id="tab-dashboard" class="tab">
     <div class="card" style="margin-bottom:14px">
       <div class="row" style="align-items:center">
@@ -523,7 +549,7 @@ const esc = X5.esc;
 
 let db = { agenda: [], leads: [], personal: [], flota: [] };
 let user = null, token = null;
-const filtro = { agenda: 'hoy', leads: 'hoy' };
+const filtro = { agenda: 'hoy', leads: 'hoy', ventas: 'mes' };
 
 /* ── Almacenamiento local seguro ────────────────────────────── */
 const store = {
@@ -755,7 +781,7 @@ function aplicarEnlace() {
   }
   // Desde el buscador general: ?q= escribe la búsqueda en la pestaña
   const qq = q.get('q');
-  if (qq && (tab === 'agenda' || tab === 'leads')) { $('q-' + tab).value = qq; if (tab === 'agenda') renderAgenda(); else renderLeads(); }
+  if (qq && RENDER_LISTA[tab]) { $('q-' + tab).value = qq; RENDER_LISTA[tab](); }
   // Desde las acciones rápidas del inicio: abrir el formulario directo
   const accion = q.get('accion');
   if (accion === 'entrevista' && !SOLO_LECTURA() && !PACTA()) { cambiarTab('agenda'); const d = $('det-agenda'); if (d) { d.open = true; setTimeout(() => { d.scrollIntoView({ block: 'start', behavior: 'smooth' }); $('ag-cliente').focus(); }, 250); } }
@@ -774,15 +800,15 @@ function guardarLugar(item) {
     const segv = t => { const b = document.querySelector(`.seg[data-filtro="${t}"] button.active`); return b ? b.dataset.v : ''; };
     const it = item || (prev.item && document.querySelector(`.item[data-tabla="${prev.item.t}"][data-id="${CSS.escape(prev.item.id)}"]`) ? prev.item : null);
     sessionStorage.setItem(LUGAR, JSON.stringify({ tab: act ? act.id.slice(4) : '', y: scrollY, item: it,
-      q: { agenda: $('q-agenda').value, leads: $('q-leads').value }, ver: { agenda: segv('agenda'), leads: segv('leads') }, proc: PROC }));
+      q: { agenda: $('q-agenda').value, leads: $('q-leads').value, ventas: $('q-ventas').value }, ver: { agenda: segv('agenda'), leads: segv('leads'), ventas: segv('ventas') }, proc: PROC }));
   } catch (e) {}
 }
 function restaurarLugar() {
   let L; try { L = JSON.parse(sessionStorage.getItem(LUGAR) || 'null'); } catch (e) {} if (!L || !L.tab || !document.getElementById('tab-' + L.tab)) return;
   if (PACTA() && L.tab !== 'leads') return;
-  ['agenda', 'leads'].forEach(t => { if (L.q && L.q[t] != null) $('q-' + t).value = L.q[t]; if (L.ver && L.ver[t]) setSeg(t, L.ver[t]); });
+  ['agenda', 'leads', 'ventas'].forEach(t => { if (L.q && L.q[t] != null) $('q-' + t).value = L.q[t]; if (L.ver && L.ver[t]) setSeg(t, L.ver[t]); });
   if (L.proc) { PROC = L.proc; pintarProc(); }
-  renderAgenda(); renderLeads(); cambiarTab(L.tab);
+  renderAgenda(); renderVentas(); renderLeads(); cambiarTab(L.tab);
   setTimeout(() => {
     const c = L.item && document.querySelector(`#tab-${L.tab} .item[data-tabla="${L.item.t}"][data-id="${CSS.escape(L.item.id)}"]`);
     if (c) { c.scrollIntoView({ block: 'center' }); c.style.outline = '2px solid var(--x5)'; setTimeout(() => c.style.outline = '', 2500); }
@@ -871,9 +897,9 @@ function demoraContacto(l) {
 }
 
 /* ── Filtros: asesor/equipo (compartido) + estado y fecha por pestaña ── */
-const F = { persona: '', agenda: { estado: '', fecha: '', desde: '', hasta: '' }, leads: { estado: '', fecha: '', desde: '', hasta: '' } };
+const F = { persona: '', agenda: { estado: '', fecha: '', desde: '', hasta: '' }, leads: { estado: '', fecha: '', desde: '', hasta: '' }, ventas: { estado: '', fecha: '', desde: '', hasta: '' } };
 const ESTADOS_F = {
-  agenda: [['', 'Todos'], ['pendiente', 'Pendiente'], ['atrasada', 'Atrasada'], ['realizado', 'Realizada'], ['cancelado', 'Cancelada'], ['venta', 'Venta'], ['seguimiento', 'Seguimiento'], ['descartado', 'Descartado']],
+  agenda: [['', 'Todos'], ['pendiente', 'Pendiente'], ['atrasada', 'Atrasada'], ['realizado', 'Realizada'], ['cancelado', 'Cancelada'], ['seguimiento', 'Seguimiento'], ['descartado', 'Descartado']],
   leads: [['', 'Todos'], ['pendiente', 'Pendiente'], ['vencido', 'Vencido'], ['esperando_horario', 'Esperando horario'], ['entrevista_pactada', 'Entrevista'], ['en_seguimiento', 'Seguimiento'], ['descartado', 'Descartado']]
 };
 const FECHAS_F = [['', 'Todas'], ['hoy', 'Hoy'], ['ayer', 'Ayer'], ['semana', 'Esta semana'], ['semana_ant', 'Semana pasada'], ['mes', 'Este mes'], ['mes_ant', 'Mes anterior'], ['rango', 'Elegir fechas…']];
@@ -919,7 +945,7 @@ function rangoFecha(f) {
 const estadoAgendaOk = (a, e, hoy) => {
   const est = a.estado || 'pendiente';
   if (e === 'atrasada') return est === 'pendiente' && soloFecha(a.fecha) < hoy;
-  if (e === 'venta' || e === 'seguimiento' || e === 'descartado') return a.resultado === e;
+  if (e === 'seguimiento' || e === 'descartado') return a.resultado === e;
   return est === e;
 };
 const estadoLeadOk = (l, e) => {
@@ -951,9 +977,9 @@ function llenarPersona() {
 function prepararFiltros() {
   const supervisa = SUPERVISION.includes(user.rol);
   document.querySelectorAll('.sup-only').forEach(el => el.classList.toggle('hidden', !supervisa));
-  ['agenda', 'leads'].forEach(t => {
+  ['agenda', 'leads', 'ventas'].forEach(t => {
     const fp = $('fp-' + t);
-    fp.querySelector('[data-f="estado"]').innerHTML = ESTADOS_F[t].map(([v, x]) => `<option value="${v}">${x}</option>`).join('');
+    if (ESTADOS_F[t]) fp.querySelector('[data-f="estado"]').innerHTML = ESTADOS_F[t].map(([v, x]) => `<option value="${v}">${x}</option>`).join('');
     fp.querySelector('[data-f="fecha"]').innerHTML = FECHAS_F.map(([v, x]) => `<option value="${v}">${x}</option>`).join('');
   });
   try { F.persona = supervisa ? (localStorage.getItem(claveFiltro()) || '') : ''; } catch (e) { F.persona = ''; }
@@ -984,7 +1010,7 @@ function pintarFiltros(t, total) {
   const fs = $('fs-' + t);
   fs.classList.toggle('hidden', !act.length);
   if (act.length) {
-    const nombre = t === 'agenda' ? (total === 1 ? 'entrevista' : 'entrevistas') : (total === 1 ? 'lead' : 'leads');
+    const nombre = t === 'agenda' ? (total === 1 ? 'entrevista' : 'entrevistas') : t === 'ventas' ? (total === 1 ? 'venta' : 'ventas') : (total === 1 ? 'lead' : 'leads');
     fs.innerHTML = `<span><b>${total}</b> ${nombre}</span>` + act.map(([k, v]) =>
       `<span class="chip x5">${esc(v)}<button type="button" data-quitar="${k}" aria-label="Quitar filtro">×</button></span>`).join('');
   }
@@ -1002,7 +1028,7 @@ function guardarPersona() { try { localStorage.setItem(claveFiltro(), F.persona)
 
 function sincronizarPanel(t) {
   const fp = $('fp-' + t), f = F[t];
-  fp.querySelector('[data-f="estado"]').value = f.estado;
+  if (ESTADOS_F[t]) fp.querySelector('[data-f="estado"]').value = f.estado;
   fp.querySelector('[data-f="fecha"]').value = f.fecha;
   fp.querySelector('[data-f="desde"]').value = f.desde;
   fp.querySelector('[data-f="hasta"]').value = f.hasta;
@@ -1011,7 +1037,7 @@ function sincronizarPanel(t) {
 
 /* ── Render ────────────────────────────────────────────────── */
 function bloquearEdicion() { if (!SOLO_LECTURA()) return; document.querySelectorAll('[data-campo]').forEach(el => { el.disabled = true; }); }
-function render() { if (user) { llenarPersona(); procesarLlegadas(); } renderAgenda(); renderLeads(); resumen(); pintarDup(); pintarArch(); bloquearEdicion(); if (SUPERVISION.includes(user.rol) && $('tab-dashboard').classList.contains('active')) renderDashboard(); if (SUPERVISION.includes(user.rol) && $('tab-resumen').classList.contains('active')) renderResumen(); }
+function render() { if (user) { llenarPersona(); procesarLlegadas(); } renderAgenda(); renderVentas(); renderLeads(); resumen(); pintarDup(); pintarArch(); bloquearEdicion(); if (SUPERVISION.includes(user.rol) && $('tab-dashboard').classList.contains('active')) renderDashboard(); if (SUPERVISION.includes(user.rol) && $('tab-resumen').classList.contains('active')) renderResumen(); }
 
 function resumen() {
   const hoy = X5.hoyISO();
@@ -1050,6 +1076,11 @@ function coincide(item, q, campos) {
   return campos.some(c => String(item[c] || '').toLowerCase().includes(q));
 }
 
+/* Una entrevista que terminó en venta sale de la Agenda y se ve en la pestaña Ventas. Es el mismo registro de la hoja:
+   si se corrige el resultado o se cancela, vuelve sola a la Agenda. */
+const esVentaCerrada = (a) => a.resultado === 'venta' && a.estado !== 'cancelado';
+const RENDER_LISTA = { agenda: () => renderAgenda(), leads: () => renderLeads(), ventas: () => renderVentas() };
+
 function renderAgenda() {
   const hoy = X5.hoyISO(), q = $('q-agenda').value.trim();
   const ver = filtroPersona(), fa = F.agenda, rangoA = rangoFecha(fa);
@@ -1059,6 +1090,8 @@ function renderAgenda() {
   if (filtro.agenda === 'hoy') data = data.filter(a => soloFecha(a.fecha) === hoy || (a.estado === 'pendiente' && soloFecha(a.fecha) < hoy));
   if (filtro.agenda === 'proximas') data = data.filter(a => soloFecha(a.fecha) > hoy && a.estado !== 'cancelado');
   data = data.filter(a => coincide(a, q, ['cliente', 'vehiculo', 'asesor', 'nro_contrato']));
+  const vendidas = data.filter(esVentaCerrada).length;
+  data = data.filter(a => !esVentaCerrada(a));
   data.sort((a, b) => (`${soloFecha(a.fecha)}T${a.hora}`).localeCompare(`${soloFecha(b.fecha)}T${b.hora}`));
   if (filtro.agenda === 'todo') data.reverse();
   pintarFiltros('agenda', data.length);
@@ -1066,7 +1099,6 @@ function renderAgenda() {
   pintarRutaDia(ver, hoy);
   $('lista-agenda').innerHTML = data.length ? data.map(it => {
     const atrasada = it.estado === 'pendiente' && soloFecha(it.fecha) < hoy;
-    const esVenta = it.resultado === 'venta';
     const lugar = it.lugar === 'Domicilio' ? `Domicilio${it.auto_usado ? ' · ' + esc(it.auto_usado) : ''}` : it.lugar === 'Virtual' ? '💻 Virtual' : 'En agencia';
     const dest = mapsUrl(it.domicilio, it.lat, it.lng);
     const nav = rutaUrl([it]);
@@ -1075,7 +1107,7 @@ function renderAgenda() {
     <article class="item ${esc(it.estado || 'pendiente')} ${atrasada ? 'vencido' : ''}" data-tabla="agenda" data-id="${esc(it.id)}">
       <div class="item-head">
         <div><h3>${esc(it.cliente)}</h3><div class="time">${esc(String(it.hora || '').slice(0, 5))} hs · ${X5.fechaCorta(it.fecha)}</div></div>
-        ${atrasada ? '<span class="chip bad">Atrasada</span>' : esVenta ? '<span class="chip ok">Venta</span>' : ''}
+        ${atrasada ? '<span class="chip bad">Atrasada</span>' : ''}
       </div>
       <div class="meta"><span><b>${esc(it.vehiculo)}</b></span><span>${esc(it.asesor)}</span><span>${lugar}</span></div>${dom}
       <select data-campo="estado">${opciones(estadosAgenda, it.estado || 'pendiente')}</select>
@@ -1083,12 +1115,6 @@ function renderAgenda() {
       <div class="${it.estado === 'realizado' ? '' : 'hidden'}" style="margin-top:8px">
         <select data-campo="resultado">${opciones(resultados, it.resultado)}</select>
         ${objecionHTML('agenda', it)}
-        <div class="sale ${esVenta ? '' : 'hidden'}">
-          <div class="row" style="display:grid;grid-template-columns:1fr 1.4fr"><input data-campo="nro_contrato" placeholder="N° contrato" value="${esc(it.nro_contrato)}"><div class="money"><input data-campo="monto" type="number" inputmode="numeric" placeholder="Monto" value="${esc(it.monto)}"></div></div>
-          <select data-campo="codigo_plan" style="margin-top:8px" aria-label="Código del plan">${opcionesPlanes(it.codigo_plan)}</select>
-          <div class="nota" style="margin-top:6px">${it.codigo_plan ? (infoPlan(it.codigo_plan) || esc(it.codigo_plan)) : '<span class="chip bad">Falta el código del plan</span>'}</div>
-          ${legajoHTML(it)}
-        </div>
       </div>
       <textarea data-campo="notas" rows="2" placeholder="Observaciones de la entrevista…" style="margin-top:8px">${esc(it.notas)}</textarea>
       <div class="note-state"></div>
@@ -1097,7 +1123,52 @@ function renderAgenda() {
       ${accionesItem('agenda', it)}
     </article>`;
   }).join('') : `<div class="empty">${filtrosActivos('agenda').length ? 'No hay entrevistas con estos filtros.' : filtro.agenda === 'hoy' ? 'Nada agendado para hoy.' : 'No hay entrevistas en esta vista.'}</div>`;
+  // Si lo que se busca (o lo de hoy) ya es venta, se avisa dónde está
+  if (vendidas && (q || filtro.agenda === 'hoy' || filtrosActivos('agenda').length)) $('lista-agenda').insertAdjacentHTML('beforeend',
+    `<div class="acc"><button type="button" class="btn btn-ghost btn-sm" data-ir-ventas="1">${vendidas === 1 ? '1 ya es venta: verla en Ventas' : vendidas + ' ya son ventas: verlas en Ventas'}</button></div>`);
 }
+
+function renderVentas() {
+  const q = $('q-ventas').value.trim(), ver = filtroPersona(), rango = rangoFecha(F.ventas), mes = X5.hoyISO().slice(0, 7);
+  let data = db.agenda.filter(a => esVentaCerrada(a) && ver(a.asesor));
+  if (rango) data = data.filter(a => { const x = soloFecha(a.fecha); return x >= rango[0] && x <= rango[1]; });
+  if (filtro.ventas === 'mes') data = data.filter(a => soloFecha(a.fecha).slice(0, 7) === mes);
+  if (filtro.ventas === 'sinlegajo') data = data.filter(a => !a.legajo_url);
+  data = data.filter(a => coincide(a, q, ['cliente', 'vehiculo', 'asesor', 'nro_contrato', 'codigo_plan']));
+  data.sort((a, b) => (`${soloFecha(b.fecha)}T${b.hora}`).localeCompare(`${soloFecha(a.fecha)}T${a.hora}`));
+  pintarFiltros('ventas', data.length);
+  $('lista-ventas').innerHTML = data.length ? data.map(it => `
+    <article class="item realizado" data-tabla="agenda" data-id="${esc(it.id)}">
+      <div class="item-head">
+        <div><h3>${esc(it.cliente)}</h3><div class="time">Entrevista: ${X5.fechaCorta(it.fecha)} · ${esc(String(it.hora || '').slice(0, 5))} hs</div></div>
+        <span class="chip ok">Venta</span>
+      </div>
+      <div class="meta"><span><b>${esc(it.vehiculo)}</b></span><span>${esc(it.asesor)}</span></div>
+      <div class="sale">
+        <div class="row" style="display:grid;grid-template-columns:1fr 1.4fr"><input data-campo="nro_contrato" placeholder="N° contrato" aria-label="N.º de contrato" value="${esc(it.nro_contrato)}"><div class="money"><input data-campo="monto" type="number" inputmode="numeric" placeholder="Monto" aria-label="Monto" value="${esc(it.monto)}"></div></div>
+        <select data-campo="codigo_plan" style="margin-top:8px" aria-label="Código del plan">${opcionesPlanes(it.codigo_plan)}</select>
+        <div class="nota" style="margin-top:6px">${it.codigo_plan ? (infoPlan(it.codigo_plan) || esc(it.codigo_plan)) : '<span class="chip bad">Falta el código del plan</span>'}</div>
+        ${legajoHTML(it)}
+      </div>
+      <textarea data-campo="notas" rows="2" placeholder="Observaciones de la venta…" style="margin-top:8px">${esc(it.notas)}</textarea>
+      <div class="note-state"></div>
+      ${solicitudHTML(it)}
+      ${SOLO_LECTURA() ? '' : `<details class="corregir"><summary>Corregir el resultado</summary><select data-campo="resultado" aria-label="Resultado de la entrevista">${opciones(resultados, it.resultado)}</select></details>`}
+      ${accionesItem('agenda', it)}
+    </article>`).join('') : `<div class="empty">${filtrosActivos('ventas').length || q ? 'No hay ventas con esa búsqueda.' : filtro.ventas === 'mes' ? 'Todavía no hay ventas este mes.' : filtro.ventas === 'sinlegajo' ? 'Todas las ventas tienen su legajo.' : 'Todavía no hay ventas.'}</div>`;
+}
+/* Abre Ventas con esa venta a la vista (al cerrarla o desde el lead) */
+function irAVenta(it) {
+  $('q-ventas').value = ''; Object.assign(F.ventas, { fecha: '', desde: '', hasta: '' }); sincronizarPanel('ventas');
+  setSeg('ventas', soloFecha(it.fecha).slice(0, 7) === X5.hoyISO().slice(0, 7) ? 'mes' : 'todo');
+  cambiarTab('ventas'); render();
+  setTimeout(() => { const c = document.querySelector(`#lista-ventas .item[data-id="${CSS.escape(String(it.id))}"]`); if (c) { c.scrollIntoView({ behavior: 'smooth', block: 'center' }); c.style.outline = '2px solid var(--ok)'; setTimeout(() => c.style.outline = '', 2500); } }, 150);
+}
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('[data-ir-ventas]')) return;
+  $('q-ventas').value = $('q-agenda').value; Object.assign(F.ventas, { fecha: F.agenda.fecha, desde: F.agenda.desde, hasta: F.agenda.hasta }); sincronizarPanel('ventas');
+  setSeg('ventas', 'todo'); renderVentas(); cambiarTab('ventas');
+});
 
 /* ── DOMino Ruta (navegación 3D) ─────────────────────────────
    El botón «Navegar» abre https://thedomstudioweb.github.io/ruta/ con el domicilio,
@@ -1220,7 +1291,7 @@ function renderLeads() {
       ${l.estado === 'esperando_horario' ? recordatorioHTML(l) : ''}
       ${ent ? `<div class="lead-bloq">${ent.resultado === 'venta' ? '✅ <b>Venta cerrada</b> en la entrevista' : '📅 <b>Entrevista pactada</b>'} · ${X5.fechaCorta(ent.fecha)} ${esc(String(ent.hora || '').slice(0, 5))} hs · ${esc(ent.asesor)}<br>${PACTA()
         ? `<span class="muted">Ahora la sigue ${esc(ent.asesor)}, responsable de la entrevista. Si la entrevista queda en seguimiento, descartada o cancelada, el lead vuelve a habilitarse acá.</span>`
-        : `<span class="muted">Este lead ya está en la agenda: se sigue desde la entrevista. Se vuelve a habilitar si la entrevista queda en seguimiento, descartada o cancelada.</span> <button type="button" class="btn btn-ghost btn-sm" data-ver-entrevista="${esc(ent.id)}" style="margin-top:6px">Ver la entrevista</button>`}</div>` : ''}
+        : `<span class="muted">${esVentaCerrada(ent) ? 'Se sigue desde la pestaña Ventas.' : 'Este lead ya está en la agenda: se sigue desde la entrevista. Se vuelve a habilitar si la entrevista queda en seguimiento, descartada o cancelada.'}</span> <button type="button" class="btn btn-ghost btn-sm" data-ver-entrevista="${esc(ent.id)}" style="margin-top:6px">${esVentaCerrada(ent) ? 'Ver la venta' : 'Ver la entrevista'}</button>`}</div>` : ''}
       <select data-campo="estado" ${ent ? 'disabled' : ''}>${opciones(estadosLead, l.estado || 'pendiente')}</select>
       ${objecionHTML('leads', l, ent)}
       <textarea data-campo="notas" rows="2" ${ent ? 'disabled' : ''} placeholder="Notas de la llamada o motivo del estado…" style="margin-top:8px">${esc(l.notas)}</textarea>
@@ -1631,6 +1702,7 @@ function sincronizarLead(a) {
 }
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-ver-entrevista]'); if (!b) return;
+  const vta = db.agenda.find(a => String(a.id) === b.dataset.verEntrevista && esVentaCerrada(a)); if (vta) return irAVenta(vta);
   cambiarTab('agenda');
   setTimeout(() => { const c = document.querySelector(`#lista-agenda .item[data-id="${CSS.escape(b.dataset.verEntrevista)}"]`); if (c) { c.scrollIntoView({ behavior: 'smooth', block: 'center' }); c.style.outline = '2px solid var(--ok)'; setTimeout(() => c.style.outline = '', 2500); } }, 150);
 });
@@ -1724,12 +1796,13 @@ document.addEventListener('change', (e) => {
     const previo = r.item.resultado || '';
     contratoUsado(r.item.nro_contrato, r.item.cliente).then(u => {
       if (u) { el.value = previo; return X5.toast(textoUsado(u), 'bad', 7000); }
-      if (guardarCampo(r.tabla, r.item, campo, 'venta')) { X5.toast('¡Felicitaciones por la venta!', 'ok'); vincularContrato(r.item, ''); render(); }
+      if (guardarCampo(r.tabla, r.item, campo, 'venta')) { X5.toast('¡Felicitaciones por la venta! Quedó en Ventas', 'ok'); vincularContrato(r.item, ''); irAVenta(r.item); }
     });
     return;
   }
+  const eraVenta = r.tabla === 'agenda' && esVentaCerrada(r.item);
   if (guardarCampo(r.tabla, r.item, campo, el.value) && (campo === 'estado' || campo === 'resultado' || campo === 'objecion')) {
-    if (campo === 'resultado' && el.value === 'venta') { X5.toast('¡Felicitaciones por la venta!', 'ok'); vincularContrato(r.item, ''); }
+    if (eraVenta && !esVentaCerrada(r.item)) X5.toast('Ya no figura como venta: volvió a la Agenda', 'ok', 4000);
     render();
   }
 });
@@ -1816,7 +1889,7 @@ function pedirContrato(item) {
     if (usado) { $('vc-e').innerHTML = `<div class="chip bad" style="margin:6px 0;white-space:normal;line-height:1.35">${esc(textoUsado(usado))}</div>`; return; }
     const antes = String(item.nro_contrato || '').trim();
     guardarCampo('agenda', item, 'nro_contrato', n); guardarCampo('agenda', item, 'codigo_plan', c); if ($('vc-m').value !== '') guardarCampo('agenda', item, 'monto', $('vc-m').value);
-    guardarCampo('agenda', item, 'resultado', 'venta'); vincularContrato(item, antes); dlgX.close(); X5.toast('¡Felicitaciones por la venta!', 'ok'); render();
+    guardarCampo('agenda', item, 'resultado', 'venta'); vincularContrato(item, antes); dlgX.close(); X5.toast('¡Felicitaciones por la venta! Quedó en Ventas', 'ok'); irAVenta(item);
   };
 }
 
@@ -2362,11 +2435,12 @@ document.querySelectorAll('.seg[data-filtro]').forEach(seg => {
     const b = e.target.closest('button'); if (!b) return;
     const t = seg.dataset.filtro;
     setSeg(t, b.dataset.v);
-    if (b.dataset.v === 'hoy' && F[t].fecha) { F[t].fecha = ''; F[t].desde = ''; F[t].hasta = ''; sincronizarPanel(t); }
-    t === 'agenda' ? renderAgenda() : renderLeads();
+    if ((b.dataset.v === 'hoy' || b.dataset.v === 'mes') && F[t].fecha) { F[t].fecha = ''; F[t].desde = ''; F[t].hasta = ''; sincronizarPanel(t); }
+    RENDER_LISTA[t]();
   });
 });
 $('q-agenda').addEventListener('input', renderAgenda);
+$('q-ventas').addEventListener('input', renderVentas);
 
 // Panel de filtros
 document.querySelectorAll('.fbtn').forEach(b => b.addEventListener('click', () => $('fp-' + b.dataset.fp).classList.toggle('hidden')));
@@ -2380,7 +2454,7 @@ document.querySelectorAll('.fpanel').forEach(fp => {
       if (F[t].fecha) setSeg(t, 'todo'); // un filtro de fecha muestra todo ese período
     }
     sincronizarPanel(t);
-    t === 'agenda' ? renderAgenda() : renderLeads();
+    RENDER_LISTA[t]();
   });
   fp.querySelector('[data-limpiar]').addEventListener('click', () => {
     F[t] = { estado: '', fecha: '', desde: '', hasta: '' };

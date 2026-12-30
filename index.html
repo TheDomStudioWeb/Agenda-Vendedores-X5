@@ -284,7 +284,7 @@ function calcular(db) {
   const recor = esperando.filter(recorToca);
   const ventas = A.filter(a => a.resultado === 'venta');
   const ventasMes = ventas.filter(a => soloFecha(a.fecha).slice(0, 7) === mes);
-  const sinLegajo = ventas.filter(a => !a.legajo_url);
+  const sinLegajo = ventas.filter(a => !a.legajo_url && a.estado !== 'cancelado');
   const atrasadas = A.filter(a => (a.estado || 'pendiente') === 'pendiente' && soloFecha(a.fecha) && soloFecha(a.fecha) < hoy);
   const pactadasHoy = A.filter(a => a.pactado_por && +a.id > 1e12 && X5.hoyISO(new Date(+a.id)) === hoy).length; // el id es el momento en que se pactó
   return { pactadasHoy, saludar: +db.padrinos_saludar || 0, entHoy, pendHoy, proxima, vencidos, aContactar, esperando, recor, ventasMes, sinLegajo, atrasadas, fact: ventasMes.reduce((s, v) => s + factVenta(v), 0) };
@@ -352,7 +352,7 @@ function pintarGerencia(c, db) {
   const fila = (t, n, href, rojo) => `<a href="${href}"><span>${t}</span><b class="${rojo && n ? 'rojo' : ''}">${n}</b></a>`;
   $('ger').innerHTML = fila('Leads vencidos del equipo', c.vencidos.length, 'crm.html?tab=leads&ver=vencidos', true)
     + fila('Entrevistas pasadas sin resultado', c.atrasadas.length, 'crm.html?tab=agenda&ver=todo', true)
-    + fila('Ventas sin legajo en Drive', c.sinLegajo.length, 'crm.html?tab=agenda&ver=todo', true)
+    + fila('Ventas sin legajo en Drive', c.sinLegajo.length, 'crm.html?tab=ventas&ver=sinlegajo', true)
     + fila(`Ventas del mes`, c.ventasMes.length, 'crm.html?tab=dashboard')
     + fila('Facturación del mes', X5.moneyShort(c.fact).replace('$', '$ '), 'crm.html?tab=dashboard')
     + (() => { const eq = db ? X5Metas.progreso(db, [...new Set((db.metas || []).map(m => m.asesor))]) : null; return eq ? fila('Meta del equipo', `${eq.ventas} de ${eq.meta}`, 'crm.html?tab=dashboard#metas') : (['Supervisor', 'Director Comercial General'].includes(ses.user.rol) ? '' : fila('Meta del mes', 'Cargar', 'crm.html?tab=dashboard#metas')); })();

@@ -46,12 +46,12 @@
     const ag = (db.agenda || []).filter(a => ok(a, ['cliente', 'vehiculo', 'domicilio', 'nro_contrato'], ['telefono', 'nro_contrato']))
       .sort((a, b) => String(b.fecha).localeCompare(String(a.fecha))).slice(0, 8)
       .map(a => ({ t: a.cliente || 'Sin nombre', s: [fecha(a.fecha) + (a.hora ? ' ' + a.hora : ''), a.vehiculo, a.asesor, a.resultado === 'venta' ? 'Venta' : a.estado].filter(Boolean).join(' · '),
-        h: `crm.html?tab=agenda&ver=todo&q=${encodeURIComponent(a.cliente || a.nro_contrato || q)}` }));
+        h: `crm.html?tab=${a.resultado === 'venta' && a.estado !== 'cancelado' ? 'ventas' : 'agenda'}&ver=todo&q=${encodeURIComponent(a.cliente || a.nro_contrato || q)}` }));
     const ld = (db.leads || []).filter(l => ok(l, ['cliente', 'interes', 'origen'], ['telefono']))
       .slice(0, 8).map(l => ({ t: l.cliente || 'Sin nombre', s: [l.telefono, l.asignado_a, String(l.estado || '').replace(/_/g, ' ')].filter(Boolean).join(' · '),
         h: `crm.html?tab=leads&ver=todo&q=${encodeURIComponent(porTel && dig(l.telefono).includes(d) ? d : (l.cliente || q))}` }));
     const pacta = ((ses() || {}).user || {}).rol === 'Pactador'; // vendedor setter: solo sus leads
-    const grupos = pacta ? [{ n: 'Leads', r: ld }] : [{ n: 'Entrevistas', r: ag }, { n: 'Leads', r: ld }];
+    const grupos = pacta ? [{ n: 'Leads', r: ld }] : [{ n: 'Entrevistas y ventas', r: ag }, { n: 'Leads', r: ld }];
     if (contratos) {
       const ct = contratos.filter(c => ok(c, ['numero', 'cliente'], ['numero'])).slice(0, 8)
         .map(c => ({ t: `Contrato ${c.numero}`, s: [c.cliente, c.responsable, c.estado].filter(Boolean).join(' · '), h: `contratos.html?q=${encodeURIComponent(c.numero)}` }));

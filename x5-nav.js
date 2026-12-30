@@ -65,9 +65,9 @@
   const BARRA = gestor ? HERR.map(h => h.slice()) : pacta
     ? [['Inicio', 'index.html', 'inicio']].concat(HERR.map(h => h.slice()), [['Más', '#mas', 'mas']])
     : jefe
-    ? [['Inicio', 'index.html', 'inicio'], ['CRM', 'crm.html', 'crm', ['agenda', 'leads', 'resumen']], ['Contratos', 'contratos.html', 'contratos'], ['Métricas', 'crm.html?tab=dashboard', 'metricas', ['dashboard']], ['Más', '#mas', 'mas']]
-    : [['Inicio', 'index.html', 'inicio'], ['Agenda', 'crm.html?tab=agenda&ver=hoy', 'agenda', ['agenda', 'resumen', 'dashboard']], ['Leads', 'crm.html?tab=leads&ver=hoy', 'leads', ['leads']], ['Armador', 'armador.html', 'armador'], ['Más', '#mas', 'mas']];
-  const LATERAL = gestor ? [] : pacta ? [['Inicio', 'index.html', 'inicio']] : [['Inicio', 'index.html', 'inicio'], ['Agenda', 'crm.html?tab=agenda&ver=hoy', 'agenda', ['agenda', 'resumen']], ['Leads', 'crm.html?tab=leads&ver=hoy', 'leads', ['leads']]]
+    ? [['Inicio', 'index.html', 'inicio'], ['CRM', 'crm.html', 'crm', ['agenda', 'leads', 'ventas', 'resumen']], ['Contratos', 'contratos.html', 'contratos'], ['Métricas', 'crm.html?tab=dashboard', 'metricas', ['dashboard']], ['Más', '#mas', 'mas']]
+    : [['Inicio', 'index.html', 'inicio'], ['Agenda', 'crm.html?tab=agenda&ver=hoy', 'agenda', ['agenda', 'ventas', 'resumen', 'dashboard']], ['Leads', 'crm.html?tab=leads&ver=hoy', 'leads', ['leads']], ['Armador', 'armador.html', 'armador'], ['Más', '#mas', 'mas']];
+  const LATERAL = gestor ? [] : pacta ? [['Inicio', 'index.html', 'inicio']] : [['Inicio', 'index.html', 'inicio'], ['Agenda', 'crm.html?tab=agenda&ver=hoy', 'agenda', ['agenda', 'ventas', 'resumen']], ['Leads', 'crm.html?tab=leads&ver=hoy', 'leads', ['leads']]]
     .concat(jefe ? [['Métricas', 'crm.html?tab=dashboard', 'metricas', ['dashboard']]] : []);
 
   const archivo = (h) => h.split('?')[0];

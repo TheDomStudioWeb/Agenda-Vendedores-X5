@@ -19,16 +19,17 @@ El Hub Comercial X5 Cuyo es la herramienta de trabajo del equipo de ventas de X5
 ### Mini CRM (`crm.html`)
 Agenda de entrevistas y seguimiento de leads. Es la única herramienta que pide usuario y clave. La sesión dura 30 días.
 
-- **Pestañas:** Agenda, Leads y Métricas. Métricas la ven solo los roles Gerente Comercial, Jefe de Ventas y Referente.
+- **Pestañas:** Agenda, Leads, Ventas y Métricas. Métricas la ven solo los roles Gerente Comercial, Jefe de Ventas y Referente.
 - **Resumen del día:** entrevistas de hoy, leads de hoy y vencidos.
-- **Agenda:** se carga prospecto, vehículo, lugar (agencia o domicilio con auto de flota o vehículo particular; en domicilio se carga la dirección y hay un botón «Ver en Google Maps» con la dirección escrita (también se puede pegar un enlace de Maps) o «Usar mi ubicación actual» para guardar el punto exacto, y la entrevista muestra «Abrir en Google Maps»), asesor, fecha y hora. Después de la entrevista se marca el estado (Pendiente, Realizada o Cancelada) y el resultado (Venta cerrada, En seguimiento o Descartado). Si hubo venta, se cargan N° de contrato y monto.
+- **Agenda:** se carga prospecto, vehículo, lugar (agencia o domicilio con auto de flota o vehículo particular; en domicilio se carga la dirección y hay un botón «Ver en Google Maps» con la dirección escrita (también se puede pegar un enlace de Maps) o «Usar mi ubicación actual» para guardar el punto exacto, y la entrevista muestra «Abrir en Google Maps»), asesor, fecha y hora. Después de la entrevista se marca el estado (Pendiente, Realizada o Cancelada) y el resultado (Venta cerrada, En seguimiento o Descartado). Si hubo venta, se cargan N° de contrato y código del plan, y la entrevista pasa a la pestaña Ventas.
+- **Ventas (30/12/2026):** muestra las entrevistas que terminaron en venta, que ya no aparecen en la Agenda. Vistas: Este mes, Sin legajo y Todas, con buscador y filtro por fecha y por asesor o equipo. «Este mes» toma la fecha de la entrevista, igual que Métricas. Cada uno ve lo mismo que en la Agenda; el Pactador no tiene esta pestaña. Con «Corregir el resultado» la venta vuelve a la Agenda. Es el mismo registro de la hoja: no se copia nada ni cambió el Code.gs.
 - **Leads:** posibles clientes asignados por un jefe, con hora límite de contacto. Los asesores también pueden **cargar sus propios leads** (botón «Cargar un lead propio»): piden prospecto, teléfono, interés, origen y observaciones; el lead queda asignado al propio asesor, sin hora límite (no se marca vencido ni avisa al jefe). Si el teléfono ya existe en su lista, la app lo avisa antes de cargarlo. Un asesor no puede asignar leads a otra persona: eso es de jefes y gerencia (el script también lo exige). Estados: Pendiente, Entrevista pactada, En seguimiento y Descartado/frío. Filtros: Para hoy, Abiertos, Vencidos y Todos.
 - **Observaciones y notas:** se guardan solas mientras se escribe. Si no hay señal, quedan en una cola del teléfono y se envían al volver la conexión.
 - **Indicador de conexión:** "Al día" (verde), "Guardando" (amarillo) o "Sin señal" (rojo).
 - **Campanita:** activa los avisos de Telegram.
 - **Filtros (botón Filtros en Agenda y Leads):**
   - **Asesor o equipo:** solo para jefes y gerencia. Elige una persona o un equipo completo (el jefe y quienes le reportan). Se aplica a Agenda, Leads, Métricas y al resumen del día, y queda recordado en el teléfono.
-  - **Estado:** en Agenda, pendiente, atrasada, realizada, cancelada, venta, seguimiento o descartado. En Leads, pendiente, vencido, entrevista, seguimiento o descartado.
+  - **Estado:** en Agenda, pendiente, atrasada, realizada, cancelada, seguimiento o descartado. En Leads, pendiente, vencido, entrevista, seguimiento o descartado.
   - **Fecha:** hoy, ayer, esta semana, semana pasada, este mes, mes anterior o un rango a elección. Al elegir una fecha, la vista pasa sola a Historial/Todos.
   - Debajo aparece un resumen, por ejemplo "12 entrevistas · Equipo de X · Venta". Cada filtro se quita con la ×.
 - **Visibilidad:** cada vendedor ve lo suyo, un jefe ve lo suyo y lo de su equipo (`reporta_a`), y el Gerente Comercial ve todo.
