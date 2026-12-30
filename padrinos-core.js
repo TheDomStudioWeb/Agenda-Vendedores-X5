@@ -30,9 +30,10 @@
 
   const z = (x) => String(x).padStart(2, '0');
   const hoyISO = () => { const d = new Date(); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; };
-  const iso = (v) => String(v || '').split('T')[0];
-  const fechaLarga = (v) => { const s = iso(v).split('-'); return s.length === 3 ? `${s[2]}/${s[1]}/${s[0]}` : String(v || ''); };
-  const fechaCorta = (v) => { const s = iso(v).split('-'); return s.length === 3 ? `${s[2]}/${s[1]}` : String(v || ''); };
+  const limpia = (v) => String(v || '').replace(/[<>"'&`]/g, '');
+  const iso = (v) => limpia(v).split('T')[0];
+  const fechaLarga = (v) => { const s = iso(v).split('-'); return s.length === 3 ? `${s[2]}/${s[1]}/${s[0]}` : limpia(v); };
+  const fechaCorta = (v) => { const s = iso(v).split('-'); return s.length === 3 ? `${s[2]}/${s[1]}` : limpia(v); };
   const masMeses = (f, n) => { const [a, m, d] = iso(f).split('-').map(Number); const x = new Date(Date.UTC(a, m - 1 + n, d)); return x.toISOString().slice(0, 10); };
   const masDias = (f, n) => { const [a, m, d] = iso(f).split('-').map(Number); return new Date(Date.UTC(a, m - 1, d + n)).toISOString().slice(0, 10); };
   function multNivel(k) { let x = 1; R.niveles.forEach(l => { if (k >= l.min) x = l.x; }); return x; }

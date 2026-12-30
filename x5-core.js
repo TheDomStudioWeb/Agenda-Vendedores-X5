@@ -50,15 +50,18 @@
     const z = (x) => String(x).padStart(2, '0');
     return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`;
   };
+  const limpiaFecha = (v) => String(v).replace(/[<>"'&`]/g, '');
   X5.fechaCorta = (iso) => {
     if (!iso) return '';
-    const s = String(iso).split('T')[0].split('-');
-    return s.length === 3 ? `${s[2]}/${s[1]}` : String(iso);
+    iso = limpiaFecha(iso);
+    const s = iso.split('T')[0].split('-');
+    return s.length === 3 ? `${s[2]}/${s[1]}` : iso;
   };
   X5.fechaLarga = (iso) => {
     if (!iso) return '';
-    const s = String(iso).split('T')[0].split('-');
-    return s.length === 3 ? `${s[2]}/${s[1]}/${s[0]}` : String(iso);
+    iso = limpiaFecha(iso);
+    const s = iso.split('T')[0].split('-');
+    return s.length === 3 ? `${s[2]}/${s[1]}/${s[0]}` : iso;
   };
 
   /* ── Toast ─────────────────────────────────────────────────────── */
