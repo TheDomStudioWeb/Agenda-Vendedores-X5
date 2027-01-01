@@ -1,5 +1,5 @@
 Installing collected packages: pypdfium2, pycparser, Pillow, charset-normalizer, cffi, cryptography, pdfminer.six, pdfplumber
 
-Successfully installed Pillow-13.0.0 cffi-2.1.1 charset-normalizer-3.5.3 cryptography-51.0.1 pdfminer.six-20231228 pdfplumber-0.11.4 pycparser-3.12 pypdfium2-5.16.1
+Successfully installed Pillow-13.0.0 cffi-2.1.1 charset-normalizer-3.5.3 cryptography-51.0.1 pdfminer.six-20231228 pdfplumber-0.11.4 pycparser-3.13 pypdfium2-5.16.1
 Guía descargada: mes '2027-01'
 Guía 2027-01: 5601 versiones, 71 marcas
